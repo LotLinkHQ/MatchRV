@@ -1,0 +1,69 @@
+import { useState, useCallback, useRef, useEffect } from "react";
+import { useOutfitterChat } from "@workspace/api-client-react";
+import type { ChatMessage, BuyerProfile, Listing } from "@workspace/api-client-react/src/generated/api.schemas";
+
+export function useChatSession() {
+  const [messages, setMessages] = useState<ChatMessage[]>([
+    {
+      role: "assistant",
+      content: "Hi! I'm your RV Outfitter. I'm here to help you find the perfect RV for your next adventure. To start, are you looking for a motorhome you can drive, or something to tow behind a vehicle?"
+    }
+  ]);
+  const [sessionId, setSessionId] = useState<string>(`session_${Math.random().toString(36).substr(2, 9)}`);
+  const [profile, setProfile] = useState<BuyerProfile>({});
+  const [recommendations, setRecommendations] = useState<Listing[]>([]);
+  const [stage, setStage] = useState<string>("greeting");
+  
+  const chatMutation = useOutfitterChat();
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  };
+
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages, chatMutation.isPending]);
+
+  const sendMessage = useCallback(async (content: string) => {
+    if (!content.trim() || chatMutation.isPending) return;
+
+    const userMsg: ChatMessage = { role: "user", content };
+    const newMessages = [...messages, userMsg];
+    setMessages(newMessages);
+
+    try {
+      const response = await chatMutation.mutateAsync({
+        data: {
+          messages: newMessages,
+          sessionId,
+          buyerProfile: profile,
+        }
+      });
+
+      setMessages(prev => [...prev, { role: "assistant", content: response.message }]);
+      
+      if (response.sessionId) setSessionId(response.sessionId);
+      if (response.updatedProfile) setProfile(response.updatedProfile);
+      if (response.recommendations) setRecommendations(response.recommendations);
+      if (response.stage) setStage(response.stage);
+      
+    } catch (error) {
+      console.error("Failed to send message:", error);
+      setMessages(prev => [...prev, { 
+        role: "assistant", 
+        content: "I'm sorry, I hit a snag on the trail. Could you repeat that?" 
+      }]);
+    }
+  }, [messages, sessionId, profile, chatMutation]);
+
+  return {
+    messages,
+    sendMessage,
+    isTyping: chatMutation.isPending,
+    profile,
+    recommendations,
+    stage,
+    messagesEndRef
+  };
+}

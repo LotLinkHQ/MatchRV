@@ -1,8 +1,10 @@
-# Workspace
+# OutfitterRV — RV Marketplace
 
 ## Overview
 
-pnpm workspace monorepo using TypeScript. Each package manages its own dependencies.
+AI-powered RV buying platform with a conversational "RV Outfitter" AI (Sobel University Golden Ticket methodology), CarGurus-style deal scoring, listings marketplace with filters, tow match checker, and dealer profiles.
+
+pnpm workspace monorepo using TypeScript. All services run concurrently.
 
 ## Stack
 
@@ -10,87 +12,82 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - **Node.js version**: 24
 - **Package manager**: pnpm
 - **TypeScript version**: 5.9
-- **API framework**: Express 5
+- **API framework**: Express 5 (mounted at `/api`)
+- **Frontend**: React 19 + Vite + TailwindCSS + shadcn/ui
 - **Database**: PostgreSQL + Drizzle ORM
+- **AI**: Anthropic Claude (via Replit AI Integrations proxy) — `claude-sonnet-4-6`
 - **Validation**: Zod (`zod/v4`), `drizzle-zod`
 - **API codegen**: Orval (from OpenAPI spec)
-- **Build**: esbuild (CJS bundle)
+- **State management**: React Query (via generated hooks)
+
+## Key Features
+
+1. **AI Outfitter chat** — Golden Ticket methodology, structured profile extraction via `<profile>` XML tags, live recommendations sidebar
+2. **Deal scoring** — CarGurus-style: `great_deal`, `good_deal`, `fair_deal`, `high_price`, `overpriced`
+3. **Browse marketplace** — Filter by RV type, deal score, price range, state
+4. **Listing detail** — Price history chart (recharts), tow match checker, dealer info
+5. **Tow Match** — User enters vehicle; API checks against listing weight
 
 ## Structure
 
 ```text
-artifacts-monorepo/
-├── artifacts/              # Deployable applications
-│   └── api-server/         # Express API server
-├── lib/                    # Shared libraries
-│   ├── api-spec/           # OpenAPI spec + Orval codegen config
-│   ├── api-client-react/   # Generated React Query hooks
-│   ├── api-zod/            # Generated Zod schemas from OpenAPI
-│   └── db/                 # Drizzle ORM schema + DB connection
-├── scripts/                # Utility scripts (single workspace package)
-│   └── src/                # Individual .ts scripts, run via `pnpm --filter @workspace/scripts run <script>`
-├── pnpm-workspace.yaml     # pnpm workspace (artifacts/*, lib/*, lib/integrations/*, scripts)
-├── tsconfig.base.json      # Shared TS options (composite, bundler resolution, es2022)
-├── tsconfig.json           # Root TS project references
-└── package.json            # Root package with hoisted devDeps
+artifacts/
+├── api-server/         # Express 5 API — port from $PORT (8080 in dev)
+│   └── src/routes/
+│       ├── listings.ts  # GET /api/listings, GET /api/listings/:id
+│       ├── outfitter.ts # POST /api/outfitter/chat, /recommendations
+│       ├── search.ts    # GET /api/search/filters, POST /api/tow-match
+│       └── health.ts    # GET /api/healthz
+└── rv-marketplace/     # React + Vite SPA — proxies /api → port 8080
+    └── src/
+        ├── pages/       # home.tsx, browse.tsx, outfitter.tsx, listing-detail.tsx
+        ├── components/  # layout.tsx, listing-card.tsx, ui-elements.tsx
+        └── hooks/       # use-chat-session.ts (AI chat state)
+
+lib/
+├── api-spec/           # openapi.yaml + Orval codegen config
+├── api-client-react/   # Generated React Query hooks
+├── api-zod/            # Generated Zod schemas
+├── db/                 # Drizzle schema (listings, dealers tables)
+│   └── src/seed.ts     # Database seed script (12 RV listings, 5 dealers)
+└── integrations-anthropic-ai/  # Anthropic SDK via Replit proxy
 ```
+
+## Running
+
+- API server: `pnpm --filter @workspace/api-server run dev` (port 8080)
+- Frontend: `pnpm --filter @workspace/rv-marketplace run dev` (Vite, PORT env var)
+- Database push: `pnpm --filter @workspace/db run push`
+- Database seed: `cd lib/db && /path/to/tsx src/seed.ts`
+
+## Vite Proxy
+
+The frontend Vite dev server proxies all `/api` requests to `http://localhost:8080`. This is configured in `artifacts/rv-marketplace/vite.config.ts`.
+
+## Environment Variables
+
+- `DATABASE_URL` — PostgreSQL connection (auto-provisioned by Replit)
+- `AI_INTEGRATIONS_ANTHROPIC_BASE_URL` — Anthropic proxy base URL (auto-set)
+- `AI_INTEGRATIONS_ANTHROPIC_API_KEY` — Anthropic proxy API key (auto-set)
+- `PORT` — Each artifact reads its own PORT env var (assigned by Replit)
+
+## Database Schema
+
+- `listings` — RV listings with deal scoring, price history, tow specs
+- `dealers` — Dealer profiles with ratings and contact info
 
 ## TypeScript & Composite Projects
 
-Every package extends `tsconfig.base.json` which sets `composite: true`. The root `tsconfig.json` lists all packages as project references. This means:
+Every package extends `tsconfig.base.json` which sets `composite: true`. The root `tsconfig.json` lists all packages as project references.
 
-- **Always typecheck from the root** — run `pnpm run typecheck` (which runs `tsc --build --emitDeclarationOnly`). This builds the full dependency graph so that cross-package imports resolve correctly. Running `tsc` inside a single package will fail if its dependencies haven't been built yet.
-- **`emitDeclarationOnly`** — we only emit `.d.ts` files during typecheck; actual JS bundling is handled by esbuild/tsx/vite...etc, not `tsc`.
-- **Project references** — when package A depends on package B, A's `tsconfig.json` must list B in its `references` array. `tsc --build` uses this to determine build order and skip up-to-date packages.
+- **Always typecheck from the root**: `pnpm run typecheck`
+- **Project references** — when package A depends on B, A's tsconfig must list B in `references`
 
-## Root Scripts
+## AI Outfitter System
 
-- `pnpm run build` — runs `typecheck` first, then recursively runs `build` in all packages that define it
-- `pnpm run typecheck` — runs `tsc --build --emitDeclarationOnly` using project references
-
-## Packages
-
-### `artifacts/api-server` (`@workspace/api-server`)
-
-Express 5 API server. Routes live in `src/routes/` and use `@workspace/api-zod` for request and response validation and `@workspace/db` for persistence.
-
-- Entry: `src/index.ts` — reads `PORT`, starts Express
-- App setup: `src/app.ts` — mounts CORS, JSON/urlencoded parsing, routes at `/api`
-- Routes: `src/routes/index.ts` mounts sub-routers; `src/routes/health.ts` exposes `GET /health` (full path: `/api/health`)
-- Depends on: `@workspace/db`, `@workspace/api-zod`
-- `pnpm --filter @workspace/api-server run dev` — run the dev server
-- `pnpm --filter @workspace/api-server run build` — production esbuild bundle (`dist/index.cjs`)
-- Build bundles an allowlist of deps (express, cors, pg, drizzle-orm, zod, etc.) and externalizes the rest
-
-### `lib/db` (`@workspace/db`)
-
-Database layer using Drizzle ORM with PostgreSQL. Exports a Drizzle client instance and schema models.
-
-- `src/index.ts` — creates a `Pool` + Drizzle instance, exports schema
-- `src/schema/index.ts` — barrel re-export of all models
-- `src/schema/<modelname>.ts` — table definitions with `drizzle-zod` insert schemas (no models definitions exist right now)
-- `drizzle.config.ts` — Drizzle Kit config (requires `DATABASE_URL`, automatically provided by Replit)
-- Exports: `.` (pool, db, schema), `./schema` (schema only)
-
-Production migrations are handled by Replit when publishing. In development, we just use `pnpm --filter @workspace/db run push`, and we fallback to `pnpm --filter @workspace/db run push-force`.
-
-### `lib/api-spec` (`@workspace/api-spec`)
-
-Owns the OpenAPI 3.1 spec (`openapi.yaml`) and the Orval config (`orval.config.ts`). Running codegen produces output into two sibling packages:
-
-1. `lib/api-client-react/src/generated/` — React Query hooks + fetch client
-2. `lib/api-zod/src/generated/` — Zod schemas
-
-Run codegen: `pnpm --filter @workspace/api-spec run codegen`
-
-### `lib/api-zod` (`@workspace/api-zod`)
-
-Generated Zod schemas from the OpenAPI spec (e.g. `HealthCheckResponse`). Used by `api-server` for response validation.
-
-### `lib/api-client-react` (`@workspace/api-client-react`)
-
-Generated React Query hooks and fetch client from the OpenAPI spec (e.g. `useHealthCheck`, `healthCheck`).
-
-### `scripts` (`@workspace/scripts`)
-
-Utility scripts package. Each script is a `.ts` file in `src/` with a corresponding npm script in `package.json`. Run scripts via `pnpm --filter @workspace/scripts run <script>`. Scripts can import any workspace package (e.g., `@workspace/db`) by adding it as a dependency in `scripts/package.json`.
+The `POST /api/outfitter/chat` endpoint:
+1. Sends conversation to Claude with Golden Ticket system prompt
+2. Claude extracts buyer profile as `<profile>JSON</profile>` and `<stage>value</stage>` XML tags
+3. Route strips these tags from the visible message
+4. If stage is `matching` or `complete`, fetches DB recommendations filtered by profile
+5. Returns clean message + updatedProfile + recommendations + stage

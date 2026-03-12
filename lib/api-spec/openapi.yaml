@@ -1,15 +1,20 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: RV Marketplace API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: listings
+    description: RV listing operations
+  - name: outfitter
+    description: AI Outfitter chat operations
+  - name: search
+    description: Search and filter operations
 paths:
   /healthz:
     get:
@@ -24,6 +29,172 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /listings:
+    get:
+      operationId: getListings
+      tags: [listings]
+      summary: Get all RV listings
+      parameters:
+        - name: type
+          in: query
+          schema:
+            type: string
+        - name: minPrice
+          in: query
+          schema:
+            type: number
+        - name: maxPrice
+          in: query
+          schema:
+            type: number
+        - name: state
+          in: query
+          schema:
+            type: string
+        - name: make
+          in: query
+          schema:
+            type: string
+        - name: year
+          in: query
+          schema:
+            type: number
+        - name: minYear
+          in: query
+          schema:
+            type: number
+        - name: maxYear
+          in: query
+          schema:
+            type: number
+        - name: maxLength
+          in: query
+          schema:
+            type: number
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: dealScore
+          in: query
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: number
+        - name: offset
+          in: query
+          schema:
+            type: number
+        - name: sort
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of listings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListingsResponse"
+
+  /listings/{id}:
+    get:
+      operationId: getListing
+      tags: [listings]
+      summary: Get a single RV listing
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      responses:
+        "200":
+          description: Listing details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListingDetail"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /outfitter/chat:
+    post:
+      operationId: outfitterChat
+      tags: [outfitter]
+      summary: Send a message to the RV Outfitter AI
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OutfitterChatRequest"
+      responses:
+        "200":
+          description: AI response with optional recommendations
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OutfitterChatResponse"
+
+  /outfitter/recommendations:
+    post:
+      operationId: getOutfitterRecommendations
+      tags: [outfitter]
+      summary: Get RV recommendations based on buyer profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BuyerProfile"
+      responses:
+        "200":
+          description: Recommended listings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecommendationsResponse"
+
+  /search/filters:
+    get:
+      operationId: getSearchFilters
+      tags: [search]
+      summary: Get available filter options
+      responses:
+        "200":
+          description: Filter options
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SearchFilters"
+
+  /tow-match:
+    post:
+      operationId: towMatch
+      tags: [listings]
+      summary: Check towing compatibility
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TowMatchRequest"
+      responses:
+        "200":
+          description: Towing compatibility results
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TowMatchResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +205,424 @@ components:
       required:
         - status
 
+    Error:
+      type: object
+      properties:
+        message:
+          type: string
+      required:
+        - message
+
+    DealScore:
+      type: string
+      enum:
+        - great_deal
+        - good_deal
+        - fair_deal
+        - high_price
+        - overpriced
+
+    RvType:
+      type: string
+      enum:
+        - class_a
+        - class_b
+        - class_c
+        - travel_trailer
+        - fifth_wheel
+        - toy_hauler
+        - popup_camper
+        - truck_camper
+
+    Listing:
+      type: object
+      properties:
+        id:
+          type: number
+        title:
+          type: string
+        make:
+          type: string
+        model:
+          type: string
+        year:
+          type: number
+        type:
+          $ref: "#/components/schemas/RvType"
+        price:
+          type: number
+        marketValue:
+          type: number
+        dealScore:
+          $ref: "#/components/schemas/DealScore"
+        dealSavings:
+          type: number
+        mileage:
+          type: number
+        length:
+          type: number
+        slides:
+          type: number
+        location:
+          type: string
+        state:
+          type: string
+        dealerName:
+          type: string
+        dealerId:
+          type: number
+        images:
+          type: array
+          items:
+            type: string
+        daysOnMarket:
+          type: number
+        sleeps:
+          type: number
+        condition:
+          type: string
+        isNew:
+          type: boolean
+        isFeatured:
+          type: boolean
+        vin:
+          type: string
+        pricePerFoot:
+          type: number
+      required:
+        - id
+        - title
+        - make
+        - model
+        - year
+        - type
+        - price
+        - marketValue
+        - dealScore
+        - location
+        - state
+        - dealerName
+        - dealerId
+        - images
+        - daysOnMarket
+        - sleeps
+        - condition
+        - isNew
+
+    ListingDetail:
+      allOf:
+        - $ref: "#/components/schemas/Listing"
+        - type: object
+          properties:
+            description:
+              type: string
+            features:
+              type: array
+              items:
+                type: string
+            dryWeight:
+              type: number
+            gvwr:
+              type: number
+            hitchWeight:
+              type: number
+            freshWater:
+              type: number
+            greyWater:
+              type: number
+            blackWater:
+              type: number
+            generator:
+              type: boolean
+            solar:
+              type: boolean
+            awning:
+              type: boolean
+            outdoor_kitchen:
+              type: boolean
+            washerDryer:
+              type: boolean
+            priceHistory:
+              type: array
+              items:
+                $ref: "#/components/schemas/PricePoint"
+            dealer:
+              $ref: "#/components/schemas/DealerInfo"
+            similarListings:
+              type: array
+              items:
+                $ref: "#/components/schemas/Listing"
+
+    PricePoint:
+      type: object
+      properties:
+        date:
+          type: string
+        price:
+          type: number
+      required:
+        - date
+        - price
+
+    DealerInfo:
+      type: object
+      properties:
+        id:
+          type: number
+        name:
+          type: string
+        city:
+          type: string
+        state:
+          type: string
+        phone:
+          type: string
+        rating:
+          type: number
+        reviewCount:
+          type: number
+        avgResponseTime:
+          type: string
+        beginnerFriendly:
+          type: boolean
+        yearsInBusiness:
+          type: number
+        totalListings:
+          type: number
+      required:
+        - id
+        - name
+        - city
+        - state
+        - rating
+        - reviewCount
+        - avgResponseTime
+        - beginnerFriendly
+        - yearsInBusiness
+        - totalListings
+
+    ListingsResponse:
+      type: object
+      properties:
+        listings:
+          type: array
+          items:
+            $ref: "#/components/schemas/Listing"
+        total:
+          type: number
+        offset:
+          type: number
+        limit:
+          type: number
+      required:
+        - listings
+        - total
+        - offset
+        - limit
+
+    ChatMessage:
+      type: object
+      properties:
+        role:
+          type: string
+          enum:
+            - user
+            - assistant
+        content:
+          type: string
+      required:
+        - role
+        - content
+
+    OutfitterChatRequest:
+      type: object
+      properties:
+        messages:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChatMessage"
+        sessionId:
+          type: string
+        buyerProfile:
+          $ref: "#/components/schemas/BuyerProfile"
+      required:
+        - messages
+
+    OutfitterChatResponse:
+      type: object
+      properties:
+        message:
+          type: string
+        sessionId:
+          type: string
+        updatedProfile:
+          $ref: "#/components/schemas/BuyerProfile"
+        recommendations:
+          type: array
+          items:
+            $ref: "#/components/schemas/Listing"
+        stage:
+          type: string
+          enum:
+            - greeting
+            - want
+            - use
+            - activities
+            - who
+            - trade
+            - tow_vehicle
+            - size
+            - budget
+            - matching
+            - complete
+      required:
+        - message
+        - sessionId
+        - stage
+
+    BuyerProfile:
+      type: object
+      properties:
+        rvType:
+          type: string
+        useCase:
+          type: string
+        activities:
+          type: array
+          items:
+            type: string
+        travelers:
+          type: number
+        hasKids:
+          type: boolean
+        hasPets:
+          type: boolean
+        hasTrade:
+          type: boolean
+        towVehicle:
+          type: string
+        towVehicleYear:
+          type: number
+        paymentType:
+          type: string
+          enum:
+            - payments
+            - cash
+        minBudget:
+          type: number
+        maxBudget:
+          type: number
+        monthlyPayment:
+          type: number
+        minLength:
+          type: number
+        maxLength:
+          type: number
+        mustHaves:
+          type: array
+          items:
+            type: string
+        timeline:
+          type: string
+        experience:
+          type: string
+          enum:
+            - first_time
+            - some_experience
+            - experienced
+        campingStyle:
+          type: string
+
+    RecommendationsResponse:
+      type: object
+      properties:
+        listings:
+          type: array
+          items:
+            $ref: "#/components/schemas/Listing"
+        explanation:
+          type: string
+      required:
+        - listings
+        - explanation
+
+    SearchFilters:
+      type: object
+      properties:
+        types:
+          type: array
+          items:
+            type: string
+        makes:
+          type: array
+          items:
+            type: string
+        states:
+          type: array
+          items:
+            type: string
+        priceRange:
+          type: object
+          properties:
+            min:
+              type: number
+            max:
+              type: number
+          required:
+            - min
+            - max
+        yearRange:
+          type: object
+          properties:
+            min:
+              type: number
+            max:
+              type: number
+          required:
+            - min
+            - max
+      required:
+        - types
+        - makes
+        - states
+        - priceRange
+        - yearRange
+
+    TowMatchRequest:
+      type: object
+      properties:
+        vehicleMake:
+          type: string
+        vehicleModel:
+          type: string
+        vehicleYear:
+          type: number
+        listingId:
+          type: number
+      required:
+        - vehicleMake
+        - vehicleModel
+        - vehicleYear
+
+    TowMatchResponse:
+      type: object
+      properties:
+        canTow:
+          type: boolean
+        towingCapacity:
+          type: number
+        rvWeight:
+          type: number
+        hitchWeight:
+          type: number
+        safetyMargin:
+          type: number
+        notes:
+          type: string
+      required:
+        - canTow
+        - towingCapacity
+        - rvWeight
+        - hitchWeight
+        - safetyMargin
+        - notes

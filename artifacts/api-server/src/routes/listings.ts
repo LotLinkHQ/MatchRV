@@ -1,0 +1,167 @@
+import { Router, type IRouter } from "express";
+import { db, listingsTable, dealersTable } from "@workspace/db";
+import { eq, and, gte, lte, ilike, or, sql } from "drizzle-orm";
+
+const router: IRouter = Router();
+
+function computeDealScore(price: number, marketValue: number): { dealScore: string; dealSavings: number } {
+  const diff = marketValue - price;
+  const pct = (diff / marketValue) * 100;
+  let dealScore: string;
+  if (pct >= 10) dealScore = "great_deal";
+  else if (pct >= 5) dealScore = "good_deal";
+  else if (pct >= -5) dealScore = "fair_deal";
+  else if (pct >= -15) dealScore = "high_price";
+  else dealScore = "overpriced";
+  return { dealScore, dealSavings: Math.round(diff) };
+}
+
+function formatListing(row: Record<string, unknown>) {
+  const price = Number(row.price);
+  const marketValue = Number(row.market_value ?? row.marketValue ?? price);
+  const { dealScore, dealSavings } = computeDealScore(price, marketValue);
+  const length = Number(row.length) || undefined;
+  return {
+    id: row.id,
+    title: row.title,
+    make: row.make,
+    model: row.model,
+    year: row.year,
+    type: row.type,
+    price,
+    marketValue,
+    dealScore: (row.deal_score ?? row.dealScore ?? dealScore) as string,
+    dealSavings: Number(row.deal_savings ?? row.dealSavings ?? dealSavings),
+    mileage: row.mileage ? Number(row.mileage) : undefined,
+    length: length,
+    slides: Number(row.slides ?? 0),
+    sleeps: Number(row.sleeps ?? 2),
+    location: row.location,
+    state: row.state,
+    dealerName: row.dealer_name ?? row.dealerName,
+    dealerId: row.dealer_id ?? row.dealerId,
+    images: (row.images as string[]) ?? [],
+    daysOnMarket: Number(row.days_on_market ?? row.daysOnMarket ?? 0),
+    condition: row.condition ?? "used",
+    isNew: Boolean(row.is_new ?? row.isNew),
+    isFeatured: Boolean(row.is_featured ?? row.isFeatured),
+    vin: row.vin,
+    pricePerFoot: length ? Math.round(price / length) : undefined,
+  };
+}
+
+router.get("/listings", async (req, res) => {
+  try {
+    const {
+      type, minPrice, maxPrice, state, make, minYear, maxYear, search,
+      dealScore, limit = "24", offset = "0", sort = "featured",
+    } = req.query as Record<string, string>;
+
+    const limitNum = Math.min(Number(limit) || 24, 100);
+    const offsetNum = Number(offset) || 0;
+
+    const conditions: ReturnType<typeof eq>[] = [];
+
+    if (type) conditions.push(eq(listingsTable.type, type));
+    if (state) conditions.push(eq(listingsTable.state, state));
+    if (make) conditions.push(eq(listingsTable.make, make));
+    if (dealScore) conditions.push(eq(listingsTable.dealScore, dealScore));
+    if (minPrice) conditions.push(gte(listingsTable.price, Number(minPrice)));
+    if (maxPrice) conditions.push(lte(listingsTable.price, Number(maxPrice)));
+    if (minYear) conditions.push(gte(listingsTable.year, Number(minYear)));
+    if (maxYear) conditions.push(lte(listingsTable.year, Number(maxYear)));
+    if (search) {
+      conditions.push(
+        or(
+          ilike(listingsTable.title, `%${search}%`),
+          ilike(listingsTable.make, `%${search}%`),
+          ilike(listingsTable.model, `%${search}%`),
+        ) as ReturnType<typeof eq>
+      );
+    }
+
+    const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+
+    let orderBy: ReturnType<typeof sql>;
+    switch (sort) {
+      case "price_asc": orderBy = sql`${listingsTable.price} ASC`; break;
+      case "price_desc": orderBy = sql`${listingsTable.price} DESC`; break;
+      case "newest": orderBy = sql`${listingsTable.year} DESC`; break;
+      case "best_deal": orderBy = sql`${listingsTable.dealScore} ASC`; break;
+      default: orderBy = sql`${listingsTable.isFeatured} DESC, ${listingsTable.createdAt} DESC`;
+    }
+
+    const [rows, countResult] = await Promise.all([
+      db.select().from(listingsTable).where(whereClause).orderBy(orderBy).limit(limitNum).offset(offsetNum),
+      db.select({ count: sql<number>`count(*)` }).from(listingsTable).where(whereClause),
+    ]);
+
+    res.json({
+      listings: rows.map(formatListing),
+      total: Number(countResult[0]?.count ?? 0),
+      offset: offsetNum,
+      limit: limitNum,
+    });
+  } catch (err) {
+    console.error("Error fetching listings:", err);
+    res.status(500).json({ message: "Internal server error" });
+  }
+});
+
+router.get("/listings/:id", async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    if (isNaN(id)) return void res.status(400).json({ message: "Invalid listing ID" });
+
+    const rows = await db.select().from(listingsTable).where(eq(listingsTable.id, id)).limit(1);
+    if (!rows.length) return void res.status(404).json({ message: "Listing not found" });
+
+    const row = rows[0];
+    const dealerRows = await db.select().from(dealersTable).where(eq(dealersTable.id, row.dealerId)).limit(1);
+    const dealer = dealerRows[0];
+
+    const similar = await db.select().from(listingsTable)
+      .where(and(eq(listingsTable.type, row.type), sql`${listingsTable.id} != ${id}`))
+      .limit(4);
+
+    const base = formatListing(row);
+    const detail = {
+      ...base,
+      description: row.description,
+      features: (row.features as string[]) ?? [],
+      dryWeight: row.dryWeight,
+      gvwr: row.gvwr,
+      hitchWeight: row.hitchWeight,
+      freshWater: row.freshWater,
+      greyWater: row.greyWater,
+      blackWater: row.blackWater,
+      generator: row.generator,
+      solar: row.solar,
+      awning: row.awning,
+      outdoor_kitchen: row.outdoorKitchen,
+      washerDryer: row.washerDryer,
+      priceHistory: (row.priceHistory as { date: string; price: number }[]) ?? [],
+      dealer: dealer ? {
+        id: dealer.id,
+        name: dealer.name,
+        city: dealer.city,
+        state: dealer.state,
+        phone: dealer.phone,
+        rating: dealer.rating,
+        reviewCount: dealer.reviewCount,
+        avgResponseTime: dealer.avgResponseTime,
+        beginnerFriendly: dealer.beginnerFriendly,
+        yearsInBusiness: dealer.yearsInBusiness,
+        totalListings: dealer.totalListings,
+      } : null,
+      similarListings: similar.map(formatListing),
+    };
+
+    res.json(detail);
+  } catch (err) {
+    console.error("Error fetching listing:", err);
+    res.status(500).json({ message: "Internal server error" });
+  }
+});
+
+export default router;
