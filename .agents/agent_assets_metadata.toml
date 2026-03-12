@@ -1,0 +1,8 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "JfncQpM0ZwNJxuAWnGNHx"
+uri = "file://outfitter-rv.tar.gz"
+type = "unspecified"
+title = "OutfitterRV — Full Project (tar.gz)"
