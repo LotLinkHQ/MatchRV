@@ -3,7 +3,7 @@ import { Layout } from "@/components/layout";
 import { useGetListing, useTowMatch } from "@workspace/api-client-react";
 import { Button, Input } from "@/components/ui-elements";
 import { formatCurrency, formatNumber, getDealScoreInfo, formatRvType } from "@/lib/utils";
-import { MapPin, Info, Check, AlertTriangle, ShieldCheck, Truck, ArrowLeft, Image as ImageIcon } from "lucide-react";
+import { MapPin, Info, Check, AlertTriangle, ShieldCheck, Truck, ArrowLeft, Image as ImageIcon, Car } from "lucide-react";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer } from "recharts";
 import { useState } from "react";
 import { format } from "date-fns";
@@ -230,63 +230,96 @@ export function ListingDetail() {
               )}
             </div>
 
-            {/* Tow Match Checker */}
-            <div className="bg-[#173523] text-white rounded-2xl border border-[#216E39] p-6 shadow-lg relative overflow-hidden">
-              <div className="absolute top-0 right-0 p-4 opacity-10">
-                <Truck className="w-24 h-24" />
-              </div>
-              <div className="relative z-10">
-                <div className="flex items-center gap-2 mb-2">
-                  <ShieldCheck className="w-5 h-5 text-[#86efac]" />
-                  <h3 className="font-display font-bold text-lg">Safe Tow Match</h3>
+            {/* Tow Box — Tow Match for towables, Dinghy Capacity for motorhomes */}
+            {['class_a', 'class_b', 'class_c'].includes(listing.type) ? (
+              <div className="bg-[#173523] text-white rounded-2xl border border-[#216E39] p-6 shadow-lg relative overflow-hidden">
+                <div className="absolute top-0 right-0 p-4 opacity-10">
+                  <Car className="w-24 h-24" />
                 </div>
-                <p className="text-sm text-white/70 mb-6 leading-relaxed">
-                  Verify your vehicle can safely tow this {listing.length}' {listing.make}.
-                </p>
-                
-                {towResult ? (
-                  <div className={`p-4 rounded-xl ${towResult.canTow ? 'bg-green-500/20 border border-green-500/30' : 'bg-red-500/20 border border-red-500/30'}`}>
-                    <div className="flex items-start gap-3">
-                      {towResult.canTow ? <Check className="w-6 h-6 text-green-400 mt-0.5" /> : <AlertTriangle className="w-6 h-6 text-red-400 mt-0.5" />}
-                      <div>
-                        <h4 className={`font-bold text-lg ${towResult.canTow ? 'text-green-300' : 'text-red-300'}`}>
-                          {towResult.canTow ? 'Safe to Tow!' : 'Not Recommended'}
-                        </h4>
-                        <p className="text-sm text-white/90 mt-1">{towResult.notes}</p>
-                        <Button variant="outline" size="sm" className="mt-4 bg-transparent border-white/20 hover:bg-white/10 text-white" onClick={() => setTowResult(null)}>
-                          Check Another Vehicle
-                        </Button>
+                <div className="relative z-10">
+                  <div className="flex items-center gap-2 mb-2">
+                    <ShieldCheck className="w-5 h-5 text-[#86efac]" />
+                    <h3 className="font-display font-bold text-lg">Dinghy Tow Capacity</h3>
+                  </div>
+                  <p className="text-sm text-white/70 mb-5 leading-relaxed">
+                    This motorhome has its own hitch — bring a car along for errands, day trips, and squeezing into spots your rig can't reach.
+                  </p>
+                  <div className="bg-black/20 rounded-xl p-4 flex items-center gap-4">
+                    <div className="bg-[#86efac]/10 rounded-lg p-3">
+                      <Truck className="w-6 h-6 text-[#86efac]" />
+                    </div>
+                    <div>
+                      <div className="text-xs text-white/50 uppercase tracking-wider mb-0.5">Typical Tow Rating</div>
+                      <div className="font-bold text-xl text-white">
+                        {listing.hitchWeight
+                          ? `${formatNumber(listing.hitchWeight)} lbs`
+                          : listing.type === 'class_a' ? 'Up to 10,000 lbs'
+                          : listing.type === 'class_b' ? 'Up to 5,000 lbs'
+                          : 'Up to 8,000 lbs'}
                       </div>
+                      <div className="text-xs text-white/50 mt-0.5">Verify with dealer for exact rating</div>
                     </div>
                   </div>
-                ) : (
-                  <form onSubmit={handleTowCheck} className="space-y-3">
-                    <Input 
-                      placeholder="Vehicle Year (e.g. 2022)" 
-                      className="bg-black/20 border-white/10 text-white placeholder:text-white/40 focus-visible:ring-white/20"
-                      value={towForm.year} onChange={e => setTowForm({...towForm, year: e.target.value})}
-                    />
-                    <Input 
-                      placeholder="Make (e.g. Ford)" 
-                      className="bg-black/20 border-white/10 text-white placeholder:text-white/40 focus-visible:ring-white/20"
-                      value={towForm.make} onChange={e => setTowForm({...towForm, make: e.target.value})}
-                    />
-                    <Input 
-                      placeholder="Model (e.g. F-150)" 
-                      className="bg-black/20 border-white/10 text-white placeholder:text-white/40 focus-visible:ring-white/20"
-                      value={towForm.model} onChange={e => setTowForm({...towForm, model: e.target.value})}
-                    />
-                    <Button 
-                      type="submit" 
-                      className="w-full bg-[#86efac] text-[#064e3b] hover:bg-[#86efac]/90 font-bold"
-                      disabled={towMutation.isPending}
-                    >
-                      {towMutation.isPending ? 'Verifying...' : 'Verify Tow Capacity'}
-                    </Button>
-                  </form>
-                )}
+                </div>
               </div>
-            </div>
+            ) : (
+              <div className="bg-[#173523] text-white rounded-2xl border border-[#216E39] p-6 shadow-lg relative overflow-hidden">
+                <div className="absolute top-0 right-0 p-4 opacity-10">
+                  <Truck className="w-24 h-24" />
+                </div>
+                <div className="relative z-10">
+                  <div className="flex items-center gap-2 mb-2">
+                    <ShieldCheck className="w-5 h-5 text-[#86efac]" />
+                    <h3 className="font-display font-bold text-lg">Safe Tow Match</h3>
+                  </div>
+                  <p className="text-sm text-white/70 mb-6 leading-relaxed">
+                    Verify your vehicle can safely tow this {listing.length ? `${listing.length}' ` : ''}{listing.make}.
+                  </p>
+
+                  {towResult ? (
+                    <div className={`p-4 rounded-xl ${towResult.canTow ? 'bg-green-500/20 border border-green-500/30' : 'bg-red-500/20 border border-red-500/30'}`}>
+                      <div className="flex items-start gap-3">
+                        {towResult.canTow ? <Check className="w-6 h-6 text-green-400 mt-0.5" /> : <AlertTriangle className="w-6 h-6 text-red-400 mt-0.5" />}
+                        <div>
+                          <h4 className={`font-bold text-lg ${towResult.canTow ? 'text-green-300' : 'text-red-300'}`}>
+                            {towResult.canTow ? 'Safe to Tow!' : 'Not Recommended'}
+                          </h4>
+                          <p className="text-sm text-white/90 mt-1">{towResult.notes}</p>
+                          <Button variant="outline" size="sm" className="mt-4 bg-transparent border-white/20 hover:bg-white/10 text-white" onClick={() => setTowResult(null)}>
+                            Check Another Vehicle
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <form onSubmit={handleTowCheck} className="space-y-3">
+                      <Input
+                        placeholder="Vehicle Year (e.g. 2022)"
+                        className="bg-black/20 border-white/10 text-white placeholder:text-white/40 focus-visible:ring-white/20"
+                        value={towForm.year} onChange={e => setTowForm({...towForm, year: e.target.value})}
+                      />
+                      <Input
+                        placeholder="Make (e.g. Ford)"
+                        className="bg-black/20 border-white/10 text-white placeholder:text-white/40 focus-visible:ring-white/20"
+                        value={towForm.make} onChange={e => setTowForm({...towForm, make: e.target.value})}
+                      />
+                      <Input
+                        placeholder="Model (e.g. F-150)"
+                        className="bg-black/20 border-white/10 text-white placeholder:text-white/40 focus-visible:ring-white/20"
+                        value={towForm.model} onChange={e => setTowForm({...towForm, model: e.target.value})}
+                      />
+                      <Button
+                        type="submit"
+                        className="w-full bg-[#86efac] text-[#064e3b] hover:bg-[#86efac]/90 font-bold"
+                        disabled={towMutation.isPending}
+                      >
+                        {towMutation.isPending ? 'Verifying...' : 'Verify Tow Capacity'}
+                      </Button>
+                    </form>
+                  )}
+                </div>
+              </div>
+            )}
 
           </div>
         </div>
