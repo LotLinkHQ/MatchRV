@@ -17,6 +17,26 @@ env = { "CI" = "true" }
 [workflows]
 runButton = "Project"
 
+[[workflows.workflow]]
+name = "Project"
+mode = "parallel"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "RV Inventory Scraper"
+
+[[workflows.workflow]]
+name = "RV Inventory Scraper"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "TINYFISH_API_KEY=sk-tinyfish-N6YhnS9x0M8ORQLVetlgDoZ4gDj7nvIi CONCURRENCY=4 pnpm --filter @workspace/scripts scrape /home/runner/workspace/scripts/src/dealers.json"
+
+[workflows.workflow.metadata]
+outputType = "console"
+
 [agent]
 stack = "PNPM_WORKSPACE"
 expertMode = true
