@@ -1,5 +1,5 @@
 import { db, dealersTable, listingsTable } from "@workspace/db";
-import { eq } from "drizzle-orm";
+import { eq, and, inArray } from "drizzle-orm";
 import { readFileSync } from "fs";
 import { resolve } from "path";
 
@@ -34,7 +34,6 @@ interface ScrapedListing {
   slides?: number | null;
   dry_weight?: number | null;
   hitch_weight?: number | null;
-  stock_number?: string | null;
   vin?: string | null;
   description?: string | null;
   features?: string[];
@@ -108,6 +107,15 @@ function calcDealScore(
   if (ratio <= 1.05) return { score: "fair_deal", savings: 0 };
   if (ratio <= 1.15) return { score: "high_price", savings };
   return { score: "overpriced", savings };
+}
+
+function fingerprint(listing: ScrapedListing): string {
+  if (listing.vin) return `vin:${listing.vin.trim().toUpperCase()}`;
+  const make = (listing.make ?? "").toLowerCase().trim();
+  const model = (listing.model ?? "").toLowerCase().trim();
+  const year = listing.year ?? 0;
+  const price = listing.price ?? 0;
+  return `title:${year}-${make}-${model}-${price}`;
 }
 
 async function runTinyfish(url: string, goal: string): Promise<string | null> {
@@ -184,13 +192,13 @@ function parseListings(raw: string | null): ScrapedListing[] {
   return [];
 }
 
-async function scrapeDealer(
+async function syncDealer(
   dealer: DealerInput,
   dealerId: number
-): Promise<number> {
+): Promise<{ added: number; removed: number; kept: number }> {
   if (!dealer.website) {
     console.log(`  Skipping ${dealer.name} — no website`);
-    return 0;
+    return { added: 0, removed: 0, kept: 0 };
   }
 
   const goal = `Go to this RV dealership website's inventory or "RVs for sale" page. Scrape the first page of RV listings you find (do not paginate). For each listing return a JSON array:
@@ -221,26 +229,45 @@ Return only the JSON array. Set unknown fields to null.`;
 
   console.log(`  Scraping ${dealer.website}...`);
   const raw = await runTinyfish(dealer.website, goal);
-  const listings = parseListings(raw);
+  const scraped = parseListings(raw);
 
-  if (listings.length === 0) {
-    console.log(`  No listings found for ${dealer.name}`);
-    return 0;
+  if (scraped.length === 0) {
+    console.log(`  No listings returned — skipping sync to avoid wiping good data`);
+    return { added: 0, removed: 0, kept: 0 };
   }
 
-  let inserted = 0;
+  const existing = await db
+    .select({ id: listingsTable.id, vin: listingsTable.vin, title: listingsTable.title, price: listingsTable.price, make: listingsTable.make, model: listingsTable.model, year: listingsTable.year })
+    .from(listingsTable)
+    .where(eq(listingsTable.dealerId, dealerId));
 
-  for (const listing of listings) {
-    if (!listing.price || !listing.year || !listing.make || !listing.model) {
-      continue;
-    }
+  const existingByFingerprint = new Map<string, number>();
+  for (const row of existing) {
+    const fp = row.vin
+      ? `vin:${row.vin.trim().toUpperCase()}`
+      : `title:${row.year}-${(row.make ?? "").toLowerCase().trim()}-${(row.model ?? "").toLowerCase().trim()}-${row.price ?? 0}`;
+    existingByFingerprint.set(fp, row.id);
+  }
+
+  const scrapedFingerprints = new Set<string>();
+  let added = 0;
+
+  for (const listing of scraped) {
+    if (!listing.price || !listing.year || !listing.make || !listing.model) continue;
+
+    const images = (listing.images ?? []).filter(Boolean).slice(0, 8);
+    if (images.length === 0) continue;
+
+    const fp = fingerprint(listing);
+    scrapedFingerprints.add(fp);
+
+    if (existingByFingerprint.has(fp)) continue;
 
     const type = normalizeType(listing.type);
     const condition = listing.condition === "new" ? "new" : "used";
     const marketValue = estimateMarketValue(listing.price, listing.year, type, condition);
     const { score, savings } = calcDealScore(listing.price, marketValue);
-    const title =
-      listing.title ?? `${listing.year} ${listing.make} ${listing.model}`;
+    const title = listing.title ?? `${listing.year} ${listing.make} ${listing.model}`;
 
     try {
       await db.insert(listingsTable).values({
@@ -263,22 +290,37 @@ Return only the JSON array. Set unknown fields to null.`;
         vin: listing.vin ?? null,
         description: listing.description ?? null,
         features: listing.features ?? [],
-        images: (listing.images ?? []).slice(0, 8),
+        images,
         location: dealer.city,
         state: dealer.state,
         dealerName: dealer.name,
         dealerId,
-        daysOnMarket: Math.floor(Math.random() * 90),
+        daysOnMarket: 0,
         isFeatured: false,
       });
-      inserted++;
+      added++;
     } catch (err) {
-      console.error(`  Failed to insert listing: ${title}`, err);
+      console.error(`  Failed to insert: ${title}`, err);
     }
   }
 
-  console.log(`  Inserted ${inserted}/${listings.length} listings for ${dealer.name}`);
-  return inserted;
+  const staleIds = [...existingByFingerprint.entries()]
+    .filter(([fp]) => !scrapedFingerprints.has(fp))
+    .map(([, id]) => id);
+
+  let removed = 0;
+  if (staleIds.length > 0) {
+    await db.delete(listingsTable).where(inArray(listingsTable.id, staleIds));
+    removed = staleIds.length;
+  }
+
+  const kept = existing.length - staleIds.length;
+
+  console.log(
+    `  +${added} new  -${removed} removed  =${kept} unchanged  [${dealer.name}]`
+  );
+
+  return { added, removed, kept };
 }
 
 async function upsertDealer(dealer: DealerInput): Promise<number> {
@@ -288,9 +330,7 @@ async function upsertDealer(dealer: DealerInput): Promise<number> {
     .where(eq(dealersTable.name, dealer.name))
     .limit(1);
 
-  if (existing.length > 0) {
-    return existing[0].id;
-  }
+  if (existing.length > 0) return existing[0].id;
 
   const [inserted] = await db
     .insert(dealersTable)
@@ -342,30 +382,32 @@ async function main() {
     if (!Array.isArray(dealers)) throw new Error("Expected an array of dealers");
   } catch (err) {
     console.error(`Failed to read dealer list from ${dealersFile}:`, err);
-    console.error(
-      "Usage: pnpm --filter @workspace/scripts scrape [path/to/dealers.json]"
-    );
     process.exit(1);
   }
 
   const withWebsite = dealers.filter((d) => d.website);
   console.log(
-    `\nFound ${dealers.length} dealers (${withWebsite.length} with websites). Running ${CONCURRENCY} concurrent agents.\n`
+    `\nSyncing ${withWebsite.length} dealers with ${CONCURRENCY} concurrent agents.\n`
   );
 
-  let totalInserted = 0;
+  let totalAdded = 0;
+  let totalRemoved = 0;
+  let totalKept = 0;
 
   const tasks = withWebsite.map((dealer) => async () => {
     console.log(`\n[${dealer.name}] — ${dealer.city}, ${dealer.state}`);
     try {
       const dealerId = await upsertDealer(dealer);
-      const count = await scrapeDealer(dealer, dealerId);
-      totalInserted += count;
+      const { added, removed, kept } = await syncDealer(dealer, dealerId);
+      totalAdded += added;
+      totalRemoved += removed;
+      totalKept += kept;
 
-      if (count > 0) {
+      const total = kept + added;
+      if (total > 0) {
         await db
           .update(dealersTable)
-          .set({ totalListings: count })
+          .set({ totalListings: total })
           .where(eq(dealersTable.id, dealerId));
       }
     } catch (err) {
@@ -375,7 +417,10 @@ async function main() {
 
   await runConcurrent(tasks, CONCURRENCY);
 
-  console.log(`\nDone. Total listings inserted: ${totalInserted}`);
+  console.log(`\n✓ Sync complete`);
+  console.log(`  Added:   ${totalAdded}`);
+  console.log(`  Removed: ${totalRemoved}`);
+  console.log(`  Kept:    ${totalKept}`);
   process.exit(0);
 }
 
