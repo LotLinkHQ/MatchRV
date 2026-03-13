@@ -6,7 +6,7 @@ import { resolve } from "path";
 const TINYFISH_API_KEY = process.env.TINYFISH_API_KEY;
 const TINYFISH_URL = "https://agent.tinyfish.ai/v1/automation/run-sse";
 const CONCURRENCY = parseInt(process.env.CONCURRENCY ?? "4", 10);
-const TIMEOUT_MS = 120_000;
+const TIMEOUT_MS = 300_000;
 
 if (!TINYFISH_API_KEY) {
   console.error("ERROR: TINYFISH_API_KEY environment variable is not set.");
@@ -193,32 +193,31 @@ async function scrapeDealer(
     return 0;
   }
 
-  const goal = `Navigate to this RV dealership's website and find their inventory, "used RVs for sale", and "new RVs for sale" pages. Scrape every RV listing available, clicking through pagination if present. For each listing extract as much detail as possible and return a JSON array in this exact format:
+  const goal = `Go to this RV dealership website's inventory or "RVs for sale" page. Scrape the first page of RV listings you find (do not paginate). For each listing return a JSON array:
 
 [
   {
-    "title": "string (year + make + model)",
+    "title": "year make model as a string",
     "make": "string",
     "model": "string",
     "year": number,
-    "condition": "new" | "used",
-    "type": "class_a" | "class_b" | "class_c" | "travel_trailer" | "fifth_wheel" | "toy_hauler" | "popup_camper" | "truck_camper" | "other",
+    "condition": "new" or "used",
+    "type": "class_a" or "class_b" or "class_c" or "travel_trailer" or "fifth_wheel" or "toy_hauler" or "popup_camper" or "truck_camper" or "other",
     "price": number or null,
-    "length": number or null (feet),
+    "length": number or null,
     "sleeps": number or null,
     "slides": number or null,
-    "dry_weight": number or null (lbs),
-    "hitch_weight": number or null (lbs),
-    "stock_number": "string or null",
+    "dry_weight": number or null,
+    "hitch_weight": number or null,
     "vin": "string or null",
-    "description": "string or null (first 500 chars)",
-    "features": ["string"],
-    "images": ["url strings (max 5)"],
-    "listing_url": "full URL to this specific listing"
+    "description": "string or null",
+    "features": [],
+    "images": ["up to 3 image urls"],
+    "listing_url": "full url"
   }
 ]
 
-Return only the JSON array. If a field is unknown, set it to null. Only include the actual listed asking price for price — do not guess.`;
+Return only the JSON array. Set unknown fields to null.`;
 
   console.log(`  Scraping ${dealer.website}...`);
   const raw = await runTinyfish(dealer.website, goal);
