@@ -9,6 +9,7 @@ interface AuthContextType {
   login: () => void;
   logout: () => void;
   savedIds: Set<number>;
+  savedCount: number;
   isSaved: (id: number) => boolean;
   toggleSave: (id: number) => Promise<boolean>;
   messageCount: number;
@@ -45,6 +46,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         login: auth.login,
         logout: auth.logout,
         savedIds: saved.savedIds,
+        savedCount: saved.savedIds.size,
         isSaved: saved.isSaved,
         toggleSave: saved.toggleSave,
         messageCount,

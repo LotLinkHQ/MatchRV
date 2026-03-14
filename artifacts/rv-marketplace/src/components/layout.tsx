@@ -9,7 +9,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
-  const { user, isAuthenticated, login, logout, messageCount } = useAppAuth();
+  const { user, isAuthenticated, login, logout, messageCount, savedCount } = useAppAuth();
   const userMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -110,6 +110,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
                         <div className="flex items-center gap-3 px-4 py-2.5 text-sm text-foreground hover:bg-muted transition-colors cursor-pointer">
                           <Heart className="w-4 h-4" />
                           Saved Listings
+                          {savedCount > 0 && (
+                            <span className="ml-auto bg-primary text-primary-foreground text-[10px] font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center">
+                              {savedCount}
+                            </span>
+                          )}
                         </div>
                       </Link>
                       <Link href="/searches" onClick={() => setIsUserMenuOpen(false)}>
@@ -188,7 +193,14 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 <>
                   <Link href="/saved" onClick={() => setIsMobileMenuOpen(false)}
                     className="block px-3 py-4 text-base font-medium text-foreground hover:bg-muted rounded-lg">
-                    <div className="flex items-center gap-3"><Heart className="w-5 h-5" /> Saved Listings</div>
+                    <div className="flex items-center gap-3">
+                      <Heart className="w-5 h-5" /> Saved Listings
+                      {savedCount > 0 && (
+                        <span className="bg-primary text-primary-foreground text-[10px] font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center">
+                          {savedCount}
+                        </span>
+                      )}
+                    </div>
                   </Link>
                   <Link href="/searches" onClick={() => setIsMobileMenuOpen(false)}
                     className="block px-3 py-4 text-base font-medium text-foreground hover:bg-muted rounded-lg">

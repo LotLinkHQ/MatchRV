@@ -25,6 +25,8 @@ export function Browse() {
   const [search, setSearch] = useState(() => parseQueryFilters(queryString).search);
   const [showMobileFilters, setShowMobileFilters] = useState(false);
   const [saveSearchMsg, setSaveSearchMsg] = useState("");
+  const [showSaveDialog, setShowSaveDialog] = useState(false);
+  const [searchName, setSearchName] = useState("");
   const trackedRef = useRef(false);
   const { isAuthenticated, login } = useAppAuth();
 
@@ -106,26 +108,10 @@ export function Browse() {
               className="w-full sm:w-auto gap-1.5"
               onClick={() => {
                 if (!isAuthenticated) { login(); return; }
-                const activeFilters = Object.fromEntries(
-                  Object.entries(filters).filter(([, v]) => v != null)
-                );
-                const name = search || Object.entries(activeFilters).map(([k, v]) => `${k}: ${v}`).join(", ") || "All RVs";
-                fetch("/api/user/searches", {
-                  method: "POST",
-                  credentials: "include",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ name, filters: activeFilters }),
-                }).then((r) => {
-                  if (r.ok) {
-                    setSaveSearchMsg("Search saved!");
-                  } else {
-                    setSaveSearchMsg("Failed to save");
-                  }
-                  setTimeout(() => setSaveSearchMsg(""), 2000);
-                }).catch(() => {
-                  setSaveSearchMsg("Failed to save");
-                  setTimeout(() => setSaveSearchMsg(""), 2000);
-                });
+                if (saveSearchMsg) return;
+                const defaultName = search || Object.entries(filters).filter(([, v]) => v != null).map(([k, v]) => `${k}: ${v}`).join(", ") || "All RVs";
+                setSearchName(defaultName);
+                setShowSaveDialog(true);
               }}
             >
               <Bookmark className="w-4 h-4" />
@@ -254,6 +240,59 @@ export function Browse() {
           )}
         </div>
       </div>
+      {showSaveDialog && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setShowSaveDialog(false)}>
+          <div className="bg-card rounded-xl shadow-xl max-w-md w-full p-6" onClick={(e) => e.stopPropagation()}>
+            <h3 className="text-lg font-semibold text-foreground mb-1">Save This Search</h3>
+            <p className="text-sm text-muted-foreground mb-4">Give your search a name so you can find it later.</p>
+            <input
+              type="text"
+              value={searchName}
+              onChange={(e) => setSearchName(e.target.value)}
+              placeholder="e.g. Class B Under $100k"
+              className="w-full border border-border rounded-lg px-3 py-2 text-sm bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary mb-4"
+              autoFocus
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && searchName.trim()) {
+                  e.preventDefault();
+                  const activeFilters = Object.fromEntries(Object.entries(filters).filter(([, v]) => v != null));
+                  fetch("/api/user/searches", {
+                    method: "POST",
+                    credentials: "include",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ name: searchName.trim(), filters: activeFilters }),
+                  }).then((r) => {
+                    setShowSaveDialog(false);
+                    setSaveSearchMsg(r.ok ? "Search saved!" : "Failed to save");
+                    setTimeout(() => setSaveSearchMsg(""), 2000);
+                  });
+                }
+              }}
+            />
+            <div className="flex gap-3 justify-end">
+              <Button variant="outline" onClick={() => setShowSaveDialog(false)}>Cancel</Button>
+              <Button
+                disabled={!searchName.trim()}
+                onClick={() => {
+                  const activeFilters = Object.fromEntries(Object.entries(filters).filter(([, v]) => v != null));
+                  fetch("/api/user/searches", {
+                    method: "POST",
+                    credentials: "include",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ name: searchName.trim(), filters: activeFilters }),
+                  }).then((r) => {
+                    setShowSaveDialog(false);
+                    setSaveSearchMsg(r.ok ? "Search saved!" : "Failed to save");
+                    setTimeout(() => setSaveSearchMsg(""), 2000);
+                  });
+                }}
+              >
+                Save Search
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </Layout>
   );
 }

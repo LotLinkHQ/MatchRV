@@ -82,6 +82,14 @@ async function upsertUser(claims: Record<string, unknown>) {
   return user;
 }
 
+router.get("/auth/me", (req: Request, res: Response) => {
+  res.json(
+    GetCurrentAuthUserResponse.parse({
+      user: req.isAuthenticated() ? req.user : null,
+    }),
+  );
+});
+
 router.get("/auth/user", (req: Request, res: Response) => {
   res.json(
     GetCurrentAuthUserResponse.parse({
@@ -91,8 +99,12 @@ router.get("/auth/user", (req: Request, res: Response) => {
 });
 
 router.get("/login", async (req: Request, res: Response) => {
+  res.redirect(`/api/auth/login${req.url.includes("?") ? req.url.substring(req.url.indexOf("?")) : ""}`);
+});
+
+router.get("/auth/login", async (req: Request, res: Response) => {
   const config = await getOidcConfig();
-  const callbackUrl = `${getOrigin(req)}/api/callback`;
+  const callbackUrl = `${getOrigin(req)}/api/auth/callback`;
 
   const returnTo = getSafeReturnTo(req.query.returnTo);
 
@@ -122,15 +134,19 @@ router.get("/login", async (req: Request, res: Response) => {
 // Query params are not validated because the OIDC provider may include
 // parameters not expressed in the schema.
 router.get("/callback", async (req: Request, res: Response) => {
+  res.redirect(`/api/auth/callback${req.url.includes("?") ? req.url.substring(req.url.indexOf("?")) : ""}`);
+});
+
+router.get("/auth/callback", async (req: Request, res: Response) => {
   const config = await getOidcConfig();
-  const callbackUrl = `${getOrigin(req)}/api/callback`;
+  const callbackUrl = `${getOrigin(req)}/api/auth/callback`;
 
   const codeVerifier = req.cookies?.code_verifier;
   const nonce = req.cookies?.nonce;
   const expectedState = req.cookies?.state;
 
   if (!codeVerifier || !expectedState) {
-    res.redirect("/api/login");
+    res.redirect("/api/auth/login");
     return;
   }
 
@@ -147,7 +163,7 @@ router.get("/callback", async (req: Request, res: Response) => {
       idTokenExpected: true,
     });
   } catch {
-    res.redirect("/api/login");
+    res.redirect("/api/auth/login");
     return;
   }
 
@@ -160,7 +176,7 @@ router.get("/callback", async (req: Request, res: Response) => {
 
   const claims = tokens.claims();
   if (!claims) {
-    res.redirect("/api/login");
+    res.redirect("/api/auth/login");
     return;
   }
 
@@ -188,6 +204,10 @@ router.get("/callback", async (req: Request, res: Response) => {
 });
 
 router.get("/logout", async (req: Request, res: Response) => {
+  res.redirect("/api/auth/logout");
+});
+
+router.get("/auth/logout", async (req: Request, res: Response) => {
   const config = await getOidcConfig();
   const origin = getOrigin(req);
 
