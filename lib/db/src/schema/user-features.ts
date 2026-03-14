@@ -25,7 +25,8 @@ export const savedSearchesTable = pgTable("saved_searches", {
 export const priceAlertsTable = pgTable("price_alerts", {
   id: serial("id").primaryKey(),
   userId: varchar("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
-  listingId: integer("listing_id").notNull().references(() => listingsTable.id, { onDelete: "cascade" }),
+  listingId: integer("listing_id").references(() => listingsTable.id, { onDelete: "cascade" }),
+  rvType: varchar("rv_type"),
   targetPrice: real("target_price").notNull(),
   triggered: boolean("triggered").notNull().default(false),
   createdAt: timestamp("created_at").defaultNow().notNull(),

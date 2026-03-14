@@ -8,12 +8,13 @@ import { formatCurrency } from "@/lib/utils";
 
 interface PriceAlert {
   id: number;
-  listingId: number;
+  listingId: number | null;
+  rvType: string | null;
   targetPrice: number;
   triggered: boolean;
   createdAt: string;
-  listingTitle?: string;
-  currentPrice?: number;
+  listingTitle: string | null;
+  currentPrice: number | null;
 }
 
 export function Alerts() {
@@ -79,11 +80,17 @@ export function Alerts() {
                   }`}
                 >
                   <div className="flex-1 min-w-0">
-                    <Link href={`/listing/${a.listingId}`}>
-                      <h3 className="font-medium text-foreground hover:text-primary transition-colors cursor-pointer truncate">
-                        {a.listingTitle || `Listing #${a.listingId}`}
+                    {a.listingId ? (
+                      <Link href={`/listing/${a.listingId}`}>
+                        <h3 className="font-medium text-foreground hover:text-primary transition-colors cursor-pointer truncate">
+                          {a.listingTitle || `Listing #${a.listingId}`}
+                        </h3>
+                      </Link>
+                    ) : (
+                      <h3 className="font-medium text-foreground truncate">
+                        {a.rvType ? `${a.rvType.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())} RVs` : "All RVs"}
                       </h3>
-                    </Link>
+                    )}
                     <div className="flex items-center gap-3 mt-1 text-sm">
                       <span className="text-muted-foreground">
                         Target: {formatCurrency(a.targetPrice)}

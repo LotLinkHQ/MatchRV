@@ -65,7 +65,7 @@ export function Browse() {
   const { data: listingsData, isLoading: listingsLoading } = useGetListings(filters);
   const { data: filterOptions } = useGetSearchFilters();
 
-  const handleFilterChange = (key: string, value: any) => {
+  const handleFilterChange = (key: string, value: string | number | null) => {
     setFilters(prev => ({
       ...prev,
       [key]: prev[key] === value ? undefined : value // toggle off if same

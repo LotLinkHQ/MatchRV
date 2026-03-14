@@ -5,7 +5,7 @@ import { useSavedListings } from "@/hooks/use-saved-listings";
 interface SavedSearch {
   id: number;
   name: string;
-  filters: Record<string, any>;
+  filters: Record<string, unknown>;
   createdAt: string;
 }
 

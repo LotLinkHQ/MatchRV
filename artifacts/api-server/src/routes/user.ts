@@ -155,6 +155,7 @@ router.get("/user/alerts", async (req: Request, res: Response) => {
       .select({
         id: priceAlertsTable.id,
         listingId: priceAlertsTable.listingId,
+        rvType: priceAlertsTable.rvType,
         targetPrice: priceAlertsTable.targetPrice,
         triggered: priceAlertsTable.triggered,
         createdAt: priceAlertsTable.createdAt,
@@ -162,7 +163,7 @@ router.get("/user/alerts", async (req: Request, res: Response) => {
         currentPrice: listingsTable.price,
       })
       .from(priceAlertsTable)
-      .innerJoin(listingsTable, eq(priceAlertsTable.listingId, listingsTable.id))
+      .leftJoin(listingsTable, eq(priceAlertsTable.listingId, listingsTable.id))
       .where(eq(priceAlertsTable.userId, userId))
       .orderBy(desc(priceAlertsTable.createdAt));
     res.json({ alerts: rows });
@@ -174,9 +175,11 @@ router.get("/user/alerts", async (req: Request, res: Response) => {
 router.post("/user/alerts", async (req: Request, res: Response) => {
   const userId = requireAuth(req, res);
   if (!userId) return;
-  const { listingId, targetPrice } = req.body;
-  if (!listingId || typeof listingId !== "number" || listingId <= 0) {
-    res.status(400).json({ error: "Invalid listing ID" });
+  const { listingId, rvType, targetPrice } = req.body;
+  const hasListing = typeof listingId === "number" && listingId > 0;
+  const hasRvType = typeof rvType === "string" && rvType.length > 0;
+  if (!hasListing && !hasRvType) {
+    res.status(400).json({ error: "Must provide listingId or rvType" });
     return;
   }
   if (!targetPrice || typeof targetPrice !== "number" || targetPrice <= 0) {
@@ -184,9 +187,10 @@ router.post("/user/alerts", async (req: Request, res: Response) => {
     return;
   }
   try {
-    await db
-      .insert(priceAlertsTable)
-      .values({ userId, listingId, targetPrice });
+    const values: { userId: string; targetPrice: number; listingId?: number; rvType?: string } = { userId, targetPrice };
+    if (hasListing) values.listingId = listingId;
+    if (hasRvType) values.rvType = rvType;
+    await db.insert(priceAlertsTable).values(values);
     res.json({ ok: true });
   } catch {
     res.status(500).json({ error: "Failed to create alert" });

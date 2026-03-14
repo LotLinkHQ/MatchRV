@@ -1,6 +1,7 @@
 import { useRoute } from "wouter";
 import { Layout } from "@/components/layout";
 import { useGetListing, useTowMatch } from "@workspace/api-client-react";
+import type { TowMatchResponse } from "@workspace/api-client-react";
 import { Button, Input } from "@/components/ui-elements";
 import { formatCurrency, formatNumber, getDealScoreInfo, formatRvType } from "@/lib/utils";
 import { MapPin, Info, Check, AlertTriangle, ShieldCheck, Truck, ArrowLeft, Image as ImageIcon, Car, Heart, Bell, MessageSquare, Send } from "lucide-react";
@@ -20,7 +21,7 @@ export function ListingDetail() {
 
   const towMutation = useTowMatch();
   const [towForm, setTowForm] = useState({ make: "", model: "", year: "" });
-  const [towResult, setTowResult] = useState<any>(null);
+  const [towResult, setTowResult] = useState<TowMatchResponse | null>(null);
   const trackedView = useRef(false);
   const { isAuthenticated, isSaved, toggleSave, login } = useAppAuth();
   const [contactMsg, setContactMsg] = useState("");
