@@ -1,14 +1,19 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Layout } from "@/components/layout";
 import { Button, Input } from "@/components/ui-elements";
 import { ListingCard } from "@/components/listing-card";
 import { useChatSession } from "@/hooks/use-chat-session";
 import { Send, Loader2, Sparkles, Tent, ChevronRight } from "lucide-react";
 import { formatCurrency, formatRvType } from "@/lib/utils";
+import { trackEvent } from "@/lib/analytics";
 
 export function Outfitter() {
   const { messages, sendMessage, isTyping, profile, recommendations, stage, messagesEndRef } = useChatSession();
   const [input, setInput] = useState("");
+
+  useEffect(() => {
+    trackEvent("page_view", { metadata: { page: "outfitter" } });
+  }, []);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();

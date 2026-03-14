@@ -1,12 +1,18 @@
+import { useEffect } from "react";
 import { Link } from "wouter";
 import { Layout } from "@/components/layout";
 import { Button } from "@/components/ui-elements";
 import { ListingCard } from "@/components/listing-card";
 import { Compass, MessageSquare, ShieldCheck, TrendingDown, ArrowRight } from "lucide-react";
 import { useGetListings } from "@workspace/api-client-react";
+import { trackEvent } from "@/lib/analytics";
 
 export function Home() {
   const { data: featuredData, isLoading } = useGetListings({ limit: 4, sort: "featured" });
+
+  useEffect(() => {
+    trackEvent("page_view", { metadata: { page: "home" } });
+  }, []);
 
   return (
     <Layout>

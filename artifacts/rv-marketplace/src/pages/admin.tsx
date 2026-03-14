@@ -1,11 +1,78 @@
 import { useState, useEffect, useCallback } from "react";
 import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
-import { Lock, Eye, Search, MessageSquare, Truck, Activity, TrendingUp, Users, RefreshCw } from "lucide-react";
+import { Lock, Eye, Search, MessageSquare, Truck, Activity, TrendingUp, Users, RefreshCw, type LucideIcon } from "lucide-react";
 
 const BASE = import.meta.env.BASE_URL || "/";
 
+interface SummaryData {
+  totalEvents: number;
+  listingViews: number;
+  searches: number;
+  outfitterSessions: number;
+  towChecks: number;
+  pageViews: number;
+  days: number;
+}
+
+interface DealerView {
+  dealer_id: number;
+  dealer_name: string;
+  view_count: string;
+  unique_visitors: string;
+}
+
+interface TopListing {
+  listing_id: number;
+  listing_title: string;
+  dealer_name: string;
+  view_count: string;
+  unique_visitors: string;
+}
+
+interface RvTypeCount {
+  rv_type: string;
+  count: string;
+}
+
+interface StateCount {
+  state: string;
+  count: string;
+}
+
+interface BudgetEntry {
+  range: string;
+  count: number;
+}
+
+interface TowVehicle {
+  make: string;
+  model: string;
+  count: string;
+}
+
+interface UseCaseEntry {
+  use_case: string;
+  count: string;
+}
+
+interface TimelineRow {
+  date: string;
+  count: string;
+}
+
+interface DashboardData {
+  summary: SummaryData;
+  dealers: { dealers: DealerView[] };
+  topListings: { listings: TopListing[] };
+  searchTrends: { types: RvTypeCount[]; states: StateCount[] };
+  towVehicles: { vehicles: TowVehicle[] };
+  outfitter: { rvTypes: RvTypeCount[]; useCases: UseCaseEntry[] };
+  timeline: { timeline: TimelineRow[] };
+  budgets: { budgets: BudgetEntry[] };
+}
+
 function useAdminData(adminKey: string, days: number) {
-  const [data, setData] = useState<any>(null);
+  const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(false);
 
   const fetchAll = useCallback(async () => {
@@ -13,7 +80,7 @@ function useAdminData(adminKey: string, days: number) {
     setLoading(true);
 
     const headers = { "x-admin-key": adminKey };
-    const qs = `?days=${days}`;
+    const qs = days === 0 ? "?days=0" : `?days=${days}`;
 
     try {
       const responses = await Promise.all([
@@ -24,6 +91,7 @@ function useAdminData(adminKey: string, days: number) {
         fetch(`${BASE}api/admin/analytics/tow-vehicles${qs}`, { headers }),
         fetch(`${BASE}api/admin/analytics/outfitter-insights${qs}`, { headers }),
         fetch(`${BASE}api/admin/analytics/timeline${qs}`, { headers }),
+        fetch(`${BASE}api/admin/analytics/budgets${qs}`, { headers }),
       ]);
 
       if (responses.some(r => !r.ok)) {
@@ -32,11 +100,11 @@ function useAdminData(adminKey: string, days: number) {
         return;
       }
 
-      const [summary, dealers, topListings, searchTrends, towVehicles, outfitter, timeline] = await Promise.all(
+      const [summary, dealers, topListings, searchTrends, towVehicles, outfitter, timeline, budgets] = await Promise.all(
         responses.map(r => r.json())
       );
 
-      setData({ summary, dealers, topListings, searchTrends, towVehicles, outfitter, timeline });
+      setData({ summary, dealers, topListings, searchTrends, towVehicles, outfitter, timeline, budgets } as DashboardData);
     } catch {
       setData(null);
     }
@@ -60,6 +128,12 @@ const TYPE_LABELS: Record<string, string> = {
   popup_camper: "Pop-Up",
   truck_camper: "Truck Camper",
 };
+
+const TIME_RANGES: { label: string; value: number }[] = [
+  { label: "7d", value: 7 },
+  { label: "30d", value: 30 },
+  { label: "All", value: 0 },
+];
 
 export function Admin() {
   const [adminKey, setAdminKey] = useState("");
@@ -107,26 +181,24 @@ export function Admin() {
     );
   }
 
-  const { summary, dealers, topListings, searchTrends, towVehicles, outfitter, timeline } = data;
+  const { summary, dealers, topListings, searchTrends, towVehicles, outfitter, timeline, budgets } = data;
 
-  const timelineByDay = (() => {
-    const map = new Map<string, Record<string, number>>();
-    for (const row of timeline.timeline ?? []) {
-      const d = new Date(row.date).toLocaleDateString("en-US", { month: "short", day: "numeric" });
-      if (!map.has(d)) map.set(d, { date: d } as any);
-      map.get(d)![row.event_type] = Number(row.count);
-    }
-    return [...map.values()];
-  })();
+  const searchTimeline = (timeline.timeline ?? []).map((row: TimelineRow) => ({
+    date: new Date(row.date).toLocaleDateString("en-US", { month: "short", day: "numeric" }),
+    searches: Number(row.count),
+  }));
 
-  const typeData = (searchTrends.types ?? []).map((r: any) => ({
+  const typeData = (searchTrends.types ?? []).map((r: RvTypeCount) => ({
     name: TYPE_LABELS[r.rv_type] ?? r.rv_type,
     value: Number(r.count),
   }));
 
-  const budgetData = (searchTrends.budgets ?? [])
-    .map((r: any) => ({ range: `$${Math.round(Number(r.max_price) / 1000)}k`, count: Number(r.count) }))
-    .sort((a: any, b: any) => parseInt(a.range.replace(/\D/g, "")) - parseInt(b.range.replace(/\D/g, "")));
+  const budgetData = (budgets.budgets ?? []).map((r: BudgetEntry) => ({
+    range: r.range,
+    count: Number(r.count),
+  }));
+
+  const timeLabel = days === 0 ? "All time" : `Last ${days} days`;
 
   return (
     <div className="min-h-screen bg-gray-950 text-white">
@@ -138,13 +210,13 @@ export function Admin() {
           </div>
           <div className="flex items-center gap-3">
             <div className="flex bg-gray-900 rounded-lg border border-gray-800 overflow-hidden text-sm">
-              {[7, 30, 90].map(d => (
+              {TIME_RANGES.map(tr => (
                 <button
-                  key={d}
-                  className={`px-4 py-2 font-medium transition ${days === d ? "bg-indigo-600 text-white" : "text-gray-400 hover:text-white"}`}
-                  onClick={() => setDays(d)}
+                  key={tr.label}
+                  className={`px-4 py-2 font-medium transition ${days === tr.value ? "bg-indigo-600 text-white" : "text-gray-400 hover:text-white"}`}
+                  onClick={() => setDays(tr.value)}
                 >
-                  {d}d
+                  {tr.label}
                 </button>
               ))}
             </div>
@@ -157,7 +229,6 @@ export function Admin() {
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
 
-        {/* Summary Cards */}
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
           <StatCard icon={Activity} label="Total Events" value={summary.totalEvents} color="indigo" />
           <StatCard icon={Eye} label="Listing Views" value={summary.listingViews} color="blue" />
@@ -167,18 +238,15 @@ export function Admin() {
           <StatCard icon={Users} label="Page Views" value={summary.pageViews} color="emerald" />
         </div>
 
-        {/* Activity Timeline */}
-        <Panel title="Activity Timeline" subtitle={`Last ${days} days`} icon={TrendingUp}>
+        <Panel title="Search Activity Timeline" subtitle={`Daily search counts — ${timeLabel}`} icon={TrendingUp}>
           <div className="h-[300px]">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={timelineByDay} margin={{ top: 5, right: 20, bottom: 5, left: 0 }}>
+              <LineChart data={searchTimeline} margin={{ top: 5, right: 20, bottom: 5, left: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#1f2937" />
                 <XAxis dataKey="date" tick={{ fontSize: 11, fill: "#6b7280" }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 11, fill: "#6b7280" }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize: 11, fill: "#6b7280" }} axisLine={false} tickLine={false} allowDecimals={false} />
                 <Tooltip contentStyle={{ background: "#111827", border: "1px solid #374151", borderRadius: "12px", fontSize: 12 }} />
-                <Line type="monotone" dataKey="listing_view" stroke="#818cf8" strokeWidth={2} dot={false} name="Listing Views" />
-                <Line type="monotone" dataKey="search" stroke="#a78bfa" strokeWidth={2} dot={false} name="Searches" />
-                <Line type="monotone" dataKey="page_view" stroke="#34d399" strokeWidth={2} dot={false} name="Page Views" />
+                <Line type="monotone" dataKey="searches" stroke="#a78bfa" strokeWidth={2} dot={false} name="Searches" />
               </LineChart>
             </ResponsiveContainer>
           </div>
@@ -186,7 +254,6 @@ export function Admin() {
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
 
-          {/* Dealer Views */}
           <Panel title="Views by Dealer" subtitle="Which dealers get the most buyer attention" icon={Eye}>
             <div className="h-[350px]">
               <ResponsiveContainer width="100%" height="100%">
@@ -201,14 +268,13 @@ export function Admin() {
             </div>
           </Panel>
 
-          {/* Top Searched RV Types */}
           <Panel title="Top Searched RV Types" subtitle="What buyers are looking for" icon={Search}>
             {typeData.length > 0 ? (
               <div className="h-[350px] flex items-center">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
-                    <Pie data={typeData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={120} label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}>
-                      {typeData.map((_: any, i: number) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
+                    <Pie data={typeData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={120} label={({ name, percent }: { name: string; percent: number }) => `${name} ${(percent * 100).toFixed(0)}%`}>
+                      {typeData.map((_: { name: string; value: number }, i: number) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
                     </Pie>
                     <Tooltip contentStyle={{ background: "#111827", border: "1px solid #374151", borderRadius: "12px", fontSize: 12 }} />
                   </PieChart>
@@ -219,17 +285,16 @@ export function Admin() {
             )}
           </Panel>
 
-          {/* Buyer Budget Distribution */}
-          <Panel title="Buyer Budget Distribution" subtitle="Price ranges buyers are searching within" icon={TrendingUp}>
+          <Panel title="Buyer Budget Distribution" subtitle="Combined budgets from searches and AI sessions" icon={TrendingUp}>
             {budgetData.length > 0 ? (
               <div className="h-[300px]">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={budgetData}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#1f2937" />
                     <XAxis dataKey="range" tick={{ fontSize: 11, fill: "#6b7280" }} axisLine={false} />
-                    <YAxis tick={{ fontSize: 11, fill: "#6b7280" }} axisLine={false} />
+                    <YAxis tick={{ fontSize: 11, fill: "#6b7280" }} axisLine={false} allowDecimals={false} />
                     <Tooltip contentStyle={{ background: "#111827", border: "1px solid #374151", borderRadius: "12px", fontSize: 12 }} />
-                    <Bar dataKey="count" fill="#a78bfa" radius={[6, 6, 0, 0]} name="Searches" />
+                    <Bar dataKey="count" fill="#a78bfa" radius={[6, 6, 0, 0]} name="Buyers" />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -238,11 +303,10 @@ export function Admin() {
             )}
           </Panel>
 
-          {/* Tow Vehicle Trends */}
           <Panel title="Tow Vehicle Trends" subtitle="What vehicles buyers are driving" icon={Truck}>
             {(towVehicles.vehicles ?? []).length > 0 ? (
               <div className="space-y-3">
-                {(towVehicles.vehicles ?? []).map((v: any, i: number) => (
+                {(towVehicles.vehicles ?? []).map((v: TowVehicle, i: number) => (
                   <div key={i} className="flex items-center justify-between bg-gray-900/50 rounded-lg px-4 py-3">
                     <span className="text-sm font-medium text-gray-200">{v.make} {v.model}</span>
                     <span className="text-sm font-bold text-indigo-400">{v.count} checks</span>
@@ -254,7 +318,6 @@ export function Admin() {
             )}
           </Panel>
 
-          {/* AI Outfitter Insights */}
           <Panel title="AI Outfitter Insights" subtitle="What buyers tell the AI about their needs" icon={MessageSquare}>
             {(outfitter.rvTypes ?? []).length > 0 || (outfitter.useCases ?? []).length > 0 ? (
               <div className="space-y-6">
@@ -262,7 +325,7 @@ export function Admin() {
                   <div>
                     <h4 className="text-xs font-bold uppercase tracking-wider text-gray-500 mb-3">Preferred RV Types</h4>
                     <div className="flex flex-wrap gap-2">
-                      {(outfitter.rvTypes ?? []).map((r: any, i: number) => (
+                      {(outfitter.rvTypes ?? []).map((r: RvTypeCount, i: number) => (
                         <span key={i} className="px-3 py-1.5 bg-indigo-500/10 border border-indigo-500/20 text-indigo-300 rounded-lg text-sm font-medium">
                           {TYPE_LABELS[r.rv_type] ?? r.rv_type} ({r.count})
                         </span>
@@ -274,21 +337,9 @@ export function Admin() {
                   <div>
                     <h4 className="text-xs font-bold uppercase tracking-wider text-gray-500 mb-3">Use Cases</h4>
                     <div className="flex flex-wrap gap-2">
-                      {(outfitter.useCases ?? []).map((r: any, i: number) => (
+                      {(outfitter.useCases ?? []).map((r: UseCaseEntry, i: number) => (
                         <span key={i} className="px-3 py-1.5 bg-purple-500/10 border border-purple-500/20 text-purple-300 rounded-lg text-sm font-medium">
                           {r.use_case} ({r.count})
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                )}
-                {(outfitter.budgets ?? []).length > 0 && (
-                  <div>
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-gray-500 mb-3">Stated Budgets</h4>
-                    <div className="flex flex-wrap gap-2">
-                      {(outfitter.budgets ?? []).map((r: any, i: number) => (
-                        <span key={i} className="px-3 py-1.5 bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 rounded-lg text-sm font-medium">
-                          ${Math.round(Number(r.budget) / 1000)}k ({r.count})
                         </span>
                       ))}
                     </div>
@@ -300,11 +351,10 @@ export function Admin() {
             )}
           </Panel>
 
-          {/* Top Viewed Listings */}
           <Panel title="Most Viewed Listings" subtitle="Individual listings with the most buyer interest" icon={Eye}>
             {(topListings.listings ?? []).length > 0 ? (
               <div className="space-y-2">
-                {(topListings.listings ?? []).slice(0, 10).map((l: any, i: number) => (
+                {(topListings.listings ?? []).slice(0, 10).map((l: TopListing, i: number) => (
                   <div key={i} className="flex items-center justify-between bg-gray-900/50 rounded-lg px-4 py-3">
                     <div className="min-w-0 flex-1 mr-4">
                       <div className="text-sm font-medium text-gray-200 truncate">{l.listing_title}</div>
@@ -322,12 +372,11 @@ export function Admin() {
             )}
           </Panel>
 
-          {/* Geographic Demand */}
           <Panel title="Geographic Demand" subtitle="States buyers are searching from" icon={Users}>
             {(searchTrends.states ?? []).length > 0 ? (
               <div className="h-[300px]">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={(searchTrends.states ?? []).map((r: any) => ({ state: r.state, count: Number(r.count) }))}>
+                  <BarChart data={(searchTrends.states ?? []).map((r: StateCount) => ({ state: r.state, count: Number(r.count) }))}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#1f2937" />
                     <XAxis dataKey="state" tick={{ fontSize: 11, fill: "#6b7280" }} axisLine={false} />
                     <YAxis tick={{ fontSize: 11, fill: "#6b7280" }} axisLine={false} />
@@ -347,7 +396,7 @@ export function Admin() {
   );
 }
 
-function StatCard({ icon: Icon, label, value, color }: { icon: any; label: string; value: number; color: string }) {
+function StatCard({ icon: Icon, label, value, color }: { icon: LucideIcon; label: string; value: number; color: string }) {
   const colorClasses: Record<string, string> = {
     indigo: "text-indigo-400 bg-indigo-500/10 border-indigo-500/20",
     blue: "text-blue-400 bg-blue-500/10 border-blue-500/20",
@@ -362,13 +411,13 @@ function StatCard({ icon: Icon, label, value, color }: { icon: any; label: strin
       <div className={`inline-flex items-center justify-center w-10 h-10 rounded-lg border mb-3 ${colorClasses[color]}`}>
         <Icon className="w-5 h-5" />
       </div>
-      <div className="text-2xl font-bold text-white">{value.toLocaleString()}</div>
+      <div className="text-2xl font-bold text-white">{(value ?? 0).toLocaleString()}</div>
       <div className="text-xs text-gray-500 font-medium uppercase tracking-wider mt-1">{label}</div>
     </div>
   );
 }
 
-function Panel({ title, subtitle, icon: Icon, children }: { title: string; subtitle: string; icon: any; children: React.ReactNode }) {
+function Panel({ title, subtitle, icon: Icon, children }: { title: string; subtitle: string; icon: LucideIcon; children: React.ReactNode }) {
   return (
     <div className="bg-gray-900 border border-gray-800 rounded-2xl p-6">
       <div className="flex items-center gap-3 mb-6">
