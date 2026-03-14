@@ -2,6 +2,13 @@ import { createContext, useContext, useState, useEffect, type ReactNode } from "
 import { useAuth, type AuthUser } from "@workspace/replit-auth-web";
 import { useSavedListings } from "@/hooks/use-saved-listings";
 
+interface SavedSearch {
+  id: number;
+  name: string;
+  filters: Record<string, any>;
+  createdAt: string;
+}
+
 interface AuthContextType {
   user: AuthUser | null;
   isLoading: boolean;
@@ -13,6 +20,7 @@ interface AuthContextType {
   isSaved: (id: number) => boolean;
   toggleSave: (id: number) => Promise<boolean>;
   messageCount: number;
+  savedSearches: SavedSearch[];
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
@@ -21,10 +29,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const auth = useAuth();
   const saved = useSavedListings(auth.isAuthenticated);
   const [messageCount, setMessageCount] = useState(0);
+  const [savedSearches, setSavedSearches] = useState<SavedSearch[]>([]);
 
   useEffect(() => {
     if (!auth.isAuthenticated) {
       setMessageCount(0);
+      setSavedSearches([]);
       return;
     }
     fetch("/api/user/messages", { credentials: "include" })
@@ -32,6 +42,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .then((data) => {
         if (data?.messages) {
           setMessageCount(data.messages.filter((m: { read: boolean }) => !m.read).length);
+        }
+      })
+      .catch(() => {});
+    fetch("/api/user/searches", { credentials: "include" })
+      .then((r) => r.ok ? r.json() : null)
+      .then((data) => {
+        if (data?.searches) {
+          setSavedSearches(data.searches.slice(0, 5));
         }
       })
       .catch(() => {});
@@ -50,6 +68,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isSaved: saved.isSaved,
         toggleSave: saved.toggleSave,
         messageCount,
+        savedSearches,
       }}
     >
       {children}

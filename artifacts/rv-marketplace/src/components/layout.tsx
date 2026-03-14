@@ -9,7 +9,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
-  const { user, isAuthenticated, login, logout, messageCount, savedCount } = useAppAuth();
+  const { user, isAuthenticated, login, logout, messageCount, savedCount, savedSearches } = useAppAuth();
   const userMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -120,9 +120,30 @@ export function Layout({ children }: { children: React.ReactNode }) {
                       <Link href="/searches" onClick={() => setIsUserMenuOpen(false)}>
                         <div className="flex items-center gap-3 px-4 py-2.5 text-sm text-foreground hover:bg-muted transition-colors cursor-pointer">
                           <Bookmark className="w-4 h-4" />
-                          Saved Searches
+                          My Searches
                         </div>
                       </Link>
+                      {savedSearches.length > 0 && (
+                        <div className="border-t border-border/50 mx-3 my-1">
+                          {savedSearches.map((s) => {
+                            const params = new URLSearchParams();
+                            if (s.filters) {
+                              Object.entries(s.filters).forEach(([k, v]) => {
+                                if (v != null) params.set(k, String(v));
+                              });
+                            }
+                            const href = `/browse${params.toString() ? `?${params.toString()}` : ""}`;
+                            return (
+                              <Link key={s.id} href={href} onClick={() => setIsUserMenuOpen(false)}>
+                                <div className="flex items-center gap-2 px-4 py-1.5 text-xs text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer">
+                                  <Search className="w-3 h-3 shrink-0" />
+                                  <span className="truncate">{s.name}</span>
+                                </div>
+                              </Link>
+                            );
+                          })}
+                        </div>
+                      )}
                       <Link href="/alerts" onClick={() => setIsUserMenuOpen(false)}>
                         <div className="flex items-center gap-3 px-4 py-2.5 text-sm text-foreground hover:bg-muted transition-colors cursor-pointer">
                           <Bell className="w-4 h-4" />
