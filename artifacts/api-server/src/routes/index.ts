@@ -6,6 +6,7 @@ import searchRouter from "./search";
 import analyticsRouter from "./analytics";
 import authRouter from "./auth";
 import userRouter from "./user";
+import siteRouter from "./site";
 
 const router: IRouter = Router();
 
@@ -16,5 +17,6 @@ router.use(listingsRouter);
 router.use(outfitterRouter);
 router.use(searchRouter);
 router.use(analyticsRouter);
+router.use(siteRouter);
 
 export default router;

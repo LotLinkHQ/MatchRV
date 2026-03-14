@@ -4,11 +4,13 @@ import { useState, useRef, useEffect } from "react";
 import { Button } from "./ui-elements";
 import { cn } from "@/lib/utils";
 import { useAppAuth } from "@/contexts/auth-context";
+import { SearchOverlay } from "./search-overlay";
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
   const { user, isAuthenticated, login, logout, messageCount, savedCount, savedSearches } = useAppAuth();
   const userMenuRef = useRef<HTMLDivElement>(null);
 
@@ -64,11 +66,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
             </nav>
 
             <div className="hidden md:flex items-center gap-3">
-              <Link href="/browse">
-                <button className="text-muted-foreground hover:text-foreground transition-colors p-2">
-                  <Search className="w-5 h-5" />
-                </button>
-              </Link>
+              <button onClick={() => setIsSearchOpen(true)} className="text-muted-foreground hover:text-foreground transition-colors p-2">
+                <Search className="w-5 h-5" />
+              </button>
               {isAuthenticated && (
                 <Link href="/saved">
                   <button className={cn(
@@ -263,6 +263,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <main className="flex-1 flex flex-col">
         {children}
       </main>
+
+      <SearchOverlay isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} />
 
       <footer className="bg-foreground text-muted border-t border-border/10 py-12 mt-auto">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-4 gap-8">

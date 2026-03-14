@@ -54,7 +54,7 @@ router.get("/listings", async (req, res) => {
   try {
     const {
       type, minPrice, maxPrice, state, make, minYear, maxYear, search,
-      dealScore, limit = "24", offset = "0", sort = "featured",
+      dealScore, dealer, limit = "24", offset = "0", sort = "featured",
     } = req.query as Record<string, string>;
 
     const limitNum = Math.min(Number(limit) || 24, 100);
@@ -70,6 +70,7 @@ router.get("/listings", async (req, res) => {
     if (maxPrice) conditions.push(lte(listingsTable.price, Number(maxPrice)));
     if (minYear) conditions.push(gte(listingsTable.year, Number(minYear)));
     if (maxYear) conditions.push(lte(listingsTable.year, Number(maxYear)));
+    if (dealer) conditions.push(ilike(listingsTable.dealerName, `%${dealer}%`));
     if (search) {
       conditions.push(
         or(

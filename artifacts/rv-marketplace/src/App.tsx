@@ -10,6 +10,12 @@ import { Saved } from "@/pages/saved";
 import { Searches } from "@/pages/searches";
 import { Alerts } from "@/pages/alerts";
 import { Messages } from "@/pages/messages";
+import { Finance } from "@/pages/finance";
+import { Sell } from "@/pages/sell";
+import { TowGuide } from "@/pages/tow-guide";
+import { About } from "@/pages/about";
+import { Dealers } from "@/pages/dealers";
+import { Contact } from "@/pages/contact";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient({
@@ -34,6 +40,12 @@ function Router() {
       <Route path="/searches" component={Searches} />
       <Route path="/alerts" component={Alerts} />
       <Route path="/messages" component={Messages} />
+      <Route path="/finance" component={Finance} />
+      <Route path="/sell" component={Sell} />
+      <Route path="/tow-guide" component={TowGuide} />
+      <Route path="/about" component={About} />
+      <Route path="/dealers" component={Dealers} />
+      <Route path="/contact" component={Contact} />
       <Route component={NotFound} />
     </Switch>
   );
