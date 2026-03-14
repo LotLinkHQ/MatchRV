@@ -295,14 +295,19 @@ export function ListingDetail() {
                     <Button
                       size="sm"
                       onClick={async () => {
-                        await fetch("/api/user/alerts", {
-                          method: "POST",
-                          credentials: "include",
-                          headers: { "Content-Type": "application/json" },
-                          body: JSON.stringify({ listingId: listing.id, targetPrice: parseFloat(alertPrice) }),
-                        });
-                        setAlertSet(true);
-                        setAlertPrice("");
+                        try {
+                          const r = await fetch("/api/user/alerts", {
+                            method: "POST",
+                            credentials: "include",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ listingId: listing.id, targetPrice: parseFloat(alertPrice) }),
+                          });
+                          if (!r.ok) throw new Error("Failed");
+                          setAlertSet(true);
+                          setAlertPrice("");
+                        } catch {
+                          setAlertPrice("");
+                        }
                       }}
                     >
                       Set Alert
@@ -346,7 +351,7 @@ export function ListingDetail() {
                         disabled={!contactMsg.trim()}
                         onClick={async () => {
                           if (!isAuthenticated) { login(); return; }
-                          await fetch("/api/user/messages", {
+                          const r = await fetch("/api/user/messages", {
                             method: "POST",
                             credentials: "include",
                             headers: { "Content-Type": "application/json" },
@@ -356,6 +361,7 @@ export function ListingDetail() {
                               body: contactMsg,
                             }),
                           });
+                          if (!r.ok) return;
                           setContactSent(true);
                           setContactMsg("");
                           trackEvent("dealer_contact", {
