@@ -7,14 +7,36 @@ import { Filter, SlidersHorizontal, Search, X, Bookmark } from "lucide-react";
 import { formatRvType } from "@/lib/utils";
 import { trackEvent } from "@/lib/analytics";
 import { useAppAuth } from "@/contexts/auth-context";
+import { useSearch } from "wouter";
+
+function parseQueryFilters(qs: string) {
+  const params = new URLSearchParams(qs);
+  const f: Record<string, any> = {};
+  for (const [k, v] of params.entries()) {
+    if (k === "search") continue;
+    f[k] = v;
+  }
+  return { filters: f, search: params.get("search") || "" };
+}
 
 export function Browse() {
-  const [filters, setFilters] = useState<Record<string, any>>({});
-  const [search, setSearch] = useState("");
+  const queryString = useSearch();
+  const [filters, setFilters] = useState<Record<string, any>>(() => parseQueryFilters(queryString).filters);
+  const [search, setSearch] = useState(() => parseQueryFilters(queryString).search);
   const [showMobileFilters, setShowMobileFilters] = useState(false);
   const [saveSearchMsg, setSaveSearchMsg] = useState("");
   const trackedRef = useRef(false);
   const { isAuthenticated, login } = useAppAuth();
+
+  const prevQS = useRef(queryString);
+  useEffect(() => {
+    if (queryString !== prevQS.current) {
+      prevQS.current = queryString;
+      const parsed = parseQueryFilters(queryString);
+      setFilters(parsed.filters);
+      setSearch(parsed.search);
+    }
+  }, [queryString]);
 
   useEffect(() => {
     if (!trackedRef.current) {

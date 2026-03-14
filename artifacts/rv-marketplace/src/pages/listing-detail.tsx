@@ -240,7 +240,15 @@ export function ListingDetail() {
               <p className="text-center text-sm text-muted-foreground mb-6">Excludes tax, title, and license</p>
               
               <div className="space-y-3">
-                <Button className="w-full text-lg h-14 bg-accent text-accent-foreground hover:bg-accent/90">Contact Dealer</Button>
+                <Button
+                  className="w-full text-lg h-14 bg-accent text-accent-foreground hover:bg-accent/90"
+                  onClick={() => {
+                    const el = document.getElementById("contact-dealer-form");
+                    if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+                  }}
+                >
+                  Contact Dealer
+                </Button>
                 <Button variant="outline" className="w-full h-12">Calculate Payments</Button>
               </div>
 
@@ -325,7 +333,7 @@ export function ListingDetail() {
                       <Check className="w-4 h-4" /> Message sent to {listing.dealer.name}
                     </div>
                   ) : (
-                    <div className="mt-4">
+                    <div className="mt-4" id="contact-dealer-form">
                       <textarea
                         placeholder={`Ask ${listing.dealer.name} about this ${listing.year} ${listing.make}...`}
                         value={contactMsg}
