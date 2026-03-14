@@ -1,6 +1,7 @@
 import { useState, useCallback, useRef, useEffect } from "react";
 import { useOutfitterChat } from "@workspace/api-client-react";
 import type { ChatMessage, BuyerProfile, Listing } from "@workspace/api-client-react/src/generated/api.schemas";
+import { trackEvent } from "@/lib/analytics";
 
 export function useChatSession() {
   const [messages, setMessages] = useState<ChatMessage[]>([
@@ -16,6 +17,7 @@ export function useChatSession() {
   
   const chatMutation = useOutfitterChat();
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const trackedStage = useRef<string | null>(null);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -46,7 +48,25 @@ export function useChatSession() {
       if (response.sessionId) setSessionId(response.sessionId);
       if (response.updatedProfile) setProfile(response.updatedProfile);
       if (response.recommendations) setRecommendations(response.recommendations);
-      if (response.stage) setStage(response.stage);
+      if (response.stage) {
+        setStage(response.stage);
+        const shouldTrack = (response.stage === "matching" || response.stage === "complete")
+          && trackedStage.current !== response.stage;
+        if (shouldTrack) {
+          trackedStage.current = response.stage;
+          const p = response.updatedProfile ?? profile;
+          trackEvent("outfitter_session", {
+            metadata: {
+              rvType: p.rvType,
+              useCase: p.useCase,
+              maxBudget: p.maxBudget,
+              travelers: p.travelers,
+              towVehicle: p.towVehicle,
+              stage: response.stage,
+            },
+          });
+        }
+      }
       
     } catch (error) {
       console.error("Failed to send message:", error);

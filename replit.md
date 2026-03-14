@@ -75,6 +75,16 @@ The frontend Vite dev server proxies all `/api` requests to `http://localhost:80
 
 - `listings` — RV listings with deal scoring, price history, tow specs
 - `dealers` — Dealer profiles with ratings and contact info
+- `analytics_events` — Client-side analytics (page views, listing views, searches, tow checks, outfitter sessions); indexed on event_type, created_at, dealer_id, listing_id
+
+## Owner Analytics Dashboard
+
+- **Route**: `/admin` (not linked from nav — owner-only access by URL)
+- **Auth**: `ADMIN_KEY` env var checked via `x-admin-key` header (header only, no query param)
+- **API endpoints**: `POST /api/analytics/event` (public, fire-and-forget), `GET /api/admin/analytics/*` (admin auth)
+- **Dashboard panels**: Summary stats, activity timeline, dealer views, search trends, budget distribution, tow vehicle trends, AI outfitter insights, top listings, geographic demand
+- **Time range toggles**: 7d / 30d / 90d
+- **Client tracking**: analytics.ts fire-and-forget from Browse, ListingDetail, AI Outfitter; sessionId in sessionStorage; outfitter event deduplicated per stage transition
 
 ## TypeScript & Composite Projects
 

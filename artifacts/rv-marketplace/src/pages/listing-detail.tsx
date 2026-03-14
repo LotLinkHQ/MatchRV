@@ -5,8 +5,9 @@ import { Button, Input } from "@/components/ui-elements";
 import { formatCurrency, formatNumber, getDealScoreInfo, formatRvType } from "@/lib/utils";
 import { MapPin, Info, Check, AlertTriangle, ShieldCheck, Truck, ArrowLeft, Image as ImageIcon, Car } from "lucide-react";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer } from "recharts";
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { format } from "date-fns";
+import { trackEvent } from "@/lib/analytics";
 
 export function ListingDetail() {
   const [, params] = useRoute("/listing/:id");
@@ -19,6 +20,24 @@ export function ListingDetail() {
   const towMutation = useTowMatch();
   const [towForm, setTowForm] = useState({ make: "", model: "", year: "" });
   const [towResult, setTowResult] = useState<any>(null);
+  const trackedView = useRef(false);
+
+  useEffect(() => {
+    if (listing && !trackedView.current) {
+      trackedView.current = true;
+      trackEvent("listing_view", {
+        listingId: listing.id,
+        dealerId: listing.dealerId as number,
+        metadata: {
+          title: listing.title,
+          dealerName: listing.dealerName,
+          type: listing.type,
+          price: listing.price,
+          state: listing.state,
+        },
+      });
+    }
+  }, [listing]);
 
   if (isLoading) {
     return <Layout><div className="flex-1 flex items-center justify-center min-h-[50vh]"><div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin" /></div></Layout>;
@@ -47,6 +66,16 @@ export function ListingDetail() {
         }
       });
       setTowResult(res);
+      trackEvent("tow_check", {
+        listingId: listing.id,
+        dealerId: listing.dealerId as number,
+        metadata: {
+          vehicleMake: towForm.make,
+          vehicleModel: towForm.model,
+          vehicleYear: towForm.year,
+          canTow: res.canTow,
+        },
+      });
     } catch (e) {
       console.error(e);
     }

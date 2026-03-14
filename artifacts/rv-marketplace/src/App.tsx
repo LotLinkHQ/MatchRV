@@ -4,6 +4,7 @@ import { Home } from "@/pages/home";
 import { Browse } from "@/pages/browse";
 import { ListingDetail } from "@/pages/listing-detail";
 import { Outfitter } from "@/pages/outfitter";
+import { Admin } from "@/pages/admin";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient({
@@ -23,6 +24,7 @@ function Router() {
       <Route path="/browse" component={Browse} />
       <Route path="/listing/:id" component={ListingDetail} />
       <Route path="/outfitter" component={Outfitter} />
+      <Route path="/admin" component={Admin} />
       <Route component={NotFound} />
     </Switch>
   );

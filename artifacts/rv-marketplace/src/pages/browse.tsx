@@ -1,15 +1,24 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Layout } from "@/components/layout";
 import { ListingCard } from "@/components/listing-card";
 import { Input, Button } from "@/components/ui-elements";
 import { useGetListings, useGetSearchFilters } from "@workspace/api-client-react";
 import { Filter, SlidersHorizontal, Search, X } from "lucide-react";
 import { formatRvType } from "@/lib/utils";
+import { trackEvent } from "@/lib/analytics";
 
 export function Browse() {
   const [filters, setFilters] = useState<Record<string, any>>({});
   const [search, setSearch] = useState("");
   const [showMobileFilters, setShowMobileFilters] = useState(false);
+  const trackedRef = useRef(false);
+
+  useEffect(() => {
+    if (!trackedRef.current) {
+      trackedRef.current = true;
+      trackEvent("page_view", { metadata: { page: "browse" } });
+    }
+  }, []);
 
   // Apply search debounced
   useEffect(() => {
@@ -18,6 +27,13 @@ export function Browse() {
     }, 500);
     return () => clearTimeout(timer);
   }, [search]);
+
+  useEffect(() => {
+    const hasFilters = Object.values(filters).some(v => v !== undefined);
+    if (hasFilters) {
+      trackEvent("search", { metadata: filters });
+    }
+  }, [filters]);
 
   const { data: listingsData, isLoading: listingsLoading } = useGetListings(filters);
   const { data: filterOptions } = useGetSearchFilters();
