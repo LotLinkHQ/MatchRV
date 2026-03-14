@@ -69,16 +69,19 @@ export function Layout({ children }: { children: React.ReactNode }) {
               <button onClick={() => setIsSearchOpen(true)} className="text-muted-foreground hover:text-foreground transition-colors p-2">
                 <Search className="w-5 h-5" />
               </button>
-              {isAuthenticated && (
-                <Link href="/saved">
-                  <button className={cn(
-                    "transition-colors p-2",
-                    location === "/saved" ? "text-red-500" : "text-muted-foreground hover:text-foreground"
-                  )}>
-                    <Heart className="w-5 h-5" />
-                  </button>
-                </Link>
-              )}
+              <Link href="/saved">
+                <button className={cn(
+                  "transition-colors p-2 relative",
+                  location === "/saved" ? "text-red-500" : "text-muted-foreground hover:text-foreground"
+                )}>
+                  <Heart className="w-5 h-5" />
+                  {savedCount > 0 && (
+                    <span className="absolute -top-0.5 -right-0.5 bg-primary text-primary-foreground text-[10px] font-bold px-1 py-0.5 rounded-full min-w-[16px] text-center leading-none">
+                      {savedCount}
+                    </span>
+                  )}
+                </button>
+              </Link>
               <div className="h-6 w-px bg-border mx-1"></div>
               {isAuthenticated ? (
                 <div className="relative" ref={userMenuRef}>
@@ -210,19 +213,19 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   </div>
                 </Link>
               ))}
+              <Link href="/saved" onClick={() => setIsMobileMenuOpen(false)}
+                className="block px-3 py-4 text-base font-medium text-foreground hover:bg-muted rounded-lg">
+                <div className="flex items-center gap-3">
+                  <Heart className="w-5 h-5" /> Saved Listings
+                  {savedCount > 0 && (
+                    <span className="bg-primary text-primary-foreground text-[10px] font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center">
+                      {savedCount}
+                    </span>
+                  )}
+                </div>
+              </Link>
               {isAuthenticated && (
                 <>
-                  <Link href="/saved" onClick={() => setIsMobileMenuOpen(false)}
-                    className="block px-3 py-4 text-base font-medium text-foreground hover:bg-muted rounded-lg">
-                    <div className="flex items-center gap-3">
-                      <Heart className="w-5 h-5" /> Saved Listings
-                      {savedCount > 0 && (
-                        <span className="bg-primary text-primary-foreground text-[10px] font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center">
-                          {savedCount}
-                        </span>
-                      )}
-                    </div>
-                  </Link>
                   <Link href="/searches" onClick={() => setIsMobileMenuOpen(false)}
                     className="block px-3 py-4 text-base font-medium text-foreground hover:bg-muted rounded-lg">
                     <div className="flex items-center gap-3"><Bookmark className="w-5 h-5" /> Saved Searches</div>

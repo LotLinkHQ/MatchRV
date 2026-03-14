@@ -13,10 +13,10 @@ function parseQueryFilters(qs: string) {
   const params = new URLSearchParams(qs);
   const f: Record<string, any> = {};
   for (const [k, v] of params.entries()) {
-    if (k === "search") continue;
+    if (k === "q") continue;
     f[k] = v;
   }
-  return { filters: f, search: params.get("search") || "" };
+  return { filters: f, search: params.get("q") || "" };
 }
 
 export function Browse() {

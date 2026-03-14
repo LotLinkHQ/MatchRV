@@ -34,7 +34,7 @@ export function SearchOverlay({ isOpen, onClose }: SearchOverlayProps) {
 
   const handleSubmit = () => {
     if (query.trim()) {
-      navigate(`/browse?search=${encodeURIComponent(query.trim())}`);
+      navigate(`/browse?q=${encodeURIComponent(query.trim())}`);
       onClose();
       setQuery("");
     }
@@ -68,7 +68,7 @@ export function SearchOverlay({ isOpen, onClose }: SearchOverlayProps) {
                 key={term}
                 onClick={() => {
                   setQuery(term);
-                  navigate(`/browse?search=${encodeURIComponent(term)}`);
+                  navigate(`/browse?q=${encodeURIComponent(term)}`);
                   onClose();
                   setQuery("");
                 }}
