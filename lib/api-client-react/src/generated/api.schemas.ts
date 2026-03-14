@@ -231,6 +231,125 @@ export interface TowMatchResponse {
   notes: string;
 }
 
+export interface AuthUser {
+  id: string;
+  /** @nullable */
+  email: string | null;
+  /** @nullable */
+  firstName: string | null;
+  /** @nullable */
+  lastName: string | null;
+  /** @nullable */
+  profileImageUrl: string | null;
+}
+
+export interface AuthUserEnvelope {
+  user: AuthUser | null;
+}
+
+export interface MobileTokenExchangeRequest {
+  /** @minLength 1 */
+  code: string;
+  /** @minLength 1 */
+  code_verifier: string;
+  /** @minLength 1 */
+  redirect_uri: string;
+  /** @minLength 1 */
+  state: string;
+  /** @minLength 1 */
+  nonce?: string;
+}
+
+export interface MobileTokenExchangeSuccess {
+  token: string;
+}
+
+export const LogoutSuccessValue = {
+  success: true,
+} as const;
+export type LogoutSuccess = typeof LogoutSuccessValue;
+
+export interface ErrorEnvelope {
+  error: string;
+}
+
+export interface SuccessResponse {
+  ok: boolean;
+}
+
+export interface SavedListingsResponse {
+  listings: Listing[];
+}
+
+export interface SavedListingIdsResponse {
+  ids: number[];
+}
+
+export type SaveSearchRequestFilters = { [key: string]: unknown };
+
+export interface SaveSearchRequest {
+  name: string;
+  filters: SaveSearchRequestFilters;
+}
+
+export type SavedSearchItemFilters = { [key: string]: unknown };
+
+export interface SavedSearchItem {
+  id: number;
+  name: string;
+  filters: SavedSearchItemFilters;
+  createdAt: string;
+}
+
+export interface SavedSearchesResponse {
+  searches: SavedSearchItem[];
+}
+
+export interface CreatePriceAlertRequest {
+  listingId: number;
+  targetPrice: number;
+}
+
+export interface PriceAlertItem {
+  id: number;
+  listingId: number;
+  targetPrice: number;
+  triggered: boolean;
+  createdAt: string;
+  listingTitle?: string;
+  currentPrice?: number;
+}
+
+export interface PriceAlertsResponse {
+  alerts: PriceAlertItem[];
+}
+
+export interface SendMessageRequest {
+  dealerId: number;
+  listingId: number;
+  body: string;
+}
+
+export interface MessageItem {
+  id: number;
+  dealerId: number;
+  dealerName?: string;
+  listingId: number;
+  listingTitle?: string;
+  body: string;
+  read: boolean;
+  createdAt: string;
+}
+
+export interface MessagesResponse {
+  messages: MessageItem[];
+}
+
+/**
+ * Opaque session token
+ */
+export type AuthorizationSessionHeaderParameter = string;
+
 export type GetListingsParams = {
   type?: string;
   minPrice?: number;
@@ -246,4 +365,14 @@ export type GetListingsParams = {
   limit?: number;
   offset?: number;
   sort?: string;
+};
+
+export type BeginBrowserLoginParams = {
+  returnTo?: string;
+};
+
+export type HandleBrowserLoginCallbackParams = {
+  code?: string;
+  state?: string;
+  iss?: string;
 };

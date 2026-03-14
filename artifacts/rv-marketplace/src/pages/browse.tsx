@@ -3,15 +3,18 @@ import { Layout } from "@/components/layout";
 import { ListingCard } from "@/components/listing-card";
 import { Input, Button } from "@/components/ui-elements";
 import { useGetListings, useGetSearchFilters } from "@workspace/api-client-react";
-import { Filter, SlidersHorizontal, Search, X } from "lucide-react";
+import { Filter, SlidersHorizontal, Search, X, Bookmark } from "lucide-react";
 import { formatRvType } from "@/lib/utils";
 import { trackEvent } from "@/lib/analytics";
+import { useAppAuth } from "@/contexts/auth-context";
 
 export function Browse() {
   const [filters, setFilters] = useState<Record<string, any>>({});
   const [search, setSearch] = useState("");
   const [showMobileFilters, setShowMobileFilters] = useState(false);
+  const [saveSearchMsg, setSaveSearchMsg] = useState("");
   const trackedRef = useRef(false);
+  const { isAuthenticated, login } = useAppAuth();
 
   useEffect(() => {
     if (!trackedRef.current) {
@@ -76,6 +79,36 @@ export function Browse() {
               <option value="year_desc">Newest First</option>
               <option value="deal_score">Best Deals First</option>
             </select>
+            <Button
+              variant="outline"
+              className="w-full sm:w-auto gap-1.5"
+              onClick={() => {
+                if (!isAuthenticated) { login(); return; }
+                const activeFilters = Object.fromEntries(
+                  Object.entries(filters).filter(([, v]) => v != null)
+                );
+                const name = search || Object.entries(activeFilters).map(([k, v]) => `${k}: ${v}`).join(", ") || "All RVs";
+                fetch("/api/user/searches", {
+                  method: "POST",
+                  credentials: "include",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ name, filters: activeFilters }),
+                }).then((r) => {
+                  if (r.ok) {
+                    setSaveSearchMsg("Search saved!");
+                  } else {
+                    setSaveSearchMsg("Failed to save");
+                  }
+                  setTimeout(() => setSaveSearchMsg(""), 2000);
+                }).catch(() => {
+                  setSaveSearchMsg("Failed to save");
+                  setTimeout(() => setSaveSearchMsg(""), 2000);
+                });
+              }}
+            >
+              <Bookmark className="w-4 h-4" />
+              {saveSearchMsg || "Save Search"}
+            </Button>
           </div>
         </div>
       </div>

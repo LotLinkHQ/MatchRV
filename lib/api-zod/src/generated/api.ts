@@ -459,3 +459,260 @@ export const TowMatchResponse = zod.object({
   safetyMargin: zod.number(),
   notes: zod.string(),
 });
+
+/**
+ * @summary Get the currently authenticated user
+ */
+export const GetCurrentAuthUserHeader = zod.object({
+  Authorization: zod.string().optional().describe("Opaque session token"),
+});
+
+export const GetCurrentAuthUserResponse = zod.object({
+  user: zod.union([
+    zod.object({
+      id: zod.string(),
+      email: zod.string().email().nullable(),
+      firstName: zod.string().nullable(),
+      lastName: zod.string().nullable(),
+      profileImageUrl: zod.string().nullable(),
+    }),
+    zod.null(),
+  ]),
+});
+
+/**
+ * @summary Start the browser OIDC login flow
+ */
+export const BeginBrowserLoginQueryParams = zod.object({
+  returnTo: zod.coerce.string().optional(),
+});
+
+/**
+ * @summary Complete the browser OIDC login flow
+ */
+export const HandleBrowserLoginCallbackQueryParams = zod.object({
+  code: zod.coerce.string().optional(),
+  state: zod.coerce.string().optional(),
+  iss: zod.coerce.string().url().optional(),
+});
+
+/**
+ * @summary Clear the session and begin OIDC logout
+ */
+export const LogoutBrowserSessionHeader = zod.object({
+  Authorization: zod.string().optional().describe("Opaque session token"),
+});
+
+/**
+ * @summary Exchange a mobile OIDC code for a session token
+ */
+
+export const ExchangeMobileAuthorizationCodeBody = zod.object({
+  code: zod.string().min(1),
+  code_verifier: zod.string().min(1),
+  redirect_uri: zod.string().url().min(1),
+  state: zod.string().min(1),
+  nonce: zod.string().min(1).optional(),
+});
+
+export const ExchangeMobileAuthorizationCodeResponse = zod.object({
+  token: zod.string(),
+});
+
+/**
+ * @summary Delete a mobile session token
+ */
+export const LogoutMobileSessionHeader = zod.object({
+  Authorization: zod.string().optional().describe("Opaque session token"),
+});
+
+export const LogoutMobileSessionResponse = zod.object({
+  success: zod.boolean(),
+});
+
+/**
+ * @summary Get user saved listings
+ */
+export const GetSavedListingsResponse = zod.object({
+  listings: zod.array(
+    zod.object({
+      id: zod.number(),
+      title: zod.string(),
+      make: zod.string(),
+      model: zod.string(),
+      year: zod.number(),
+      type: zod.enum([
+        "class_a",
+        "class_b",
+        "class_c",
+        "travel_trailer",
+        "fifth_wheel",
+        "toy_hauler",
+        "popup_camper",
+        "truck_camper",
+      ]),
+      price: zod.number(),
+      marketValue: zod.number(),
+      dealScore: zod.enum([
+        "great_deal",
+        "good_deal",
+        "fair_deal",
+        "high_price",
+        "overpriced",
+      ]),
+      dealSavings: zod.number().optional(),
+      mileage: zod.number().optional(),
+      length: zod.number().optional(),
+      slides: zod.number().optional(),
+      location: zod.string(),
+      state: zod.string(),
+      dealerName: zod.string(),
+      dealerId: zod.number(),
+      images: zod.array(zod.string()),
+      daysOnMarket: zod.number(),
+      sleeps: zod.number(),
+      condition: zod.string(),
+      isNew: zod.boolean(),
+      isFeatured: zod.boolean().optional(),
+      vin: zod.string().optional(),
+      pricePerFoot: zod.number().optional(),
+    }),
+  ),
+});
+
+/**
+ * @summary Save a listing
+ */
+export const SaveListingParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const SaveListingResponse = zod.object({
+  ok: zod.boolean(),
+});
+
+/**
+ * @summary Unsave a listing
+ */
+export const UnsaveListingParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const UnsaveListingResponse = zod.object({
+  ok: zod.boolean(),
+});
+
+/**
+ * @summary Get saved searches
+ */
+export const GetSavedSearchesResponse = zod.object({
+  searches: zod.array(
+    zod.object({
+      id: zod.number(),
+      name: zod.string(),
+      filters: zod.record(zod.string(), zod.unknown()),
+      createdAt: zod.string(),
+    }),
+  ),
+});
+
+/**
+ * @summary Save a search
+ */
+export const SaveSearchBody = zod.object({
+  name: zod.string(),
+  filters: zod.record(zod.string(), zod.unknown()),
+});
+
+export const SaveSearchResponse = zod.object({
+  ok: zod.boolean(),
+});
+
+/**
+ * @summary Delete a saved search
+ */
+export const DeleteSavedSearchParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const DeleteSavedSearchResponse = zod.object({
+  ok: zod.boolean(),
+});
+
+/**
+ * @summary Get price alerts
+ */
+export const GetPriceAlertsResponse = zod.object({
+  alerts: zod.array(
+    zod.object({
+      id: zod.number(),
+      listingId: zod.number(),
+      targetPrice: zod.number(),
+      triggered: zod.boolean(),
+      createdAt: zod.string(),
+      listingTitle: zod.string().optional(),
+      currentPrice: zod.number().optional(),
+    }),
+  ),
+});
+
+/**
+ * @summary Create a price alert
+ */
+export const CreatePriceAlertBody = zod.object({
+  listingId: zod.number(),
+  targetPrice: zod.number(),
+});
+
+export const CreatePriceAlertResponse = zod.object({
+  ok: zod.boolean(),
+});
+
+/**
+ * @summary Delete a price alert
+ */
+export const DeletePriceAlertParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const DeletePriceAlertResponse = zod.object({
+  ok: zod.boolean(),
+});
+
+/**
+ * @summary Get sent messages
+ */
+export const GetMessagesResponse = zod.object({
+  messages: zod.array(
+    zod.object({
+      id: zod.number(),
+      dealerId: zod.number(),
+      dealerName: zod.string().optional(),
+      listingId: zod.number(),
+      listingTitle: zod.string().optional(),
+      body: zod.string(),
+      read: zod.boolean(),
+      createdAt: zod.string(),
+    }),
+  ),
+});
+
+/**
+ * @summary Send a message to a dealer
+ */
+export const SendMessageBody = zod.object({
+  dealerId: zod.number(),
+  listingId: zod.number(),
+  body: zod.string(),
+});
+
+export const SendMessageResponse = zod.object({
+  ok: zod.boolean(),
+});
+
+/**
+ * @summary Get IDs of saved listings
+ */
+export const GetSavedListingIdsResponse = zod.object({
+  ids: zod.array(zod.number()),
+});

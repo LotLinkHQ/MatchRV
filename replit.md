@@ -76,6 +76,23 @@ The frontend Vite dev server proxies all `/api` requests to `http://localhost:80
 - `listings` — RV listings with deal scoring, price history, tow specs
 - `dealers` — Dealer profiles with ratings and contact info
 - `analytics_events` — Client-side analytics (page views, listing views, searches, tow checks, outfitter sessions); indexed on event_type, created_at, dealer_id, listing_id
+- `users` — Replit Auth users (OIDC)
+- `sessions` — Server-side session store for auth
+- `saved_listings` — User saved/favorited listings (unique userId+listingId)
+- `saved_searches` — User saved search filters (JSONB)
+- `price_alerts` — User price drop alerts per listing
+- `dealer_messages` — User-to-dealer messages
+
+## Authentication
+
+- **Provider**: Replit Auth (OIDC with PKCE)
+- **Session**: Server-side via `sessions` table, cookie-based (`sid`)
+- **Middleware**: `authMiddleware.ts` — resolves user from session, refreshes expired tokens
+- **Auth routes**: `/api/login`, `/api/callback`, `/api/logout`, `/api/auth/user`
+- **Frontend**: `@workspace/replit-auth-web` package provides `useAuth()` hook
+- **Context**: `AuthProvider` wraps the app; `useAppAuth()` provides user + saved listings state
+- **User features**: Saved listings, saved searches, price alerts, dealer messaging
+- **UI**: Sign In/Out in header, user avatar dropdown with links to /saved, /searches, /alerts, /messages
 
 ## Owner Analytics Dashboard
 

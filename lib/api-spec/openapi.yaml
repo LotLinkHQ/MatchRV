@@ -15,6 +15,10 @@ tags:
     description: AI Outfitter chat operations
   - name: search
     description: Search and filter operations
+  - name: Auth
+    description: Browser and mobile authentication endpoints.
+  - name: user
+    description: User account operations
 paths:
   /healthz:
     get:
@@ -194,6 +198,295 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/TowMatchResponse"
+
+  /auth/user:
+    get:
+      tags: [Auth]
+      operationId: getCurrentAuthUser
+      summary: Get the currently authenticated user
+      parameters:
+        - $ref: '#/components/parameters/AuthorizationSessionHeader'
+        - $ref: '#/components/parameters/SessionCookie'
+      responses:
+        '200':
+          description: Auth status resolved successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthUserEnvelope'
+  /login:
+    get:
+      tags: [Auth]
+      operationId: beginBrowserLogin
+      summary: Start the browser OIDC login flow
+      parameters:
+        - name: returnTo
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '302':
+          description: Redirect to the OIDC authorization endpoint.
+  /callback:
+    get:
+      tags: [Auth]
+      operationId: handleBrowserLoginCallback
+      summary: Complete the browser OIDC login flow
+      parameters:
+        - name: code
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: state
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: iss
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uri
+      responses:
+        '302':
+          description: Redirect on success or failure.
+  /logout:
+    get:
+      tags: [Auth]
+      operationId: logoutBrowserSession
+      summary: Clear the session and begin OIDC logout
+      parameters:
+        - $ref: '#/components/parameters/AuthorizationSessionHeader'
+        - $ref: '#/components/parameters/SessionCookie'
+      responses:
+        '302':
+          description: Redirect to the OIDC provider logout URL.
+  /mobile-auth/token-exchange:
+    post:
+      tags: [Auth]
+      operationId: exchangeMobileAuthorizationCode
+      summary: Exchange a mobile OIDC code for a session token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MobileTokenExchangeRequest'
+      responses:
+        '200':
+          description: Session created successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MobileTokenExchangeSuccess'
+        '400':
+          description: Missing or invalid required fields.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /mobile-auth/logout:
+    post:
+      tags: [Auth]
+      operationId: logoutMobileSession
+      summary: Delete a mobile session token
+      parameters:
+        - $ref: '#/components/parameters/AuthorizationSessionHeader'
+      responses:
+        '200':
+          description: Logout processed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LogoutSuccess'
+
+  /user/saved:
+    get:
+      tags: [user]
+      operationId: getSavedListings
+      summary: Get user saved listings
+      responses:
+        '200':
+          description: Saved listings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedListingsResponse'
+        '401':
+          description: Unauthorized
+  /listings/{id}/save:
+    post:
+      tags: [user]
+      operationId: saveListing
+      summary: Save a listing
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      responses:
+        '200':
+          description: Listing saved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+    delete:
+      tags: [user]
+      operationId: unsaveListing
+      summary: Unsave a listing
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      responses:
+        '200':
+          description: Listing unsaved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+  /user/searches:
+    get:
+      tags: [user]
+      operationId: getSavedSearches
+      summary: Get saved searches
+      responses:
+        '200':
+          description: Saved searches
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedSearchesResponse'
+    post:
+      tags: [user]
+      operationId: saveSearch
+      summary: Save a search
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveSearchRequest'
+      responses:
+        '200':
+          description: Search saved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+  /user/searches/{id}:
+    delete:
+      tags: [user]
+      operationId: deleteSavedSearch
+      summary: Delete a saved search
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      responses:
+        '200':
+          description: Search deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+  /user/alerts:
+    get:
+      tags: [user]
+      operationId: getPriceAlerts
+      summary: Get price alerts
+      responses:
+        '200':
+          description: Price alerts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriceAlertsResponse'
+    post:
+      tags: [user]
+      operationId: createPriceAlert
+      summary: Create a price alert
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePriceAlertRequest'
+      responses:
+        '200':
+          description: Alert created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+  /user/alerts/{id}:
+    delete:
+      tags: [user]
+      operationId: deletePriceAlert
+      summary: Delete a price alert
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      responses:
+        '200':
+          description: Alert deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+  /user/messages:
+    get:
+      tags: [user]
+      operationId: getMessages
+      summary: Get sent messages
+      responses:
+        '200':
+          description: Messages
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessagesResponse'
+    post:
+      tags: [user]
+      operationId: sendMessage
+      summary: Send a message to a dealer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendMessageRequest'
+      responses:
+        '200':
+          description: Message sent
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+  /user/saved-ids:
+    get:
+      tags: [user]
+      operationId: getSavedListingIds
+      summary: Get IDs of saved listings
+      responses:
+        '200':
+          description: Saved listing IDs
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedListingIdsResponse'
 
 components:
   schemas:
@@ -626,3 +919,206 @@ components:
         - hitchWeight
         - safetyMargin
         - notes
+
+    AuthUser:
+      type: object
+      required: [id, email, firstName, lastName, profileImageUrl]
+      properties:
+        id:
+          type: string
+        email:
+          type: [string, 'null']
+          format: email
+        firstName:
+          type: [string, 'null']
+        lastName:
+          type: [string, 'null']
+        profileImageUrl:
+          type: [string, 'null']
+    AuthUserEnvelope:
+      type: object
+      required: [user]
+      properties:
+        user:
+          oneOf:
+            - $ref: '#/components/schemas/AuthUser'
+            - type: 'null'
+    MobileTokenExchangeRequest:
+      type: object
+      required: [code, code_verifier, redirect_uri, state]
+      properties:
+        code:
+          type: string
+          minLength: 1
+        code_verifier:
+          type: string
+          minLength: 1
+        redirect_uri:
+          type: string
+          minLength: 1
+          format: uri
+        state:
+          type: string
+          minLength: 1
+        nonce:
+          type: string
+          minLength: 1
+    MobileTokenExchangeSuccess:
+      type: object
+      required: [token]
+      properties:
+        token:
+          type: string
+    LogoutSuccess:
+      type: object
+      required: [success]
+      properties:
+        success:
+          type: boolean
+          const: true
+    ErrorEnvelope:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+    SuccessResponse:
+      type: object
+      required: [ok]
+      properties:
+        ok:
+          type: boolean
+    SavedListingsResponse:
+      type: object
+      required: [listings]
+      properties:
+        listings:
+          type: array
+          items:
+            $ref: '#/components/schemas/Listing'
+    SavedListingIdsResponse:
+      type: object
+      required: [ids]
+      properties:
+        ids:
+          type: array
+          items:
+            type: number
+    SaveSearchRequest:
+      type: object
+      required: [name, filters]
+      properties:
+        name:
+          type: string
+        filters:
+          type: object
+          additionalProperties: true
+    SavedSearchItem:
+      type: object
+      required: [id, name, filters, createdAt]
+      properties:
+        id:
+          type: number
+        name:
+          type: string
+        filters:
+          type: object
+          additionalProperties: true
+        createdAt:
+          type: string
+    SavedSearchesResponse:
+      type: object
+      required: [searches]
+      properties:
+        searches:
+          type: array
+          items:
+            $ref: '#/components/schemas/SavedSearchItem'
+    CreatePriceAlertRequest:
+      type: object
+      required: [listingId, targetPrice]
+      properties:
+        listingId:
+          type: number
+        targetPrice:
+          type: number
+    PriceAlertItem:
+      type: object
+      required: [id, listingId, targetPrice, triggered, createdAt]
+      properties:
+        id:
+          type: number
+        listingId:
+          type: number
+        targetPrice:
+          type: number
+        triggered:
+          type: boolean
+        createdAt:
+          type: string
+        listingTitle:
+          type: string
+        currentPrice:
+          type: number
+    PriceAlertsResponse:
+      type: object
+      required: [alerts]
+      properties:
+        alerts:
+          type: array
+          items:
+            $ref: '#/components/schemas/PriceAlertItem'
+    SendMessageRequest:
+      type: object
+      required: [dealerId, listingId, body]
+      properties:
+        dealerId:
+          type: number
+        listingId:
+          type: number
+        body:
+          type: string
+    MessageItem:
+      type: object
+      required: [id, dealerId, listingId, body, read, createdAt]
+      properties:
+        id:
+          type: number
+        dealerId:
+          type: number
+        dealerName:
+          type: string
+        listingId:
+          type: number
+        listingTitle:
+          type: string
+        body:
+          type: string
+        read:
+          type: boolean
+        createdAt:
+          type: string
+    MessagesResponse:
+      type: object
+      required: [messages]
+      properties:
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/MessageItem'
+
+  parameters:
+    AuthorizationSessionHeader:
+      name: Authorization
+      in: header
+      required: false
+      description: Opaque session token
+      schema:
+        type: string
+    SessionCookie:
+      name: sid
+      in: cookie
+      required: false
+      description: Browser session cookie
+      schema:
+        type: string

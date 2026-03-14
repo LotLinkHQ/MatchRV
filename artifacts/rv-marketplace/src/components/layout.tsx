@@ -1,12 +1,26 @@
 import { Link, useLocation } from "wouter";
-import { Compass, Menu, X, Search, Heart, User } from "lucide-react";
-import { useState } from "react";
+import { Compass, Menu, X, Search, Heart, User, LogOut, Bookmark, Bell, MessageSquare } from "lucide-react";
+import { useState, useRef, useEffect } from "react";
 import { Button } from "./ui-elements";
 import { cn } from "@/lib/utils";
+import { useAppAuth } from "@/contexts/auth-context";
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
+  const { user, isAuthenticated, login, logout } = useAppAuth();
+  const userMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function handleClickOutside(e: MouseEvent) {
+      if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
+        setIsUserMenuOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
   const navLinks = [
     { href: "/browse", label: "Shop RVs" },
@@ -20,7 +34,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <header className="sticky top-0 z-50 w-full border-b border-border/50 glass-panel">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-20">
-            {/* Logo */}
             <Link href="/" className="flex items-center gap-2 group">
               <div className="bg-primary text-primary-foreground p-2 rounded-xl group-hover:scale-105 transition-transform">
                 <Compass className="w-6 h-6" />
@@ -30,11 +43,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
               </span>
             </Link>
 
-            {/* Desktop Navigation */}
             <nav className="hidden md:flex items-center gap-8">
               {navLinks.map((link) => (
-                <Link 
-                  key={link.href} 
+                <Link
+                  key={link.href}
                   href={link.href}
                   className={cn(
                     "text-sm font-medium transition-colors hover:text-primary relative py-2",
@@ -51,23 +63,94 @@ export function Layout({ children }: { children: React.ReactNode }) {
               ))}
             </nav>
 
-            {/* Desktop Actions */}
-            <div className="hidden md:flex items-center gap-4">
-              <button className="text-muted-foreground hover:text-foreground transition-colors p-2">
-                <Search className="w-5 h-5" />
-              </button>
-              <button className="text-muted-foreground hover:text-foreground transition-colors p-2">
-                <Heart className="w-5 h-5" />
-              </button>
-              <div className="h-6 w-px bg-border mx-2"></div>
-              <Button variant="outline" size="sm" className="hidden lg:flex gap-2">
-                <User className="w-4 h-4" />
-                Sign In
-              </Button>
+            <div className="hidden md:flex items-center gap-3">
+              <Link href="/browse">
+                <button className="text-muted-foreground hover:text-foreground transition-colors p-2">
+                  <Search className="w-5 h-5" />
+                </button>
+              </Link>
+              {isAuthenticated && (
+                <Link href="/saved">
+                  <button className={cn(
+                    "transition-colors p-2",
+                    location === "/saved" ? "text-red-500" : "text-muted-foreground hover:text-foreground"
+                  )}>
+                    <Heart className="w-5 h-5" />
+                  </button>
+                </Link>
+              )}
+              <div className="h-6 w-px bg-border mx-1"></div>
+              {isAuthenticated ? (
+                <div className="relative" ref={userMenuRef}>
+                  <button
+                    onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
+                    className="flex items-center gap-2 p-1.5 rounded-full hover:bg-muted transition-colors"
+                  >
+                    {user?.profileImageUrl ? (
+                      <img
+                        src={user.profileImageUrl}
+                        alt=""
+                        className="w-8 h-8 rounded-full object-cover ring-2 ring-primary/20"
+                      />
+                    ) : (
+                      <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
+                        <User className="w-4 h-4 text-primary" />
+                      </div>
+                    )}
+                  </button>
+                  {isUserMenuOpen && (
+                    <div className="absolute right-0 top-12 w-56 bg-card border border-border rounded-xl shadow-xl py-2 z-50">
+                      <div className="px-4 py-2 border-b border-border">
+                        <p className="text-sm font-medium text-foreground truncate">
+                          {user?.firstName} {user?.lastName}
+                        </p>
+                        <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
+                      </div>
+                      <Link href="/saved" onClick={() => setIsUserMenuOpen(false)}>
+                        <div className="flex items-center gap-3 px-4 py-2.5 text-sm text-foreground hover:bg-muted transition-colors cursor-pointer">
+                          <Heart className="w-4 h-4" />
+                          Saved Listings
+                        </div>
+                      </Link>
+                      <Link href="/searches" onClick={() => setIsUserMenuOpen(false)}>
+                        <div className="flex items-center gap-3 px-4 py-2.5 text-sm text-foreground hover:bg-muted transition-colors cursor-pointer">
+                          <Bookmark className="w-4 h-4" />
+                          Saved Searches
+                        </div>
+                      </Link>
+                      <Link href="/alerts" onClick={() => setIsUserMenuOpen(false)}>
+                        <div className="flex items-center gap-3 px-4 py-2.5 text-sm text-foreground hover:bg-muted transition-colors cursor-pointer">
+                          <Bell className="w-4 h-4" />
+                          Price Alerts
+                        </div>
+                      </Link>
+                      <Link href="/messages" onClick={() => setIsUserMenuOpen(false)}>
+                        <div className="flex items-center gap-3 px-4 py-2.5 text-sm text-foreground hover:bg-muted transition-colors cursor-pointer">
+                          <MessageSquare className="w-4 h-4" />
+                          Messages
+                        </div>
+                      </Link>
+                      <div className="border-t border-border mt-1 pt-1">
+                        <button
+                          onClick={logout}
+                          className="flex items-center gap-3 px-4 py-2.5 text-sm text-red-500 hover:bg-muted transition-colors w-full text-left"
+                        >
+                          <LogOut className="w-4 h-4" />
+                          Sign Out
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <Button variant="outline" size="sm" className="hidden lg:flex gap-2" onClick={login}>
+                  <User className="w-4 h-4" />
+                  Sign In
+                </Button>
+              )}
             </div>
 
-            {/* Mobile Menu Button */}
-            <button 
+            <button
               className="md:hidden p-2 text-foreground"
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
             >
@@ -76,13 +159,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </div>
         </div>
 
-        {/* Mobile Menu */}
         {isMobileMenuOpen && (
           <div className="md:hidden border-t border-border bg-card absolute w-full shadow-xl">
             <div className="px-4 pt-2 pb-6 space-y-2">
               {navLinks.map((link) => (
-                <Link 
-                  key={link.href} 
+                <Link
+                  key={link.href}
                   href={link.href}
                   onClick={() => setIsMobileMenuOpen(false)}
                   className="block px-3 py-4 text-base font-medium text-foreground hover:bg-muted rounded-lg"
@@ -97,8 +179,36 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   </div>
                 </Link>
               ))}
+              {isAuthenticated && (
+                <>
+                  <Link href="/saved" onClick={() => setIsMobileMenuOpen(false)}
+                    className="block px-3 py-4 text-base font-medium text-foreground hover:bg-muted rounded-lg">
+                    <div className="flex items-center gap-3"><Heart className="w-5 h-5" /> Saved Listings</div>
+                  </Link>
+                  <Link href="/searches" onClick={() => setIsMobileMenuOpen(false)}
+                    className="block px-3 py-4 text-base font-medium text-foreground hover:bg-muted rounded-lg">
+                    <div className="flex items-center gap-3"><Bookmark className="w-5 h-5" /> Saved Searches</div>
+                  </Link>
+                  <Link href="/alerts" onClick={() => setIsMobileMenuOpen(false)}
+                    className="block px-3 py-4 text-base font-medium text-foreground hover:bg-muted rounded-lg">
+                    <div className="flex items-center gap-3"><Bell className="w-5 h-5" /> Price Alerts</div>
+                  </Link>
+                  <Link href="/messages" onClick={() => setIsMobileMenuOpen(false)}
+                    className="block px-3 py-4 text-base font-medium text-foreground hover:bg-muted rounded-lg">
+                    <div className="flex items-center gap-3"><MessageSquare className="w-5 h-5" /> Messages</div>
+                  </Link>
+                </>
+              )}
               <div className="pt-4 mt-2 border-t border-border">
-                <Button className="w-full justify-center">Sign In</Button>
+                {isAuthenticated ? (
+                  <Button variant="outline" className="w-full justify-center" onClick={logout}>
+                    Sign Out
+                  </Button>
+                ) : (
+                  <Button className="w-full justify-center" onClick={login}>
+                    Sign In
+                  </Button>
+                )}
               </div>
             </div>
           </div>

@@ -3,11 +3,12 @@ import { Layout } from "@/components/layout";
 import { useGetListing, useTowMatch } from "@workspace/api-client-react";
 import { Button, Input } from "@/components/ui-elements";
 import { formatCurrency, formatNumber, getDealScoreInfo, formatRvType } from "@/lib/utils";
-import { MapPin, Info, Check, AlertTriangle, ShieldCheck, Truck, ArrowLeft, Image as ImageIcon, Car } from "lucide-react";
+import { MapPin, Info, Check, AlertTriangle, ShieldCheck, Truck, ArrowLeft, Image as ImageIcon, Car, Heart, Bell, MessageSquare, Send } from "lucide-react";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer } from "recharts";
 import { useState, useEffect, useRef } from "react";
 import { format } from "date-fns";
 import { trackEvent } from "@/lib/analytics";
+import { useAppAuth } from "@/contexts/auth-context";
 
 export function ListingDetail() {
   const [, params] = useRoute("/listing/:id");
@@ -21,6 +22,11 @@ export function ListingDetail() {
   const [towForm, setTowForm] = useState({ make: "", model: "", year: "" });
   const [towResult, setTowResult] = useState<any>(null);
   const trackedView = useRef(false);
+  const { isAuthenticated, isSaved, toggleSave, login } = useAppAuth();
+  const [contactMsg, setContactMsg] = useState("");
+  const [contactSent, setContactSent] = useState(false);
+  const [alertPrice, setAlertPrice] = useState("");
+  const [alertSet, setAlertSet] = useState(false);
 
   useEffect(() => {
     if (listing && !trackedView.current) {
@@ -238,6 +244,64 @@ export function ListingDetail() {
                 <Button variant="outline" className="w-full h-12">Calculate Payments</Button>
               </div>
 
+              <div className="flex gap-2 mt-6">
+                <Button
+                  variant="outline"
+                  className="flex-1 gap-2"
+                  onClick={() => {
+                    if (!isAuthenticated) { login(); return; }
+                    toggleSave(listing.id);
+                  }}
+                >
+                  <Heart className={`w-4 h-4 ${isSaved(listing.id) ? "fill-red-500 text-red-500" : ""}`} />
+                  {isSaved(listing.id) ? "Saved" : "Save"}
+                </Button>
+                <Button
+                  variant="outline"
+                  className="flex-1 gap-2"
+                  onClick={() => {
+                    if (!isAuthenticated) { login(); return; }
+                    if (alertSet) return;
+                    const target = Math.round(listing.price * 0.9);
+                    setAlertPrice(String(target));
+                  }}
+                >
+                  <Bell className={`w-4 h-4 ${alertSet ? "text-primary" : ""}`} />
+                  {alertSet ? "Alert Set" : "Price Alert"}
+                </Button>
+              </div>
+
+              {alertPrice && !alertSet && (
+                <div className="mt-4 p-4 bg-muted/50 rounded-xl border border-border">
+                  <label className="text-sm font-medium text-foreground block mb-2">
+                    Alert me when price drops to:
+                  </label>
+                  <div className="flex gap-2">
+                    <Input
+                      type="number"
+                      value={alertPrice}
+                      onChange={(e) => setAlertPrice(e.target.value)}
+                      className="flex-1"
+                    />
+                    <Button
+                      size="sm"
+                      onClick={async () => {
+                        await fetch("/api/user/alerts", {
+                          method: "POST",
+                          credentials: "include",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({ listingId: listing.id, targetPrice: parseFloat(alertPrice) }),
+                        });
+                        setAlertSet(true);
+                        setAlertPrice("");
+                      }}
+                    >
+                      Set Alert
+                    </Button>
+                  </div>
+                </div>
+              )}
+
               {/* Dealer Info */}
               {listing.dealer && (
                 <div className="mt-8 pt-6 border-t border-border">
@@ -255,6 +319,46 @@ export function ListingDetail() {
                       </div>
                     </div>
                   </div>
+
+                  {contactSent ? (
+                    <div className="mt-4 p-4 bg-green-50 border border-green-200 rounded-xl text-green-800 text-sm flex items-center gap-2">
+                      <Check className="w-4 h-4" /> Message sent to {listing.dealer.name}
+                    </div>
+                  ) : (
+                    <div className="mt-4">
+                      <textarea
+                        placeholder={`Ask ${listing.dealer.name} about this ${listing.year} ${listing.make}...`}
+                        value={contactMsg}
+                        onChange={(e) => setContactMsg(e.target.value)}
+                        className="w-full min-h-[80px] p-3 rounded-xl border border-border bg-background text-sm resize-none focus:outline-none focus:ring-2 focus:ring-primary/20"
+                      />
+                      <Button
+                        className="w-full mt-2 gap-2"
+                        disabled={!contactMsg.trim()}
+                        onClick={async () => {
+                          if (!isAuthenticated) { login(); return; }
+                          await fetch("/api/user/messages", {
+                            method: "POST",
+                            credentials: "include",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({
+                              dealerId: listing.dealerId,
+                              listingId: listing.id,
+                              body: contactMsg,
+                            }),
+                          });
+                          setContactSent(true);
+                          setContactMsg("");
+                          trackEvent("dealer_contact", {
+                            listingId: listing.id,
+                            dealerId: listing.dealerId as number,
+                          });
+                        }}
+                      >
+                        <Send className="w-4 h-4" /> Contact Dealer
+                      </Button>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
