@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
+import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { Lock, Eye, Search, MessageSquare, Truck, Activity, TrendingUp, Users, RefreshCw, type LucideIcon } from "lucide-react";
 
 const BASE = import.meta.env.BASE_URL || "/";
@@ -115,8 +115,6 @@ function useAdminData(adminKey: string, days: number) {
 
   return { data, loading, refresh: fetchAll };
 }
-
-const COLORS = ["#6366f1", "#8b5cf6", "#a78bfa", "#c4b5fd", "#818cf8", "#4f46e5", "#7c3aed", "#a855f7", "#d946ef", "#ec4899"];
 
 const TYPE_LABELS: Record<string, string> = {
   travel_trailer: "Travel Trailer",
@@ -270,14 +268,15 @@ export function Admin() {
 
           <Panel title="Top Searched RV Types" subtitle="What buyers are looking for" icon={Search}>
             {typeData.length > 0 ? (
-              <div className="h-[350px] flex items-center">
+              <div className="h-[350px]">
                 <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie data={typeData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={120} label={({ name, percent }: { name: string; percent: number }) => `${name} ${(percent * 100).toFixed(0)}%`}>
-                      {typeData.map((_: { name: string; value: number }, i: number) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
-                    </Pie>
+                  <BarChart data={typeData} layout="vertical" margin={{ left: 100, right: 20 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#1f2937" horizontal={false} />
+                    <XAxis type="number" tick={{ fontSize: 11, fill: "#6b7280" }} axisLine={false} allowDecimals={false} />
+                    <YAxis type="category" dataKey="name" tick={{ fontSize: 11, fill: "#d1d5db" }} width={100} axisLine={false} tickLine={false} />
                     <Tooltip contentStyle={{ background: "#111827", border: "1px solid #374151", borderRadius: "12px", fontSize: 12 }} />
-                  </PieChart>
+                    <Bar dataKey="value" fill="#a78bfa" radius={[0, 6, 6, 0]} name="Searches" />
+                  </BarChart>
                 </ResponsiveContainer>
               </div>
             ) : (

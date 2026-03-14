@@ -74,7 +74,7 @@ router.get("/admin/analytics/summary", adminAuth, async (req, res) => {
       db.select({ count: sql<number>`count(*)` })
         .from(analyticsEventsTable)
         .where(cond ? and(eq(analyticsEventsTable.eventType, "search"), cond) : eq(analyticsEventsTable.eventType, "search")),
-      db.select({ count: sql<number>`count(*)` })
+      db.select({ count: sql<number>`count(DISTINCT session_id)` })
         .from(analyticsEventsTable)
         .where(cond ? and(eq(analyticsEventsTable.eventType, "outfitter_session"), cond) : eq(analyticsEventsTable.eventType, "outfitter_session")),
       db.select({ count: sql<number>`count(*)` })
