@@ -21,7 +21,10 @@ function parseQueryFilters(qs: string) {
 
 export function Browse() {
   const queryString = useSearch();
-  const [filters, setFilters] = useState<Record<string, any>>(() => parseQueryFilters(queryString).filters);
+  const [filters, setFilters] = useState<Record<string, any>>(() => {
+    const parsed = parseQueryFilters(queryString);
+    return parsed.search ? { ...parsed.filters, search: parsed.search } : parsed.filters;
+  });
   const [search, setSearch] = useState(() => parseQueryFilters(queryString).search);
   const [showMobileFilters, setShowMobileFilters] = useState(false);
   const [saveSearchMsg, setSaveSearchMsg] = useState("");
@@ -35,7 +38,7 @@ export function Browse() {
     if (queryString !== prevQS.current) {
       prevQS.current = queryString;
       const parsed = parseQueryFilters(queryString);
-      setFilters(parsed.filters);
+      setFilters(parsed.search ? { ...parsed.filters, search: parsed.search } : parsed.filters);
       setSearch(parsed.search);
     }
   }, [queryString]);
@@ -100,8 +103,8 @@ export function Browse() {
               <option value="">Recommended</option>
               <option value="price_asc">Price: Low to High</option>
               <option value="price_desc">Price: High to Low</option>
-              <option value="year_desc">Newest First</option>
-              <option value="deal_score">Best Deals First</option>
+              <option value="newest">Newest First</option>
+              <option value="best_deal">Best Deals First</option>
             </select>
             <Button
               variant="outline"
