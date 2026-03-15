@@ -136,7 +136,7 @@ export function ListingDetail() {
             {/* Gallery placeholder */}
             <div className="bg-card rounded-2xl border border-border overflow-hidden aspect-video relative group">
               <img 
-                src={listing.images?.[0] || 'https://images.unsplash.com/photo-1523987355523-c7b5b0dd90a7?w=1200&q=80'} 
+                src={listing.images?.[0] || '/rv-images/travel_trailer_1.png'} 
                 className="w-full h-full object-cover"
                 alt={listing.title}
               />

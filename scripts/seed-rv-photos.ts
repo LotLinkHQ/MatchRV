@@ -2,13 +2,13 @@ import { db, listingsTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 
 const PHOTO_POOL: Record<string, string[]> = {
-  travel_trailer: Array.from({ length: 10 }, (_, i) => `/rv-images/travel_trailer_${i + 1}.jpg`),
-  fifth_wheel: Array.from({ length: 10 }, (_, i) => `/rv-images/fifth_wheel_${i + 1}.jpg`),
-  class_a: Array.from({ length: 10 }, (_, i) => `/rv-images/class_a_${i + 1}.jpg`),
-  class_b: Array.from({ length: 10 }, (_, i) => `/rv-images/class_b_${i + 1}.jpg`),
-  class_c: Array.from({ length: 10 }, (_, i) => `/rv-images/class_c_${i + 1}.jpg`),
-  toy_hauler: Array.from({ length: 10 }, (_, i) => `/rv-images/toy_hauler_${i + 1}.jpg`),
-  popup_camper: Array.from({ length: 10 }, (_, i) => `/rv-images/popup_camper_${i + 1}.jpg`),
+  travel_trailer: Array.from({ length: 15 }, (_, i) => `/rv-images/travel_trailer_${i + 1}.png`),
+  fifth_wheel: Array.from({ length: 15 }, (_, i) => `/rv-images/fifth_wheel_${i + 1}.png`),
+  class_a: Array.from({ length: 15 }, (_, i) => `/rv-images/class_a_${i + 1}.png`),
+  class_b: Array.from({ length: 15 }, (_, i) => `/rv-images/class_b_${i + 1}.png`),
+  class_c: Array.from({ length: 15 }, (_, i) => `/rv-images/class_c_${i + 1}.png`),
+  toy_hauler: Array.from({ length: 15 }, (_, i) => `/rv-images/toy_hauler_${i + 1}.png`),
+  popup_camper: Array.from({ length: 15 }, (_, i) => `/rv-images/popup_camper_${i + 1}.png`),
 };
 
 function pickPhotos(listingId: number, type: string): string[] {

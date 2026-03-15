@@ -8,7 +8,7 @@ export function ListingCard({ listing }: { listing: Listing }) {
   const dealInfo = getDealScoreInfo(listing.dealScore);
   const { isAuthenticated, isSaved, toggleSave, login } = useAppAuth();
 
-  const primaryImage = listing.images?.[0] || `https://images.unsplash.com/photo-1523987355523-c7b5b0dd90a7?w=800&q=80`;
+  const primaryImage = listing.images?.[0] || `/rv-images/travel_trailer_1.png`;
   const saved = isSaved(listing.id);
 
   const handleSave = (e: React.MouseEvent) => {
