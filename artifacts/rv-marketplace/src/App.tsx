@@ -16,6 +16,8 @@ import { TowGuide } from "@/pages/tow-guide";
 import { About } from "@/pages/about";
 import { Dealers } from "@/pages/dealers";
 import { Contact } from "@/pages/contact";
+import { Trips } from "@/pages/trips";
+import { TripDetail } from "@/pages/trip-detail";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient({
@@ -46,6 +48,8 @@ function Router() {
       <Route path="/about" component={About} />
       <Route path="/dealers" component={Dealers} />
       <Route path="/contact" component={Contact} />
+      <Route path="/trips" component={Trips} />
+      <Route path="/trips/:id" component={TripDetail} />
       <Route component={NotFound} />
     </Switch>
   );

@@ -5,3 +5,4 @@ export * from "./analytics";
 export * from "./auth";
 export * from "./user-features";
 export * from "./site-features";
+export * from "./trips";

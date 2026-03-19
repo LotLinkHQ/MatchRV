@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { Compass, Menu, X, Search, Heart, User, LogOut, Bookmark, Bell, MessageSquare } from "lucide-react";
+import { Compass, Menu, X, Search, Heart, User, LogOut, Bookmark, Bell, MessageSquare, Map } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
 import { Button } from "./ui-elements";
 import { cn } from "@/lib/utils";
@@ -27,6 +27,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const navLinks = [
     { href: "/browse", label: "Shop RVs" },
     { href: "/outfitter", label: "AI Outfitter", badge: "New" },
+    { href: "/trips", label: "Trip Planner" },
     { href: "/sell", label: "Sell Your RV" },
     { href: "/finance", label: "Financing" },
   ];
@@ -292,6 +293,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <h4 className="font-semibold text-white mb-4">Tools</h4>
             <ul className="space-y-2 text-sm text-muted/70">
               <li><Link href="/outfitter" className="hover:text-white transition">AI Outfitter</Link></li>
+              <li><Link href="/trips" className="hover:text-white transition">Trip Planner</Link></li>
               <li><Link href="/finance" className="hover:text-white transition">Payment Calculator</Link></li>
               <li><Link href="/tow-guide" className="hover:text-white transition">Towing Guide</Link></li>
             </ul>
