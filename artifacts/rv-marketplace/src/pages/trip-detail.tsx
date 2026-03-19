@@ -8,6 +8,27 @@ import {
 } from "lucide-react";
 import { useState, useEffect, useCallback } from "react";
 
+interface LiveCampground {
+  npsId: string;
+  name: string;
+  description: string | null;
+  state: string;
+  city: string;
+  lat: number;
+  lon: number;
+  hookupType: string;
+  maxRvLength: number | null;
+  totalSites: number | null;
+  nightlyRateMin: number | null;
+  nightlyRateMax: number | null;
+  bookingUrl: string | null;
+  amenities: string[];
+  campgroundType: string;
+  phone: string | null;
+  imageUrl: string | null;
+  source: string;
+}
+
 interface Campground {
   id: number;
   name: string;
@@ -118,6 +139,51 @@ function CampgroundCard({ cg, onAdd, adding }: { cg: Campground; onAdd: () => vo
           <a href={cg.bookingUrl} target="_blank" rel="noopener noreferrer">
             <Button size="sm" variant="outline" className="text-xs gap-1.5">
               <ExternalLink className="w-3.5 h-3.5" /> Book
+            </Button>
+          </a>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function LiveCampgroundCard({ cg, onAdd, adding }: { cg: LiveCampground; onAdd: () => void; adding: boolean }) {
+  const rate = cg.nightlyRateMin
+    ? `$${Math.round(cg.nightlyRateMin)}/night`
+    : null;
+
+  return (
+    <div className="bg-card border border-border rounded-xl p-4 hover:border-primary/30 hover:shadow-sm transition-all flex flex-col gap-3">
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <div className="font-semibold text-sm leading-snug">{cg.name}</div>
+          <div className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
+            <MapPin className="w-3 h-3 shrink-0" />
+            {cg.city ? `${cg.city}, ` : ""}{cg.state || "National Park"}
+          </div>
+        </div>
+        <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full font-medium shrink-0">NPS</span>
+      </div>
+
+      {cg.description && (
+        <p className="text-xs text-muted-foreground line-clamp-2">{cg.description}</p>
+      )}
+
+      <div className="flex flex-wrap gap-1.5">
+        {cg.amenities.length > 0 && cg.amenities.slice(0, 3).map((a) => (
+          <span key={a} className="text-xs bg-muted px-2 py-0.5 rounded-full capitalize">{a}</span>
+        ))}
+        {rate && <span className="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full font-medium">{rate}</span>}
+      </div>
+
+      <div className="flex gap-2 mt-auto">
+        <Button size="sm" onClick={onAdd} disabled={adding} className="flex-1 text-xs gap-1.5">
+          <Plus className="w-3.5 h-3.5" /> {adding ? "Adding..." : "Add Stop"}
+        </Button>
+        {cg.bookingUrl && (
+          <a href={cg.bookingUrl} target="_blank" rel="noopener noreferrer">
+            <Button size="sm" variant="outline" className="text-xs gap-1.5">
+              <ExternalLink className="w-3.5 h-3.5" /> NPS
             </Button>
           </a>
         )}
@@ -256,11 +322,16 @@ export function TripDetail() {
   const [showSharePanel, setShowSharePanel] = useState(false);
   const [copyDone, setCopyDone] = useState(false);
   const [showSearch, setShowSearch] = useState(false);
+  const [searchTab, setSearchTab] = useState<"curated" | "nationwide">("curated");
   const [cgSearch, setCgSearch] = useState("");
   const [cgState, setCgState] = useState("");
   const [cgHookup, setCgHookup] = useState("");
   const [cgRvLen, setCgRvLen] = useState("");
   const [addingId, setAddingId] = useState<number | null>(null);
+  const [liveSearch, setLiveSearch] = useState("");
+  const [liveState, setLiveState] = useState("");
+  const [liveResults, setLiveResults] = useState<LiveCampground[]>([]);
+  const [liveLoading, setLiveLoading] = useState(false);
 
   const loadTrip = useCallback(async () => {
     try {
@@ -318,6 +389,38 @@ export function TripDetail() {
       fetch(`/api/trips/${id}/stops/${newStops[index].id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify({ stopOrder: index }) }),
       fetch(`/api/trips/${id}/stops/${newStops[swapIdx].id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify({ stopOrder: swapIdx }) }),
     ]);
+  }
+
+  useEffect(() => {
+    if (searchTab !== "nationwide") return;
+    const timer = setTimeout(async () => {
+      setLiveLoading(true);
+      try {
+        const params = new URLSearchParams({ limit: "20" });
+        if (liveSearch) params.set("q", liveSearch);
+        if (liveState) params.set("state", liveState);
+        const r = await fetch(`/api/campgrounds/live/search?${params}`);
+        const d = await r.json();
+        setLiveResults(d.campgrounds || []);
+      } catch { }
+      finally { setLiveLoading(false); }
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [liveSearch, liveState, searchTab]);
+
+  async function addLiveStop(cg: LiveCampground) {
+    setAddingId(-1);
+    try {
+      const importRes = await fetch("/api/campgrounds/import", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify(cg),
+      });
+      const importData = await importRes.json();
+      if (!importData.campground?.id) return;
+      await addStop(importData.campground.id);
+    } finally { setAddingId(null); }
   }
 
   async function generateShareLink() {
@@ -473,50 +576,121 @@ export function TripDetail() {
                       <X className="w-4 h-4" />
                     </button>
                   </div>
-                  <div className="relative mb-3">
-                    <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                    <input
-                      type="text"
-                      value={cgSearch}
-                      onChange={(e) => setCgSearch(e.target.value)}
-                      placeholder="Search name or city..."
-                      className="w-full border border-border rounded-lg pl-9 pr-3 py-2 text-sm bg-background focus:outline-none focus:ring-2 focus:ring-primary/40"
-                    />
+
+                  {/* Source tabs */}
+                  <div className="flex rounded-lg border border-border overflow-hidden mb-3 text-xs font-medium">
+                    <button
+                      onClick={() => setSearchTab("curated")}
+                      className={`flex-1 py-2 transition-colors ${searchTab === "curated" ? "bg-primary text-primary-foreground" : "hover:bg-muted text-muted-foreground"}`}
+                    >
+                      Curated (60)
+                    </button>
+                    <button
+                      onClick={() => { setSearchTab("nationwide"); if (!liveSearch && !liveState) setLiveState(""); }}
+                      className={`flex-1 py-2 transition-colors ${searchTab === "nationwide" ? "bg-primary text-primary-foreground" : "hover:bg-muted text-muted-foreground"}`}
+                    >
+                      Nationwide (NPS)
+                    </button>
                   </div>
-                  <div className="grid grid-cols-3 gap-2">
-                    <select value={cgState} onChange={(e) => setCgState(e.target.value)} className="border border-border rounded-lg px-2 py-1.5 text-xs bg-background focus:outline-none focus:ring-1 focus:ring-primary/40">
-                      <option value="">All States</option>
-                      <option value="WA">Washington</option>
-                      <option value="OR">Oregon</option>
-                      <option value="ID">Idaho</option>
-                      <option value="MT">Montana</option>
-                    </select>
-                    <select value={cgHookup} onChange={(e) => setCgHookup(e.target.value)} className="border border-border rounded-lg px-2 py-1.5 text-xs bg-background focus:outline-none focus:ring-1 focus:ring-primary/40">
-                      <option value="">Hookups</option>
-                      <option value="full">Full</option>
-                      <option value="water_electric">W+E</option>
-                      <option value="dry">Dry</option>
-                    </select>
-                    <input
-                      type="number"
-                      value={cgRvLen}
-                      onChange={(e) => setCgRvLen(e.target.value)}
-                      placeholder="RV ft"
-                      min="20"
-                      max="80"
-                      className="border border-border rounded-lg px-2 py-1.5 text-xs bg-background focus:outline-none focus:ring-1 focus:ring-primary/40"
-                    />
-                  </div>
+
+                  {searchTab === "curated" ? (
+                    <>
+                      <div className="relative mb-3">
+                        <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                        <input
+                          type="text"
+                          value={cgSearch}
+                          onChange={(e) => setCgSearch(e.target.value)}
+                          placeholder="Search name or city..."
+                          className="w-full border border-border rounded-lg pl-9 pr-3 py-2 text-sm bg-background focus:outline-none focus:ring-2 focus:ring-primary/40"
+                        />
+                      </div>
+                      <div className="grid grid-cols-3 gap-2">
+                        <select value={cgState} onChange={(e) => setCgState(e.target.value)} className="border border-border rounded-lg px-2 py-1.5 text-xs bg-background focus:outline-none focus:ring-1 focus:ring-primary/40">
+                          <option value="">All States</option>
+                          <option value="WA">Washington</option>
+                          <option value="OR">Oregon</option>
+                          <option value="ID">Idaho</option>
+                          <option value="MT">Montana</option>
+                        </select>
+                        <select value={cgHookup} onChange={(e) => setCgHookup(e.target.value)} className="border border-border rounded-lg px-2 py-1.5 text-xs bg-background focus:outline-none focus:ring-1 focus:ring-primary/40">
+                          <option value="">Hookups</option>
+                          <option value="full">Full</option>
+                          <option value="water_electric">W+E</option>
+                          <option value="dry">Dry</option>
+                        </select>
+                        <input
+                          type="number"
+                          value={cgRvLen}
+                          onChange={(e) => setCgRvLen(e.target.value)}
+                          placeholder="RV ft"
+                          min="20"
+                          max="80"
+                          className="border border-border rounded-lg px-2 py-1.5 text-xs bg-background focus:outline-none focus:ring-1 focus:ring-primary/40"
+                        />
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="relative mb-3">
+                        <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                        <input
+                          type="text"
+                          value={liveSearch}
+                          onChange={(e) => setLiveSearch(e.target.value)}
+                          placeholder="Search national park campgrounds..."
+                          className="w-full border border-border rounded-lg pl-9 pr-3 py-2 text-sm bg-background focus:outline-none focus:ring-2 focus:ring-primary/40"
+                          autoFocus
+                        />
+                      </div>
+                      <select value={liveState} onChange={(e) => setLiveState(e.target.value)} className="w-full border border-border rounded-lg px-2 py-1.5 text-xs bg-background focus:outline-none focus:ring-1 focus:ring-primary/40">
+                        <option value="">All States / Nationwide</option>
+                        <option value="WA">Washington</option>
+                        <option value="OR">Oregon</option>
+                        <option value="ID">Idaho</option>
+                        <option value="MT">Montana</option>
+                        <option value="CA">California</option>
+                        <option value="CO">Colorado</option>
+                        <option value="UT">Utah</option>
+                        <option value="AZ">Arizona</option>
+                        <option value="WY">Wyoming</option>
+                        <option value="AK">Alaska</option>
+                      </select>
+                      <p className="text-xs text-muted-foreground mt-2 flex items-center gap-1">
+                        <span className="w-2 h-2 rounded-full bg-green-500 inline-block" />
+                        Live data · National Park Service
+                      </p>
+                    </>
+                  )}
                 </div>
+
                 <div className="overflow-y-auto max-h-[60vh] p-4 space-y-3">
-                  {campgrounds.length === 0 ? (
-                    <p className="text-sm text-muted-foreground text-center py-8">No campgrounds found.</p>
-                  ) : campgrounds.map((cg) => (
-                    <CampgroundCard
-                      key={cg.id}
+                  {searchTab === "curated" ? (
+                    campgrounds.length === 0 ? (
+                      <p className="text-sm text-muted-foreground text-center py-8">No campgrounds found.</p>
+                    ) : campgrounds.map((cg) => (
+                      <CampgroundCard
+                        key={cg.id}
+                        cg={cg}
+                        onAdd={() => addStop(cg.id)}
+                        adding={addingId === cg.id}
+                      />
+                    ))
+                  ) : liveLoading ? (
+                    <div className="flex justify-center py-10">
+                      <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+                    </div>
+                  ) : liveResults.length === 0 ? (
+                    <div className="text-center py-8">
+                      <p className="text-sm text-muted-foreground">Search for a campground name, park, or location above.</p>
+                      <p className="text-xs text-muted-foreground/60 mt-1">Powered by National Park Service</p>
+                    </div>
+                  ) : liveResults.map((cg) => (
+                    <LiveCampgroundCard
+                      key={cg.npsId}
                       cg={cg}
-                      onAdd={() => addStop(cg.id)}
-                      adding={addingId === cg.id}
+                      onAdd={() => addLiveStop(cg)}
+                      adding={addingId === -1}
                     />
                   ))}
                 </div>
