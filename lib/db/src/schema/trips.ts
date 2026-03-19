@@ -33,10 +33,12 @@ export const tripsTable = pgTable("trips", {
   endDate: varchar("end_date", { length: 10 }),
   notes: varchar("notes", { length: 2000 }),
   status: varchar("status").notNull().default("planning"),
+  shareToken: varchar("share_token", { length: 64 }),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 }, (table) => [
   index("idx_trips_user").on(table.userId),
+  index("idx_trips_share_token").on(table.shareToken),
 ]);
 
 export const tripStopsTable = pgTable("trip_stops", {

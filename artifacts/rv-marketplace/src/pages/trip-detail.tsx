@@ -4,7 +4,7 @@ import { Button } from "@/components/ui-elements";
 import { Link, useParams } from "wouter";
 import {
   ArrowLeft, MapPin, Calendar, ExternalLink, Plus, X, ChevronUp, ChevronDown,
-  Zap, Droplets, Tent, Wifi, Search, SlidersHorizontal, GripVertical,
+  Zap, Droplets, Tent, Search, Share2, Copy, Check,
 } from "lucide-react";
 import { useState, useEffect, useCallback } from "react";
 
@@ -252,6 +252,9 @@ export function TripDetail() {
   const [campgrounds, setCampgrounds] = useState<Campground[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isOwner, setIsOwner] = useState(false);
+  const [shareLink, setShareLink] = useState<string | null>(null);
+  const [showSharePanel, setShowSharePanel] = useState(false);
+  const [copyDone, setCopyDone] = useState(false);
   const [showSearch, setShowSearch] = useState(false);
   const [cgSearch, setCgSearch] = useState("");
   const [cgState, setCgState] = useState("");
@@ -261,7 +264,7 @@ export function TripDetail() {
 
   const loadTrip = useCallback(async () => {
     try {
-      const r = await fetch(`/api/user/trips/${id}`, { credentials: "include" });
+      const r = await fetch(`/api/trips/${id}`, { credentials: "include" });
       if (!r.ok) return;
       const d = await r.json();
       setTrip(d.trip);
@@ -287,7 +290,7 @@ export function TripDetail() {
   async function addStop(campgroundId: number) {
     setAddingId(campgroundId);
     try {
-      const r = await fetch(`/api/user/trips/${id}/stops`, {
+      const r = await fetch(`/api/trips/${id}/stops`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -299,7 +302,7 @@ export function TripDetail() {
   }
 
   async function removeStop(stopId: number) {
-    await fetch(`/api/user/trips/${id}/stops/${stopId}`, { method: "DELETE", credentials: "include" });
+    await fetch(`/api/trips/${id}/stops/${stopId}`, { method: "DELETE", credentials: "include" });
     setStops((prev) => prev.filter((s) => s.id !== stopId));
   }
 
@@ -311,13 +314,33 @@ export function TripDetail() {
     newStops.forEach((s, i) => { s.stopOrder = i; });
     setStops(newStops);
     await Promise.all([
-      fetch(`/api/user/trips/${id}/stops/${newStops[index].id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify({ stopOrder: index }) }),
-      fetch(`/api/user/trips/${id}/stops/${newStops[swapIdx].id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify({ stopOrder: swapIdx }) }),
+      fetch(`/api/trips/${id}/stops/${newStops[index].id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify({ stopOrder: index }) }),
+      fetch(`/api/trips/${id}/stops/${newStops[swapIdx].id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify({ stopOrder: swapIdx }) }),
     ]);
   }
 
+  async function generateShareLink() {
+    try {
+      const r = await fetch(`/api/trips/${id}/share`, { method: "POST", credentials: "include" });
+      const d = await r.json();
+      if (d.shareUrl) {
+        const fullUrl = `${window.location.origin}${d.shareUrl}`;
+        setShareLink(fullUrl);
+        setShowSharePanel(true);
+      }
+    } catch { }
+  }
+
+  async function copyShareLink() {
+    if (shareLink) {
+      await navigator.clipboard.writeText(shareLink);
+      setCopyDone(true);
+      setTimeout(() => setCopyDone(false), 2000);
+    }
+  }
+
   async function updateStop(stopId: number, fields: Partial<Stop>) {
-    await fetch(`/api/user/trips/${id}/stops/${stopId}`, {
+    await fetch(`/api/trips/${id}/stops/${stopId}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       credentials: "include",
@@ -378,11 +401,35 @@ export function TripDetail() {
             )}
           </div>
           {isOwner && (
-            <Button onClick={() => setShowSearch(!showSearch)} className="gap-2 shrink-0">
-              <Plus className="w-4 h-4" /> Add Campground
-            </Button>
+            <div className="flex gap-2 shrink-0">
+              <Button variant="outline" onClick={generateShareLink} className="gap-2">
+                <Share2 className="w-4 h-4" /> Share
+              </Button>
+              <Button onClick={() => setShowSearch(!showSearch)} className="gap-2">
+                <Plus className="w-4 h-4" /> Add Campground
+              </Button>
+            </div>
           )}
         </div>
+
+        {showSharePanel && shareLink && (
+          <div className="mb-6 bg-primary/5 border border-primary/20 rounded-xl p-4 flex flex-col sm:flex-row items-start sm:items-center gap-3">
+            <Share2 className="w-5 h-5 text-primary shrink-0 mt-0.5" />
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-medium mb-1">Share this trip</p>
+              <p className="text-xs text-muted-foreground truncate">{shareLink}</p>
+            </div>
+            <div className="flex gap-2 shrink-0">
+              <Button size="sm" variant="outline" onClick={copyShareLink} className="gap-1.5">
+                {copyDone ? <Check className="w-3.5 h-3.5 text-green-500" /> : <Copy className="w-3.5 h-3.5" />}
+                {copyDone ? "Copied!" : "Copy"}
+              </Button>
+              <button onClick={() => setShowSharePanel(false)} className="text-muted-foreground hover:text-foreground p-1">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        )}
 
         <div className={`grid gap-8 ${showSearch ? "lg:grid-cols-[1fr_380px]" : "grid-cols-1"}`}>
           <div className="space-y-4">

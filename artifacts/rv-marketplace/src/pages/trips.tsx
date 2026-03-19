@@ -40,7 +40,7 @@ export function Trips() {
 
   useEffect(() => {
     if (!isAuthenticated) { setIsLoading(false); return; }
-    fetch("/api/user/trips", { credentials: "include" })
+    fetch("/api/trips", { credentials: "include" })
       .then((r) => r.json())
       .then((d) => setTrips(d.trips || []))
       .catch(() => {})
@@ -52,7 +52,7 @@ export function Trips() {
     if (!newName.trim()) return;
     setCreating(true);
     try {
-      const r = await fetch("/api/user/trips", {
+      const r = await fetch("/api/trips", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -69,7 +69,7 @@ export function Trips() {
 
   async function handleDelete(tripId: number) {
     if (!confirm("Delete this trip?")) return;
-    await fetch(`/api/user/trips/${tripId}`, { method: "DELETE", credentials: "include" });
+    await fetch(`/api/trips/${tripId}`, { method: "DELETE", credentials: "include" });
     setTrips((prev) => prev.filter((t) => t.id !== tripId));
   }
 

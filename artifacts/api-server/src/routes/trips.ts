@@ -1,5 +1,6 @@
 import { Router, type Request, type Response } from "express";
-import { eq, and, asc, ilike, or, gte, lte, sql } from "drizzle-orm";
+import { eq, and, asc, ilike, or, gte, sql } from "drizzle-orm";
+import { randomBytes } from "crypto";
 import {
   db,
   campgroundsTable,
@@ -16,6 +17,12 @@ function requireAuth(req: Request, res: Response): string | null {
   }
   return req.user!.id;
 }
+
+function generateShareToken(): string {
+  return randomBytes(24).toString("hex");
+}
+
+// ─── Campgrounds (public read) ────────────────────────────────────────────────
 
 router.get("/campgrounds", async (req: Request, res: Response) => {
   try {
@@ -70,7 +77,9 @@ router.get("/campgrounds/:id", async (req: Request, res: Response) => {
   }
 });
 
-router.get("/user/trips", async (req: Request, res: Response) => {
+// ─── Trips CRUD (auth required) ──────────────────────────────────────────────
+
+router.get("/trips", async (req: Request, res: Response) => {
   const userId = requireAuth(req, res);
   if (!userId) return;
   try {
@@ -81,16 +90,17 @@ router.get("/user/trips", async (req: Request, res: Response) => {
       .orderBy(asc(tripsTable.startDate), asc(tripsTable.createdAt));
 
     const tripIds = trips.map((t) => t.id);
-    const stops = tripIds.length
-      ? await db
-          .select({ tripId: tripStopsTable.tripId, count: sql<number>`count(*)::int` })
-          .from(tripStopsTable)
-          .where(sql`${tripStopsTable.tripId} = ANY(${sql.raw(`ARRAY[${tripIds.join(",")}]`)})`)
-          .groupBy(tripStopsTable.tripId)
-      : [];
+    const stopCountRows =
+      tripIds.length > 0
+        ? await db
+            .select({ tripId: tripStopsTable.tripId, count: sql<number>`count(*)::int` })
+            .from(tripStopsTable)
+            .where(sql`${tripStopsTable.tripId} = ANY(ARRAY[${sql.raw(tripIds.join(","))}]::int[])`)
+            .groupBy(tripStopsTable.tripId)
+        : [];
 
     const stopCountMap: Record<number, number> = {};
-    stops.forEach((s) => { stopCountMap[s.tripId] = s.count; });
+    stopCountRows.forEach((s) => { stopCountMap[s.tripId] = s.count; });
 
     res.json({ trips: trips.map((t) => ({ ...t, stopCount: stopCountMap[t.id] || 0 })) });
   } catch {
@@ -98,7 +108,7 @@ router.get("/user/trips", async (req: Request, res: Response) => {
   }
 });
 
-router.post("/user/trips", async (req: Request, res: Response) => {
+router.post("/trips", async (req: Request, res: Response) => {
   const userId = requireAuth(req, res);
   if (!userId) return;
   const { name, startDate, endDate, notes } = req.body;
@@ -116,7 +126,13 @@ router.post("/user/trips", async (req: Request, res: Response) => {
   }
 });
 
-router.get("/user/trips/:id", async (req: Request, res: Response) => {
+/**
+ * GET /api/trips/:id
+ * - Owner (authenticated, userId matches): full details + isOwner=true
+ * - Shared viewer (has valid ?token=<shareToken>): full details + isOwner=false
+ * - All other requests: 401/403
+ */
+router.get("/trips/:id", async (req: Request, res: Response) => {
   const id = parseInt(req.params.id, 10);
   if (isNaN(id) || id <= 0) { res.status(400).json({ error: "Invalid trip ID" }); return; }
   try {
@@ -124,6 +140,13 @@ router.get("/user/trips/:id", async (req: Request, res: Response) => {
     if (!trip) { res.status(404).json({ error: "Trip not found" }); return; }
 
     const isOwner = req.isAuthenticated() && req.user!.id === trip.userId;
+    const tokenParam = req.query.token as string | undefined;
+    const hasValidToken = trip.shareToken && tokenParam === trip.shareToken;
+
+    if (!isOwner && !hasValidToken) {
+      res.status(isAuthenticated(req) ? 403 : 401).json({ error: "Access denied. Use the share link to view this trip." });
+      return;
+    }
 
     const stops = await db
       .select({
@@ -141,13 +164,18 @@ router.get("/user/trips/:id", async (req: Request, res: Response) => {
       .where(eq(tripStopsTable.tripId, id))
       .orderBy(asc(tripStopsTable.stopOrder));
 
-    res.json({ trip, stops, isOwner });
+    const { shareToken: _omit, ...tripPublic } = trip;
+    res.json({ trip: tripPublic, stops, isOwner });
   } catch {
     res.status(500).json({ error: "Failed to load trip" });
   }
 });
 
-router.put("/user/trips/:id", async (req: Request, res: Response) => {
+function isAuthenticated(req: Request): boolean {
+  return typeof req.isAuthenticated === "function" && req.isAuthenticated();
+}
+
+router.put("/trips/:id", async (req: Request, res: Response) => {
   const userId = requireAuth(req, res);
   if (!userId) return;
   const id = parseInt(req.params.id, 10);
@@ -169,7 +197,7 @@ router.put("/user/trips/:id", async (req: Request, res: Response) => {
   }
 });
 
-router.delete("/user/trips/:id", async (req: Request, res: Response) => {
+router.delete("/trips/:id", async (req: Request, res: Response) => {
   const userId = requireAuth(req, res);
   if (!userId) return;
   const id = parseInt(req.params.id, 10);
@@ -182,7 +210,28 @@ router.delete("/user/trips/:id", async (req: Request, res: Response) => {
   }
 });
 
-router.post("/user/trips/:id/stops", async (req: Request, res: Response) => {
+/** POST /api/trips/:id/share — generate or return existing share token (owner only) */
+router.post("/trips/:id/share", async (req: Request, res: Response) => {
+  const userId = requireAuth(req, res);
+  if (!userId) return;
+  const id = parseInt(req.params.id, 10);
+  if (isNaN(id) || id <= 0) { res.status(400).json({ error: "Invalid trip ID" }); return; }
+  try {
+    const [trip] = await db.select().from(tripsTable).where(and(eq(tripsTable.id, id), eq(tripsTable.userId, userId)));
+    if (!trip) { res.status(404).json({ error: "Trip not found" }); return; }
+    const token = trip.shareToken || generateShareToken();
+    if (!trip.shareToken) {
+      await db.update(tripsTable).set({ shareToken: token }).where(eq(tripsTable.id, id));
+    }
+    res.json({ shareToken: token, shareUrl: `/trips/${id}?token=${token}` });
+  } catch {
+    res.status(500).json({ error: "Failed to generate share link" });
+  }
+});
+
+// ─── Trip Stops CRUD (auth required, owner only) ──────────────────────────────
+
+router.post("/trips/:id/stops", async (req: Request, res: Response) => {
   const userId = requireAuth(req, res);
   if (!userId) return;
   const tripId = parseInt(req.params.id, 10);
@@ -200,15 +249,7 @@ router.post("/user/trips/:id/stops", async (req: Request, res: Response) => {
 
     const [stop] = await db
       .insert(tripStopsTable)
-      .values({
-        tripId,
-        campgroundId,
-        stopOrder: nextOrder,
-        arrivalDate: arrivalDate || null,
-        departureDate: departureDate || null,
-        nights: nights || null,
-        notes: notes || null,
-      })
+      .values({ tripId, campgroundId, stopOrder: nextOrder, arrivalDate: arrivalDate || null, departureDate: departureDate || null, nights: nights || null, notes: notes || null })
       .returning();
 
     const [campground] = await db.select().from(campgroundsTable).where(eq(campgroundsTable.id, campgroundId));
@@ -218,7 +259,7 @@ router.post("/user/trips/:id/stops", async (req: Request, res: Response) => {
   }
 });
 
-router.put("/user/trips/:id/stops/:stopId", async (req: Request, res: Response) => {
+router.put("/trips/:id/stops/:stopId", async (req: Request, res: Response) => {
   const userId = requireAuth(req, res);
   if (!userId) return;
   const tripId = parseInt(req.params.id, 10);
@@ -241,7 +282,7 @@ router.put("/user/trips/:id/stops/:stopId", async (req: Request, res: Response) 
   }
 });
 
-router.delete("/user/trips/:id/stops/:stopId", async (req: Request, res: Response) => {
+router.delete("/trips/:id/stops/:stopId", async (req: Request, res: Response) => {
   const userId = requireAuth(req, res);
   if (!userId) return;
   const tripId = parseInt(req.params.id, 10);
