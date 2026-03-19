@@ -3,7 +3,7 @@ import { useAppAuth } from "@/contexts/auth-context";
 import { Button } from "@/components/ui-elements";
 import { Link, useParams } from "wouter";
 import {
-  ArrowLeft, MapPin, Calendar, ExternalLink, Plus, X, ChevronUp, ChevronDown,
+  ArrowLeft, MapPin, Map, Calendar, ExternalLink, Plus, X, ChevronUp, ChevronDown,
   Zap, Droplets, Tent, Search, Share2, Copy, Check,
 } from "lucide-react";
 import { useState, useEffect, useCallback } from "react";
@@ -264,7 +264,8 @@ export function TripDetail() {
 
   const loadTrip = useCallback(async () => {
     try {
-      const r = await fetch(`/api/trips/${id}`, { credentials: "include" });
+      const searchParams = window.location.search;
+      const r = await fetch(`/api/trips/${id}${searchParams}`, { credentials: "include" });
       if (!r.ok) return;
       const d = await r.json();
       setTrip(d.trip);
