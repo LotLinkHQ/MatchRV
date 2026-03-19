@@ -123,9 +123,7 @@ router.get("/user/trips/:id", async (req: Request, res: Response) => {
     const [trip] = await db.select().from(tripsTable).where(eq(tripsTable.id, id));
     if (!trip) { res.status(404).json({ error: "Trip not found" }); return; }
 
-    if (req.isAuthenticated() && req.user!.id !== trip.userId) {
-      res.status(403).json({ error: "Forbidden" }); return;
-    }
+    const isOwner = req.isAuthenticated() && req.user!.id === trip.userId;
 
     const stops = await db
       .select({
@@ -143,7 +141,7 @@ router.get("/user/trips/:id", async (req: Request, res: Response) => {
       .where(eq(tripStopsTable.tripId, id))
       .orderBy(asc(tripStopsTable.stopOrder));
 
-    res.json({ trip, stops });
+    res.json({ trip, stops, isOwner });
   } catch {
     res.status(500).json({ error: "Failed to load trip" });
   }

@@ -126,11 +126,12 @@ function CampgroundCard({ cg, onAdd, adding }: { cg: Campground; onAdd: () => vo
   );
 }
 
-function StopRow({ stop, index, total, onMove, onRemove, onUpdate }: {
+function StopRow({ stop, index, total, onMove, onRemove, onUpdate, readOnly = false }: {
   stop: Stop; index: number; total: number;
   onMove: (dir: -1 | 1) => void;
   onRemove: () => void;
   onUpdate: (fields: Partial<Stop>) => void;
+  readOnly?: boolean;
 }) {
   const [editNights, setEditNights] = useState(stop.nights?.toString() || "");
   const [editArrival, setEditArrival] = useState(stop.arrivalDate || "");
@@ -155,15 +156,19 @@ function StopRow({ stop, index, total, onMove, onRemove, onUpdate }: {
   return (
     <div className="bg-card border border-border rounded-xl p-4">
       <div className="flex items-start gap-3">
-        <div className="flex flex-col items-center gap-0.5 pt-0.5">
-          <button onClick={() => onMove(-1)} disabled={index === 0} className="text-muted-foreground hover:text-foreground disabled:opacity-30 p-0.5">
-            <ChevronUp className="w-4 h-4" />
-          </button>
-          <span className="text-xs font-bold text-muted-foreground w-5 text-center">{index + 1}</span>
-          <button onClick={() => onMove(1)} disabled={index === total - 1} className="text-muted-foreground hover:text-foreground disabled:opacity-30 p-0.5">
-            <ChevronDown className="w-4 h-4" />
-          </button>
-        </div>
+        {!readOnly ? (
+          <div className="flex flex-col items-center gap-0.5 pt-0.5">
+            <button onClick={() => onMove(-1)} disabled={index === 0} className="text-muted-foreground hover:text-foreground disabled:opacity-30 p-0.5">
+              <ChevronUp className="w-4 h-4" />
+            </button>
+            <span className="text-xs font-bold text-muted-foreground w-5 text-center">{index + 1}</span>
+            <button onClick={() => onMove(1)} disabled={index === total - 1} className="text-muted-foreground hover:text-foreground disabled:opacity-30 p-0.5">
+              <ChevronDown className="w-4 h-4" />
+            </button>
+          </div>
+        ) : (
+          <span className="text-xs font-bold text-muted-foreground w-5 text-center pt-1">{index + 1}</span>
+        )}
 
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-2 mb-1.5">
@@ -173,9 +178,11 @@ function StopRow({ stop, index, total, onMove, onRemove, onUpdate }: {
                 <MapPin className="w-3.5 h-3.5" /> {cg.city}, {cg.state}
               </div>
             </div>
-            <button onClick={onRemove} className="text-muted-foreground hover:text-red-500 transition-colors p-1 shrink-0">
-              <X className="w-4 h-4" />
-            </button>
+            {!readOnly && (
+              <button onClick={onRemove} className="text-muted-foreground hover:text-red-500 transition-colors p-1 shrink-0">
+                <X className="w-4 h-4" />
+              </button>
+            )}
           </div>
 
           <div className="flex flex-wrap gap-1.5 mb-3">
@@ -185,29 +192,44 @@ function StopRow({ stop, index, total, onMove, onRemove, onUpdate }: {
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <div className="flex items-center gap-2">
-              <label className="text-xs text-muted-foreground font-medium">Arrival</label>
-              <input
-                type="date"
-                value={editArrival}
-                onChange={(e) => setEditArrival(e.target.value)}
-                onBlur={saveArrival}
-                className="border border-border rounded-md px-2 py-1 text-xs bg-background focus:outline-none focus:ring-1 focus:ring-primary/40"
-              />
-            </div>
-            <div className="flex items-center gap-2">
-              <label className="text-xs text-muted-foreground font-medium">Nights</label>
-              <input
-                type="number"
-                value={editNights}
-                onChange={(e) => setEditNights(e.target.value)}
-                onBlur={saveNights}
-                min="1"
-                max="30"
-                placeholder="—"
-                className="border border-border rounded-md px-2 py-1 text-xs bg-background w-16 focus:outline-none focus:ring-1 focus:ring-primary/40"
-              />
-            </div>
+            {readOnly ? (
+              <>
+                {stop.arrivalDate && (
+                  <span className="text-xs text-muted-foreground flex items-center gap-1.5">
+                    <Calendar className="w-3.5 h-3.5" /> {stop.arrivalDate}
+                  </span>
+                )}
+                {stop.nights && (
+                  <span className="text-xs text-muted-foreground">{stop.nights} night{stop.nights !== 1 ? "s" : ""}</span>
+                )}
+              </>
+            ) : (
+              <>
+                <div className="flex items-center gap-2">
+                  <label className="text-xs text-muted-foreground font-medium">Arrival</label>
+                  <input
+                    type="date"
+                    value={editArrival}
+                    onChange={(e) => setEditArrival(e.target.value)}
+                    onBlur={saveArrival}
+                    className="border border-border rounded-md px-2 py-1 text-xs bg-background focus:outline-none focus:ring-1 focus:ring-primary/40"
+                  />
+                </div>
+                <div className="flex items-center gap-2">
+                  <label className="text-xs text-muted-foreground font-medium">Nights</label>
+                  <input
+                    type="number"
+                    value={editNights}
+                    onChange={(e) => setEditNights(e.target.value)}
+                    onBlur={saveNights}
+                    min="1"
+                    max="30"
+                    placeholder="—"
+                    className="border border-border rounded-md px-2 py-1 text-xs bg-background w-16 focus:outline-none focus:ring-1 focus:ring-primary/40"
+                  />
+                </div>
+              </>
+            )}
             {cg.bookingUrl && (
               <a href={cg.bookingUrl} target="_blank" rel="noopener noreferrer" className="ml-auto">
                 <Button size="sm" variant="outline" className="text-xs gap-1.5 h-7">
@@ -229,6 +251,7 @@ export function TripDetail() {
   const [stops, setStops] = useState<Stop[]>([]);
   const [campgrounds, setCampgrounds] = useState<Campground[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isOwner, setIsOwner] = useState(false);
   const [showSearch, setShowSearch] = useState(false);
   const [cgSearch, setCgSearch] = useState("");
   const [cgState, setCgState] = useState("");
@@ -243,6 +266,7 @@ export function TripDetail() {
       const d = await r.json();
       setTrip(d.trip);
       setStops(d.stops || []);
+      setIsOwner(d.isOwner === true);
     } finally { setIsLoading(false); }
   }, [id]);
 
@@ -334,6 +358,11 @@ export function TripDetail() {
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-8">
           <div>
             <h1 className="text-3xl font-display font-bold">{trip.name}</h1>
+            {!isOwner && (
+              <div className="mt-2 inline-flex items-center gap-2 text-xs bg-muted text-muted-foreground px-3 py-1.5 rounded-full">
+                <Map className="w-3.5 h-3.5" /> Shared trip — view only
+              </div>
+            )}
             {(trip.startDate || trip.endDate) && (
               <div className="flex items-center gap-2 text-muted-foreground mt-2 text-sm">
                 <Calendar className="w-4 h-4" />
@@ -348,9 +377,11 @@ export function TripDetail() {
               </div>
             )}
           </div>
-          <Button onClick={() => setShowSearch(!showSearch)} className="gap-2 shrink-0">
-            <Plus className="w-4 h-4" /> Add Campground
-          </Button>
+          {isOwner && (
+            <Button onClick={() => setShowSearch(!showSearch)} className="gap-2 shrink-0">
+              <Plus className="w-4 h-4" /> Add Campground
+            </Button>
+          )}
         </div>
 
         <div className={`grid gap-8 ${showSearch ? "lg:grid-cols-[1fr_380px]" : "grid-cols-1"}`}>
@@ -359,8 +390,14 @@ export function TripDetail() {
               <div className="text-center py-16 border-2 border-dashed border-border rounded-2xl">
                 <MapPin className="w-12 h-12 text-muted-foreground/30 mx-auto mb-3" />
                 <h3 className="font-semibold mb-1">No stops yet</h3>
-                <p className="text-sm text-muted-foreground mb-4">Search for campgrounds and add stops to your itinerary.</p>
-                <Button onClick={() => setShowSearch(true)} className="gap-2"><Plus className="w-4 h-4" /> Add First Stop</Button>
+                {isOwner ? (
+                  <>
+                    <p className="text-sm text-muted-foreground mb-4">Search for campgrounds and add stops to your itinerary.</p>
+                    <Button onClick={() => setShowSearch(true)} className="gap-2"><Plus className="w-4 h-4" /> Add First Stop</Button>
+                  </>
+                ) : (
+                  <p className="text-sm text-muted-foreground">This trip has no stops planned yet.</p>
+                )}
               </div>
             ) : (
               stops.map((stop, i) => (
@@ -369,9 +406,10 @@ export function TripDetail() {
                   stop={stop}
                   index={i}
                   total={stops.length}
-                  onMove={(dir) => moveStop(i, dir)}
-                  onRemove={() => removeStop(stop.id)}
-                  onUpdate={(fields) => updateStop(stop.id, fields)}
+                  onMove={isOwner ? (dir) => moveStop(i, dir) : () => {}}
+                  onRemove={isOwner ? () => removeStop(stop.id) : () => {}}
+                  onUpdate={isOwner ? (fields) => updateStop(stop.id, fields) : () => {}}
+                  readOnly={!isOwner}
                 />
               ))
             )}
