@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;family=Be+Vietnam+Pro:wght@300;400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              "surface-container-low": "#f5f3f3",
+              "on-primary-fixed": "#002111",
+              "surface-dim": "#dbdad9",
+              "on-tertiary-container": "#4f3d00",
+              "surface-container-lowest": "#ffffff",
+              "outline-variant": "#bfc9c0",
+              "primary-container": "#1a5c3d",
+              "on-background": "#1b1c1c",
+              "secondary-container": "#fe9b49",
+              "on-tertiary-fixed-variant": "#584400",
+              "on-surface": "#1b1c1c",
+              "secondary": "#924c00",
+              "on-surface-variant": "#404942",
+              "surface-container": "#efeded",
+              "tertiary-fixed-dim": "#ebc246",
+              "on-tertiary": "#ffffff",
+              "error-container": "#ffdad6",
+              "primary-fixed-dim": "#93d5ad",
+              "on-primary-container": "#91d2ab",
+              "inverse-primary": "#93d5ad",
+              "surface-variant": "#e3e2e2",
+              "surface-container-high": "#e9e8e7",
+              "on-primary-fixed-variant": "#0a5133",
+              "secondary-fixed-dim": "#ffb781",
+              "surface": "#faf9f8",
+              "primary": "#004329",
+              "error": "#ba1a1a",
+              "on-secondary": "#ffffff",
+              "tertiary-fixed": "#ffe08b",
+              "tertiary-container": "#cda72b",
+              "on-secondary-fixed-variant": "#6f3800",
+              "inverse-surface": "#303030",
+              "secondary-fixed": "#ffdcc4",
+              "primary-fixed": "#aff1c8",
+              "background": "#faf9f8",
+              "on-tertiary-fixed": "#241a00",
+              "tertiary": "#745b00",
+              "on-secondary-fixed": "#2f1400",
+              "surface-tint": "#2a6a4a",
+              "inverse-on-surface": "#f2f0f0",
+              "surface-container-highest": "#e3e2e2",
+              "surface-bright": "#faf9f8",
+              "on-primary": "#ffffff",
+              "on-secondary-container": "#6d3700",
+              "outline": "#707972",
+              "on-error-container": "#93000a",
+              "on-error": "#ffffff"
+            },
+            fontFamily: {
+              "headline": ["Plus Jakarta Sans"],
+              "body": ["Be Vietnam Pro"],
+              "label": ["Be Vietnam Pro"]
+            },
+            borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"},
+          },
+        },
+      }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        body { font-family: 'Be Vietnam Pro', sans-serif; }
+        h1, h2, h3, .font-headline { font-family: 'Plus Jakarta Sans', sans-serif; }
+    </style>
+</head>
+<body class="bg-surface text-on-surface selection:bg-primary-fixed">
+<!-- Top Navigation Shell -->
+<nav class="fixed top-0 w-full z-50 bg-white/70 backdrop-blur-xl shadow-[0_24px_48px_rgba(27,28,28,0.06)]">
+<div class="flex justify-between items-center max-w-7xl mx-auto px-8 h-20">
+<div class="flex items-center gap-12">
+<span class="text-2xl font-bold tracking-tighter text-emerald-900">Forest &amp; Frontier</span>
+<div class="hidden md:flex gap-8">
+<a class="text-emerald-900 border-b-2 border-emerald-900 pb-1 font-bold" href="#">Explore</a>
+<a class="text-zinc-500 font-medium hover:text-emerald-800 transition-colors" href="#">AI Outfitter</a>
+<a class="text-zinc-500 font-medium hover:text-emerald-800 transition-colors" href="#">List Your RV</a>
+<a class="text-zinc-500 font-medium hover:text-emerald-800 transition-colors" href="#">Journal</a>
+</div>
+</div>
+<div class="flex items-center gap-6">
+<button class="text-emerald-900 font-bold hover:opacity-70 transition-opacity">Sign In</button>
+<button class="bg-gradient-to-br from-primary to-primary-container text-white px-8 py-3 rounded-full font-bold shadow-lg hover:scale-95 transition-transform active:scale-90">Book Now</button>
+</div>
+</div>
+</nav>
+<main class="pt-20">
+<!-- Hero Section: Adventurous Context -->
+<section class="relative h-[921px] flex items-center overflow-hidden">
+<div class="absolute inset-0 z-0">
+<img class="w-full h-full object-cover" data-alt="Luxurious Tiffin Class A motorhome parked in a majestic mountain range" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCQEQEjPh6OC43S-wHA6SbYSKqVje1crUB1jbHW3bLN8jWJWbs8Er9k61TiUe-6ohHHp1TzH0WNYh4L8U1qeLCRLUGbeCPmcTfjsscYkCZAwlqFfsRx-lh00UStQu7vU401n5j1CxkHN6lH54IGwJmoxqqZwz-9-JJvRCmW8A1gmy9f6VxyGdlmwbZrK6LKC0Gwos5fUDdC3cpj5onlNnMw_QdIwuKMRniRcceGT-eTY2mjPwBg-J6y7fSPcNhcfOOfgLHM_Z8Q64Q"/>
+<div class="absolute inset-0 bg-gradient-to-r from-on-primary-fixed/80 via-on-primary-fixed/40 to-transparent"></div>
+</div>
+<div class="relative z-10 max-w-7xl mx-auto px-8 w-full">
+<div class="max-w-2xl space-y-8">
+<span class="inline-block bg-tertiary-fixed text-on-tertiary-fixed px-4 py-1.5 rounded-full text-sm font-black tracking-widest uppercase">The Pinnacle of Freedom</span>
+<h1 class="text-7xl md:text-8xl font-black text-white leading-[0.9] tracking-tighter">
+                        CHASE THE <br/> <span class="text-primary-fixed">HORIZON.</span>
+</h1>
+<p class="text-xl text-white/90 font-body max-w-lg leading-relaxed">
+                        Experience the ultimate expedition in a Tiffin Class A Motorhome. Unmatched luxury meets the raw power of the great outdoors.
+                    </p>
+<div class="flex flex-wrap gap-4 pt-4">
+<div class="group relative">
+<div class="absolute -inset-1 bg-gradient-to-r from-secondary to-tertiary-container rounded-full blur opacity-25 group-hover:opacity-75 transition duration-1000 group-hover:duration-200"></div>
+<button class="relative bg-secondary text-on-secondary px-10 py-5 rounded-full font-black text-lg flex items-center gap-3 transition-transform hover:scale-105 active:scale-95">
+                                START EXPEDITION 
+                                <span class="material-symbols-outlined">trending_flat</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Floating Quick Stats -->
+<div class="absolute bottom-12 right-8 hidden lg:block">
+<div class="bg-surface-container-lowest/10 backdrop-blur-2xl p-8 rounded-2xl border border-white/20 text-white flex gap-12">
+<div class="space-y-1">
+<span class="block text-xs uppercase tracking-widest text-primary-fixed font-bold">Terrain Ready</span>
+<span class="text-3xl font-black">4X4 DRIVE</span>
+</div>
+<div class="space-y-1">
+<span class="block text-xs uppercase tracking-widest text-primary-fixed font-bold">Living Space</span>
+<span class="text-3xl font-black">420 SQ FT</span>
+</div>
+<div class="space-y-1">
+<span class="block text-xs uppercase tracking-widest text-primary-fixed font-bold">Sleeps</span>
+<span class="text-3xl font-black">06 GUESTS</span>
+</div>
+</div>
+</div>
+</section>
+<!-- Discovery Engine: AI Outfitter CTA (Bento Grid Layout) -->
+<section class="max-w-7xl mx-auto px-8 -mt-24 relative z-20 pb-24">
+<div class="grid grid-cols-1 md:grid-cols-12 gap-6">
+<!-- AI Outfitter High-Intensity Card -->
+<div class="md:col-span-8 bg-primary rounded-3xl overflow-hidden shadow-2xl relative min-h-[500px] flex flex-col justify-center p-12 text-white">
+<div class="absolute top-0 right-0 w-1/2 h-full opacity-30 mix-blend-overlay">
+<img class="w-full h-full object-cover" data-alt="Abstract geometric landscape pattern in deep forest green" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAF_mZZuSoZA8Q4fnhKeXBmWtZ_dLc21pRW7B4sUn2g0PulruM1OOYRiQtfUDWEaDv_5k_3laLfvGAWYm4vqhRoDWoBCoUYuh7KnjerQeO0QNIS_eQDg-XjTNyOZx7YAUeOeCpbwvJMOYnb8j6liZQlPI47P-FrC28OjM5FpNN3rrRksYeZHWjMaM-IC3ZR9X8mlHfsajq1BlckOa2buvNblqHyGiMmpbAiEVepUaAvwEwPDdpgC-seKWyz7vFb8VIehTTy61gr6sk"/>
+</div>
+<div class="relative z-10 space-y-6">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-tertiary-fixed text-4xl" data-weight="fill">auto_awesome</span>
+<span class="text-tertiary-fixed font-black tracking-widest uppercase">Next-Gen Discovery</span>
+</div>
+<h2 class="text-5xl md:text-6xl font-black leading-tight tracking-tighter">
+                            THE <span class="text-primary-fixed italic">AI</span> OUTFITTER.
+                        </h2>
+<p class="text-lg text-primary-fixed/80 max-w-md font-medium leading-relaxed">
+                            Tell us your vibe. We'll curate the rig, the route, and the gear. Pure adventure, zero planning fatigue.
+                        </p>
+<div class="flex gap-4">
+<input class="bg-on-primary-fixed/50 border-none rounded-full px-8 py-4 w-full max-w-sm text-white placeholder-white/40 focus:ring-2 focus:ring-primary-fixed" placeholder="I want a mountain lake retreat for 4..." type="text"/>
+<button class="bg-primary-fixed text-on-primary-fixed px-8 py-4 rounded-full font-black shadow-lg hover:bg-white transition-colors">
+                                GO
+                            </button>
+</div>
+</div>
+</div>
+<!-- Secondary High-Contrast Action -->
+<div class="md:col-span-4 space-y-6">
+<div class="bg-tertiary-fixed h-full rounded-3xl p-8 flex flex-col justify-between shadow-xl">
+<div class="space-y-4">
+<span class="text-on-tertiary-fixed font-black uppercase text-xs tracking-widest">Host Perks</span>
+<h3 class="text-3xl font-black text-on-tertiary-fixed leading-none">MONETIZE YOUR ADVENTURE.</h3>
+</div>
+<p class="text-on-tertiary-fixed/70 font-medium">Earn up to $4,500/mo by listing your Class A or Overlander.</p>
+<button class="bg-on-tertiary-fixed text-white w-full py-4 rounded-full font-bold mt-4 hover:scale-[1.02] transition-transform">Get Started</button>
+</div>
+</div>
+</div>
+</section>
+<!-- Asymmetric Listing Showcase -->
+<section class="bg-surface-container-low py-32 overflow-hidden">
+<div class="max-w-7xl mx-auto px-8">
+<div class="flex justify-between items-end mb-16">
+<div class="space-y-4">
+<h2 class="text-5xl font-black text-emerald-900 tracking-tighter uppercase">Curated Fleet</h2>
+<p class="text-emerald-900/60 font-medium max-w-sm">Hand-picked by our editorial team for performance and luxury aesthetics.</p>
+</div>
+<button class="text-emerald-900 font-bold border-b-2 border-emerald-900 pb-1 flex items-center gap-2 group">
+                        VIEW ALL RIGS 
+                        <span class="material-symbols-outlined group-hover:translate-x-1 transition-transform">arrow_forward</span>
+</button>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-12">
+<!-- Card 1: Elevated Asymmetry -->
+<div class="relative group mt-12">
+<div class="aspect-[4/5] rounded-2xl overflow-hidden shadow-2xl bg-white">
+<img class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" data-alt="Modern camper van with wooden interior accents" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBT6p3KhWiAlyEfw9TUtkU0B7GQS1MZbbrC-_Z4rXUvRzd5tJCJbbzyJte8oOum7e5DGWv2_zIJrU-_iW_PbyqEZi2dlOaowfsKEP_hReb4dSLlEbKGdmB8L6rJcoJ7NX_sKI9O8oBlaVFyQS2oZmxRUI5Q1EY5zeR80suURpibBM17U7x1Tc7U3IjsBjz4WaKuR3UP2QlbJgXPG5oe0MZgqYhSJiKjopoLe5xQ35olziCLaKgeAeUX1H2SuD0L5Gfh1xWN1b-C_rA"/>
+</div>
+<div class="absolute -bottom-6 -left-6 bg-white p-8 rounded-2xl shadow-2xl max-w-[80%] border-l-8 border-primary">
+<span class="text-xs font-black text-secondary uppercase tracking-widest">Rugged Luxury</span>
+<h4 class="text-2xl font-black text-on-surface mt-2">The Solis Z</h4>
+<div class="flex justify-between items-center mt-4">
+<span class="text-on-surface-variant font-bold">$245 / night</span>
+<span class="material-symbols-outlined text-primary" data-weight="fill">verified</span>
+</div>
+</div>
+</div>
+<!-- Card 2: Elevated Asymmetry -->
+<div class="relative group">
+<div class="aspect-[4/5] rounded-2xl overflow-hidden shadow-2xl bg-white">
+<img class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" data-alt="Vintage Airstream trailer reflecting desert sunset" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDcoywtDlQ95W7eZogoODgy7A3_HMz3v_jWnt0ixDt4TY41Xxm5gk2YB-aNBGYD82hRJ5QNHtMr_x7yiu2n2qpjb6dhr8UCkM0OA3Huv9K1-MCKmYJILb3cSK8tTfcuKuAJ3u4JTvAYQBFrK201Fa53kls07NK8O7MeWB5MpFqUKhJ60pudI0glu50r8NU5Fu7hGBNsvGtDdBKALxua6G_Yw3KP7sV2xiWPvbpWACxrIdo1DMJwZBaOjHCRFgm4As0R6XHcwLb6ziY"/>
+</div>
+<div class="absolute -top-6 -right-6 bg-emerald-900 p-8 rounded-2xl shadow-2xl max-w-[80%] text-white">
+<span class="text-xs font-black text-primary-fixed uppercase tracking-widest">Iconic Design</span>
+<h4 class="text-2xl font-black mt-2">Silver Cloud 34</h4>
+<div class="flex justify-between items-center mt-4">
+<span class="text-white/80 font-bold">$380 / night</span>
+<span class="material-symbols-outlined text-primary-fixed" data-weight="fill">star</span>
+</div>
+</div>
+</div>
+<!-- Card 3: Elevated Asymmetry -->
+<div class="relative group mt-24">
+<div class="aspect-[4/5] rounded-2xl overflow-hidden shadow-2xl bg-white">
+<img class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" data-alt="Massive Class A motorhome parked in a redwood forest" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDfJWs6HTwk7FrqlnuppPp0JsakcEnZIuJ_AG5nJBZFkt-lgc4SeO9Vimz7ESF1Wgf2idosdjQ9emBvCKZX7nW3vnQrc2IteNuFMBgGjLCepedVCoMfxOwPAPzucc24UHdn_IKOuqw4muCxg7a1cWurFvwCrQDkWNzNxQrHnV4i8Zp4tPCzvVrSDbWgkgQgNQ-Yk9SCXyNu1QLaqjqLWNZL8ZJp5Yu5dmREgWtJ71weeomHQvH3Y2Ts9NtraAdgorgyjmv5qD4_7S0"/>
+</div>
+<div class="absolute -bottom-6 -right-6 bg-secondary text-on-secondary p-8 rounded-2xl shadow-2xl max-w-[80%]">
+<span class="text-xs font-black text-white uppercase tracking-widest">Command Center</span>
+<h4 class="text-2xl font-black mt-2">Tiffin Allegro</h4>
+<div class="flex justify-between items-center mt-4">
+<span class="text-white/90 font-bold">$610 / night</span>
+<span class="material-symbols-outlined text-white" data-weight="fill">rocket_launch</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Experience Callout -->
+<section class="max-w-7xl mx-auto px-8 py-32">
+<div class="bg-gradient-to-br from-white to-surface-container rounded-[3rem] p-16 flex flex-col md:flex-row items-center gap-20">
+<div class="md:w-1/2 relative">
+<div class="absolute -top-10 -left-10 text-[10rem] font-black text-primary/5 select-none leading-none">OFF</div>
+<h2 class="text-6xl font-black text-on-surface leading-tight tracking-tighter">
+                        GET OFF THE <br/> <span class="text-secondary underline decoration-secondary/30 underline-offset-8">GRID.</span>
+</h2>
+<div class="mt-8 space-y-6">
+<div class="flex gap-4">
+<span class="flex-shrink-0 w-12 h-12 bg-primary-fixed rounded-full flex items-center justify-center">
+<span class="material-symbols-outlined text-primary" data-weight="fill">map</span>
+</span>
+<div>
+<h5 class="text-xl font-bold">Uncharted Maps</h5>
+<p class="text-on-surface-variant">Access exclusive boondocking locations curated by our staff.</p>
+</div>
+</div>
+<div class="flex gap-4">
+<span class="flex-shrink-0 w-12 h-12 bg-tertiary-fixed rounded-full flex items-center justify-center">
+<span class="material-symbols-outlined text-tertiary" data-weight="fill">support_agent</span>
+</span>
+<div>
+<h5 class="text-xl font-bold">24/7 Trailside Assist</h5>
+<p class="text-on-surface-variant">We're with you from the freeway to the forest floor.</p>
+</div>
+</div>
+</div>
+</div>
+<div class="md:w-1/2 grid grid-cols-2 gap-4">
+<img class="rounded-3xl shadow-xl w-full h-64 object-cover" data-alt="Campfire in front of an RV at night" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDivBx4npgzgaNu8oG-cYl0aDYORIVeQMZy1-xoqzL_FxthsfSYbSO9PtbTniHtvkIpECWsC_yzOoMBoZDoYE-tnyhbzmVk80heoYTXX2FCvlRo18j8fa-H1QKO4NRvjwpVxWxvviQWSgZWk3Eeiz_KJ_EXMt0p39byaUx7bMpryplf9DjnM_S7zu18yqz14LZh8B_bAZY2ZVlgl9Bf3cESiUouSV0y--WiEbYM1yFwY6AGgtuz86M-T7xePVFBIUFCVY0BaGMK2PU"/>
+<img class="rounded-3xl shadow-xl w-full h-80 object-cover -mt-12" data-alt="Tent and van at mountain base" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAr0PS0KrMJLvKmS2-gQ6Ckq5vQEPLzLIVeWx2mN5eilOBWTUudqprAQmSvJVgl78iD0LnMTYVQqznUvxdFW24ctqk_OM5xkk4qoIsjTBRPJJDEStcTWy25TP4s6yWLE9LfcubRoLpZvm6HI9sHfQ6oI_2zUNX2qxuN47WKfDrm3hvkvx4wgkybub4AQqub_XdzzyhK5L48WNWcNA-fDjxpO4SIL2PHahDlmGONfPujYZCjakUBxQRgqYQXiU-diB2FQ0haDS7jNOw"/>
+<img class="rounded-3xl shadow-xl w-full h-80 object-cover" data-alt="Close up of a luxury motorhome wheel" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBIreffdAgYy86y2Us7QQwFoCLUARYgdzkSZEM6nnRuhlu2jeKQOrFj_NPO9vJKdVdX8l8t5Rvs0UDGX5EY2TIWP2sVaIrU3s1x7BX4Cs0OfXb6UOePlD_28xeuxcEgh1jjdbeU4r0D64fnRC7CRHnEnzdRthj-LELw0YywQNcdWrrtZpxsYI5jMxWhMCW7vFUFeLHaHV7Zkqc-JzJHtqbuOhic9JE0Pl4MLDihgiJTmzIml8cCuk389ZwxnWGyJuilqYhqIxH7npw"/>
+<img class="rounded-3xl shadow-xl w-full h-64 object-cover -mt-12" data-alt="Kayaks on top of a camper van" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBeF2kNSzbMvn7F2QF_oHiCq5jlylZ0O6iAauDKcthiDS2ACb_W5gauK2r7MzTo2NvuxUvhwIqSdeskyOw3o6xmZ0CzM5WtT9ssD_4ybxx2yMhjGCefI2dICNuIYs6TO1Ows_wWBoFXzdHoCkpiXnUymo_hADEE1s-xYEYC-2EUepfUqW8u9j3SeJwLmiUcy3ItYvlsOhZyjTsiC48GWwzwePVAsMTzi1J98nzj2i0JBnpWOIe6UX9U-iTWiTrFC_ax9UbOASTymuA"/>
+</div>
+</div>
+</section>
+</main>
+<!-- Footer Shell -->
+<footer class="bg-emerald-50 w-full py-16 px-8 mt-20">
+<div class="grid grid-cols-1 md:grid-cols-4 gap-12 max-w-7xl mx-auto">
+<div class="space-y-6">
+<span class="text-xl font-black text-emerald-900">Forest &amp; Frontier</span>
+<p class="text-zinc-600 text-sm leading-relaxed">Redefining outdoor luxury through premium peer-to-peer mobility.</p>
+<div class="flex gap-4">
+<span class="material-symbols-outlined text-emerald-900 cursor-pointer hover:opacity-70">language</span>
+<span class="material-symbols-outlined text-emerald-900 cursor-pointer hover:opacity-70">mail</span>
+</div>
+</div>
+<div>
+<h6 class="font-headline font-bold text-emerald-900 mb-6 text-sm uppercase tracking-widest">Company</h6>
+<ul class="space-y-4 text-sm text-zinc-600">
+<li><a class="hover:text-emerald-700 underline decoration-emerald-900/30 underline-offset-4 transition-all" href="#">About Us</a></li>
+<li><a class="hover:text-emerald-700 underline decoration-emerald-900/30 underline-offset-4 transition-all" href="#">Sustainability</a></li>
+<li><a class="hover:text-emerald-700 underline decoration-emerald-900/30 underline-offset-4 transition-all" href="#">Journal</a></li>
+</ul>
+</div>
+<div>
+<h6 class="font-headline font-bold text-emerald-900 mb-6 text-sm uppercase tracking-widest">Support</h6>
+<ul class="space-y-4 text-sm text-zinc-600">
+<li><a class="hover:text-emerald-700 underline decoration-emerald-900/30 underline-offset-4 transition-all" href="#">Safety</a></li>
+<li><a class="hover:text-emerald-700 underline decoration-emerald-900/30 underline-offset-4 transition-all" href="#">Contact</a></li>
+<li><a class="hover:text-emerald-700 underline decoration-emerald-900/30 underline-offset-4 transition-all" href="#">Claims</a></li>
+</ul>
+</div>
+<div>
+<h6 class="font-headline font-bold text-emerald-900 mb-6 text-sm uppercase tracking-widest">Newsletter</h6>
+<p class="text-sm text-zinc-600 mb-4">Join the expedition list for rare rentals and routes.</p>
+<div class="relative">
+<input class="w-full bg-white border-none rounded-full px-6 py-3 focus:ring-2 focus:ring-emerald-900" placeholder="Email" type="email"/>
+<button class="absolute right-2 top-1.5 bg-emerald-900 text-white px-4 py-1.5 rounded-full text-xs font-bold">Join</button>
+</div>
+</div>
+</div>
+<div class="max-w-7xl mx-auto border-t border-emerald-900/10 mt-16 pt-8 flex justify-between items-center text-xs text-zinc-500">
+<span>© 2024 Forest &amp; Frontier Expedition Co. All rights reserved.</span>
+<div class="flex gap-8">
+<a class="hover:text-emerald-900" href="#">Terms</a>
+<a class="hover:text-emerald-900" href="#">Privacy</a>
+</div>
+</div>
+</footer>
+</body></html>
