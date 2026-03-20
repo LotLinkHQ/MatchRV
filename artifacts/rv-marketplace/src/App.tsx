@@ -6,6 +6,7 @@ import { Browse } from "@/pages/browse";
 import { ListingDetail } from "@/pages/listing-detail";
 import { Outfitter } from "@/pages/outfitter";
 import { Admin } from "@/pages/admin";
+import { Account } from "@/pages/account";
 import { Saved } from "@/pages/saved";
 import { Searches } from "@/pages/searches";
 import { Alerts } from "@/pages/alerts";
@@ -38,6 +39,7 @@ function Router() {
       <Route path="/listing/:id" component={ListingDetail} />
       <Route path="/outfitter" component={Outfitter} />
       <Route path="/admin" component={Admin} />
+      <Route path="/account" component={Account} />
       <Route path="/saved" component={Saved} />
       <Route path="/searches" component={Searches} />
       <Route path="/alerts" component={Alerts} />

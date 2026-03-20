@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { Compass, Menu, X, Search, Heart, User, LogOut, Bookmark, Bell, MessageSquare, Map } from "lucide-react";
+import { Compass, Menu, X, Search, Heart, User, LogOut, Bookmark, Bell, MessageSquare, Map, Settings } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
 import { Button } from "./ui-elements";
 import { cn } from "@/lib/utils";
@@ -110,6 +110,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
                         </p>
                         <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
                       </div>
+                      <Link href="/account" onClick={() => setIsUserMenuOpen(false)}>
+                        <div className="flex items-center gap-3 px-4 py-2.5 text-sm text-foreground hover:bg-muted transition-colors cursor-pointer font-medium">
+                          <Settings className="w-4 h-4" />
+                          My Account
+                        </div>
+                      </Link>
+                      <div className="border-t border-border/50 mx-3 my-1" />
                       <Link href="/saved" onClick={() => setIsUserMenuOpen(false)}>
                         <div className="flex items-center gap-3 px-4 py-2.5 text-sm text-foreground hover:bg-muted transition-colors cursor-pointer">
                           <Heart className="w-4 h-4" />
