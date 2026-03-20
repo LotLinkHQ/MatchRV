@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Elevated Explorer | AI-Powered RV Discovery</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&amp;family=Be_Vietnam_Pro:wght@300;400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              "surface-bright": "#faf9f8",
+              "secondary-fixed-dim": "#ffb781",
+              "error": "#ba1a1a",
+              "on-surface-variant": "#404942",
+              "background": "#faf9f8",
+              "surface-tint": "#2a6a4a",
+              "primary": "#004329",
+              "inverse-on-surface": "#f2f0f0",
+              "on-primary-container": "#91d2ab",
+              "surface-variant": "#e3e2e2",
+              "on-primary-fixed": "#002111",
+              "on-tertiary-container": "#4f3d00",
+              "primary-container": "#1a5c3d",
+              "secondary-fixed": "#ffdcc4",
+              "surface-container": "#efeded",
+              "secondary": "#924c00",
+              "tertiary-fixed": "#ffe08b",
+              "on-secondary-fixed-variant": "#6f3800",
+              "on-error": "#ffffff",
+              "on-secondary-container": "#6d3700",
+              "on-primary": "#ffffff",
+              "on-error-container": "#93000a",
+              "tertiary": "#745b00",
+              "on-tertiary-fixed": "#241a00",
+              "error-container": "#ffdad6",
+              "surface-container-lowest": "#ffffff",
+              "outline": "#707972",
+              "surface-container-high": "#e9e8e7",
+              "surface": "#faf9f8",
+              "primary-fixed-dim": "#93d5ad",
+              "on-tertiary-fixed-variant": "#584400",
+              "primary-fixed": "#aff1c8",
+              "on-primary-fixed-variant": "#0a5133",
+              "inverse-primary": "#93d5ad",
+              "tertiary-container": "#cda72b",
+              "secondary-container": "#fe9b49",
+              "surface-container-low": "#f5f3f3",
+              "surface-container-highest": "#e3e2e2",
+              "tertiary-fixed-dim": "#ebc246",
+              "on-surface": "#1b1c1c",
+              "on-background": "#1b1c1c",
+              "outline-variant": "#bfc9c0",
+              "inverse-surface": "#303030",
+              "on-tertiary": "#ffffff",
+              "on-secondary": "#ffffff",
+              "surface-dim": "#dbdad9",
+              "on-secondary-fixed": "#2f1400"
+            },
+            fontFamily: {
+              "headline": ["Plus Jakarta Sans"],
+              "body": ["Be Vietnam Pro"],
+              "label": ["Be Vietnam Pro"]
+            },
+            borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"},
+          },
+        },
+      }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .glass-nav {
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+        }
+        .hero-gradient {
+            background: linear-gradient(to bottom, rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.1));
+        }
+        .ai-chat-shadow {
+            box-shadow: 0 24px 48px rgba(27, 28, 28, 0.08);
+        }
+        .bento-grid {
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            gap: 1.5rem;
+        }
+    </style>
+</head>
+<body class="bg-surface font-body text-on-surface">
+<!-- Top Navigation -->
+<nav class="fixed top-0 w-full z-50 bg-white/70 dark:bg-zinc-900/70 backdrop-blur-xl shadow-[0_24px_48px_rgba(27,28,28,0.06)]">
+<div class="flex justify-between items-center px-8 py-4 max-w-screen-2xl mx-auto">
+<div class="text-2xl font-black tracking-tighter text-emerald-900 dark:text-emerald-50 font-headline">Elevated Explorer</div>
+<div class="hidden md:flex items-center space-x-8">
+<a class="text-emerald-900 dark:text-emerald-400 border-b-2 border-emerald-900 dark:border-emerald-400 pb-1 font-headline font-bold tracking-tight" href="#">Explore</a>
+<a class="text-zinc-600 dark:text-zinc-400 hover:text-emerald-800 transition-colors font-headline font-bold tracking-tight" href="#">AI Outfitter</a>
+<a class="text-zinc-600 dark:text-zinc-400 hover:text-emerald-800 transition-colors font-headline font-bold tracking-tight" href="#">List Your RV</a>
+</div>
+<div class="flex items-center space-x-4">
+<button class="material-symbols-outlined p-2 hover:opacity-80 transition-all duration-300 text-emerald-900" data-icon="account_circle">account_circle</button>
+<button class="md:hidden material-symbols-outlined" data-icon="menu">menu</button>
+</div>
+</div>
+</nav>
+<main class="pt-16">
+<!-- Hero Section -->
+<section class="relative h-[870px] flex items-center overflow-hidden">
+<div class="absolute inset-0 z-0">
+<img alt="Tiffin Class A Motorhome in mountains" class="w-full h-full object-cover" data-alt="Luxurious Tiffin Class A motorhome parked by a pristine mountain lake at sunset" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBK_6M_8iIY2QKsXuV5REQjg5k7zlzgzCmSVyNG3k55oeqWR-PLpaS3ZUrhqV38plSLyQcIc6MiWmRzEMCmwi08ZYjXUgTf4zj0DnKqu5bQUDp8YtRUTVLOtLvCDJaxTqQP1oBZzc3NkDZgNpgJMhMtTMRxloBmQIDgVmUbwiIDOTbBXzucJsmhOmA3iLZ3VcPrde8SxW5g9r1fX_3hDQgKAToDmwelyf61Kiy9JR5Hkke0S2G9sJ9jgfMZ8kvh6lqCZVivdIqHUBY"/>
+<div class="absolute inset-0 hero-gradient"></div>
+</div>
+<div class="relative z-10 max-w-screen-2xl mx-auto px-8 w-full">
+<div class="max-w-3xl">
+<span class="inline-block px-4 py-1.5 rounded-full bg-tertiary-fixed text-on-tertiary-fixed text-xs font-bold tracking-widest uppercase mb-6">Introducing AI Outfitter</span>
+<h1 class="text-6xl md:text-8xl font-headline font-extrabold text-white leading-[1.1] tracking-tighter mb-8">
+                        Find Your Perfect RV in <span class="text-primary-fixed">Minutes</span>, Not Hours.
+                    </h1>
+<!-- Dual-Path Navigation -->
+<div class="flex flex-col md:flex-row gap-4">
+<button class="bg-gradient-to-br from-primary to-primary-container text-on-primary px-8 py-5 rounded-full font-headline font-bold flex items-center justify-center gap-3 hover:opacity-90 transition-transform active:scale-95">
+<span class="material-symbols-outlined" data-icon="smart_toy">smart_toy</span>
+                            Start My AI Consultation
+                        </button>
+<button class="bg-surface-container-lowest/20 backdrop-blur-md border border-white/30 text-white px-8 py-5 rounded-full font-headline font-bold hover:bg-white/10 transition-colors">
+                            I know what I'm looking for
+                        </button>
+</div>
+</div>
+</div>
+</section>
+<!-- AI Outfitter Interaction -->
+<section class="relative -mt-24 z-20 px-8 max-w-6xl mx-auto mb-32">
+<div class="bg-surface-container-lowest rounded-[2rem] ai-chat-shadow p-8 md:p-12">
+<div class="flex flex-col md:flex-row gap-12">
+<div class="flex-1">
+<div class="flex items-center gap-4 mb-8">
+<div class="w-12 h-12 rounded-full bg-primary flex items-center justify-center text-on-primary">
+<span class="material-symbols-outlined" data-icon="auto_awesome">auto_awesome</span>
+</div>
+<div>
+<h3 class="font-headline font-bold text-xl text-primary">Your Personal Outfitter</h3>
+<p class="text-on-surface-variant text-sm">Tell me about your dream journey.</p>
+</div>
+</div>
+<!-- Chat Interface (Simplified Progressive Disclosure) -->
+<div class="space-y-8">
+<div class="bg-surface-container-low p-6 rounded-2xl rounded-tl-none border-l-4 border-primary">
+<p class="text-on-surface mb-4 font-medium italic">"Welcome! To start, how would you describe your RV experience level?"</p>
+<div class="flex flex-wrap gap-3">
+<button class="px-5 py-2.5 rounded-full bg-white border border-outline-variant hover:border-primary hover:text-primary transition-all text-sm font-semibold">First-Timer</button>
+<button class="px-5 py-2.5 rounded-full bg-primary text-white text-sm font-semibold">Some Experience</button>
+<button class="px-5 py-2.5 rounded-full bg-white border border-outline-variant hover:border-primary hover:text-primary transition-all text-sm font-semibold">Seasoned Pro</button>
+</div>
+</div>
+<div class="opacity-50">
+<div class="bg-surface-container-low p-6 rounded-2xl rounded-tl-none inline-block">
+<p class="text-on-surface-variant font-medium">Great. How many people are coming on this adventure?</p>
+</div>
+</div>
+</div>
+</div>
+<div class="w-full md:w-80 bg-surface-container-low rounded-3xl p-6 flex flex-col justify-between">
+<div>
+<h4 class="font-headline font-bold text-sm text-secondary mb-4 uppercase tracking-wider">Discovery Progress</h4>
+<div class="w-full h-1.5 bg-surface-variant rounded-full mb-6 overflow-hidden">
+<div class="w-1/4 h-full bg-primary rounded-full"></div>
+</div>
+<ul class="space-y-4">
+<li class="flex items-center gap-3 text-sm text-primary font-bold">
+<span class="material-symbols-outlined text-[18px]" data-icon="check_circle" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+                                    Experience Level
+                                </li>
+<li class="flex items-center gap-3 text-sm text-on-surface-variant">
+<span class="material-symbols-outlined text-[18px]" data-icon="radio_button_unchecked">radio_button_unchecked</span>
+                                    Group Size
+                                </li>
+<li class="flex items-center gap-3 text-sm text-on-surface-variant">
+<span class="material-symbols-outlined text-[18px]" data-icon="radio_button_unchecked">radio_button_unchecked</span>
+                                    Preferred Terrain
+                                </li>
+<li class="flex items-center gap-3 text-sm text-on-surface-variant">
+<span class="material-symbols-outlined text-[18px]" data-icon="radio_button_unchecked">radio_button_unchecked</span>
+                                    Budget Range
+                                </li>
+</ul>
+</div>
+<p class="text-xs text-on-surface-variant leading-relaxed mt-8">
+                            AI Outfitter analyzes 14,000+ data points to match you with the right rig.
+                        </p>
+</div>
+</div>
+</div>
+</section>
+<!-- Transparent Deal Ratings -->
+<section class="py-24 bg-surface-container-low">
+<div class="max-w-screen-2xl mx-auto px-8">
+<div class="flex flex-col md:flex-row justify-between items-end mb-16 gap-8">
+<div class="max-w-2xl">
+<h2 class="text-4xl md:text-5xl font-headline font-extrabold text-primary tracking-tighter mb-6">Market Transparency Built-In.</h2>
+<p class="text-xl text-on-surface-variant leading-relaxed">We use real-time market data to rate every listing. No more wondering if you're getting a fair price.</p>
+</div>
+<button class="text-secondary font-headline font-bold flex items-center gap-2 group">
+                        How ratings work <span class="material-symbols-outlined group-hover:translate-x-1 transition-transform" data-icon="arrow_forward">arrow_forward</span>
+</button>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+<!-- Rating Card 1 -->
+<div class="bg-surface-container-lowest p-8 rounded-[2rem] transition-transform hover:-translate-y-2">
+<div class="flex justify-between items-start mb-8">
+<div class="px-4 py-1.5 rounded-full bg-emerald-100 text-emerald-900 text-xs font-bold uppercase tracking-widest">Great Deal</div>
+<span class="text-emerald-700 font-headline font-black text-2xl">A+</span>
+</div>
+<img alt="Luxury Van" class="w-full h-48 object-cover rounded-2xl mb-6" data-alt="Modern high-roof camper van parked on a coastal cliff" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCZrND_v_qMgVcjsHqiOzfL3j4ZSdWLW_5tzydYxuXmws3J5ejSsidg8CoXwlGvdxhS5TXRC11p28QL14iVyzGyu1MItXuY3qmi7WLac9ExsNsS7eWP-2Vuc7JNMlZgqNwUTowNTo-K7B1kiy9klUa79FJ15-nroI40bu3NmO-VrNKAp-csyecSjI-3VxHWlqHKPvJhxFfTEbbHRPRhFSeuYBUBCdUm7EwtcQyUJMNVKkkzbK83LTgHvfl7HuBNzfwSZcLnQ-m7xy8"/>
+<h4 class="font-headline font-bold text-xl mb-2">2023 Storyteller Stealth</h4>
+<p class="text-on-surface-variant text-sm mb-6 font-medium leading-relaxed">Priced 8% below market average for this region and mileage.</p>
+<div class="text-2xl font-black text-primary">$142,000</div>
+</div>
+<!-- Rating Card 2 -->
+<div class="bg-surface-container-lowest p-8 rounded-[2rem] transition-transform hover:-translate-y-2">
+<div class="flex justify-between items-start mb-8">
+<div class="px-4 py-1.5 rounded-full bg-amber-100 text-amber-900 text-xs font-bold uppercase tracking-widest">Fair Value</div>
+<span class="text-amber-700 font-headline font-black text-2xl">B</span>
+</div>
+<img alt="Vintage RV" class="w-full h-48 object-cover rounded-2xl mb-6" data-alt="Meticulously restored vintage airstream trailer in a desert setting" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCEp_UKQTXQAaCjW788_V9Ux1HGlDlP9R2GIZQvKTkteRABNcKhnyWJGtNkTME-wDLfReqFvlHAXSvLzzU9melzVrVfWPWE6rBxReQ_3dtr2MRGgXHZ3pKln_-u2zYtg6bI_AL30yIVDLe6cFxMHFk1hGtFCPXo4qJW3ruhibDFzmS_kZFMuE4YnJrm0NBDMIJ2734fx-uxnxCl0luhGW5FH7_d5EmKFR6NGezQwXK1V4x9bG2qRyKA-KSZwOJWX4__3BXQUXEkoWU"/>
+<h4 class="font-headline font-bold text-xl mb-2">1978 Airstream Sovereign</h4>
+<p class="text-on-surface-variant text-sm mb-6 font-medium leading-relaxed">Aligned with recent auction results for custom interior builds.</p>
+<div class="text-2xl font-black text-primary">$68,500</div>
+</div>
+<!-- Rating Card 3 -->
+<div class="bg-surface-container-lowest p-8 rounded-[2rem] transition-transform hover:-translate-y-2">
+<div class="flex justify-between items-start mb-8">
+<div class="px-4 py-1.5 rounded-full bg-emerald-100 text-emerald-900 text-xs font-bold uppercase tracking-widest">Great Deal</div>
+<span class="text-emerald-700 font-headline font-black text-2xl">A</span>
+</div>
+<img alt="Overland Rig" class="w-full h-48 object-cover rounded-2xl mb-6" data-alt="Rugged 4x4 overland truck with rooftop tent in a forest clearing" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAGzKBdvdLLKtRezSixg3_rnP6WM2bPio54vFZgpQs4yKISboMdeDoSVcUNc8PbsceOdeVA0NByGB-TfwUqrAApAQaaeHCgnUMFlKnpu_yIigxAGi9lbTuI3CPLGWr4WA4g43TJz1lg1s8QIFg8UXYdOM-Tui31YQoCw-XIu0aSK_7ZHkeyfzFfOnMXE1qtxuCa4Bszu_mGwJ-8qL1dJYR3UHIsxgLRHGW8CDrA3nOghmpJOzju-KXF4aIg5iMR2I4APHXCtus2azI"/>
+<h4 class="font-headline font-bold text-xl mb-2">2021 Winnebago Revel</h4>
+<p class="text-on-surface-variant text-sm mb-6 font-medium leading-relaxed">Includes $15k in off-grid solar and suspension upgrades.</p>
+<div class="text-2xl font-black text-primary">$159,900</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Curated for Your Next Chapter -->
+<section class="py-32 px-8 max-w-screen-2xl mx-auto">
+<div class="text-center max-w-2xl mx-auto mb-20">
+<h2 class="text-4xl md:text-6xl font-headline font-extrabold text-primary tracking-tighter mb-6">Curated For Your Next Chapter.</h2>
+<p class="text-on-surface-variant">Life stages change, and your rig should too. Discover the perfect match for where you are now.</p>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+<!-- Chapter 1 -->
+<div class="group relative h-[500px] rounded-[2.5rem] overflow-hidden">
+<img alt="Solo Travel" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" data-alt="A solo traveler drinking coffee by their compact camper van in a quiet misty forest" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBCVNe1zD7Tf-J3-QeMvDKgCcR0O1ZY4YhWIVcg6PzPaKkUVjQTTP2y23OPNYpQFyeKLdUcjRbWezcpFmzv6p6J-3DKzgX916RjLrw4j2I0rG0w7p6OK4xNrZraZLbCDmx3uhGNAEt-kQ9KXFD2fuKBHO_O-ogyPw5FC9oHGT79QltahX2veLNYxS2tSSBSjCshP15fjR7iTRlodGVd3_ByDo3wDtG3WaOI6EBYSAhyOd3OITtbcuoamoS1zsRejxJnajYi9S3Msg0"/>
+<div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent flex flex-col justify-end p-8">
+<h3 class="text-white font-headline font-bold text-2xl mb-2">The Soloist</h3>
+<p class="text-white/80 text-sm mb-6">Agile Class B vans for digital nomads and weekend warriors.</p>
+<button class="w-full py-3 rounded-full bg-white text-primary font-bold text-sm">Shop Collections</button>
+</div>
+</div>
+<!-- Chapter 2 -->
+<div class="group relative h-[500px] rounded-[2.5rem] overflow-hidden lg:mt-12">
+<img alt="Family Adventure" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" data-alt="A happy family gathering around a campfire outside their large Class C motorhome" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCi2_tZULNlVrpUxrOgpc2JprQWqokyM-ov9QoLiwFrUnB5EpfWBeETyjaKSwc-TnZ2EeQkpl4_RYx81W4eE6jg_5gt4hXpCQY4Di-Am-LPkzz6uMCbSvUWgPe0gXTjKCenc5H2A8zK2F5v6EWhC2mnkY2JIkoFKaEjYi9q5s3MjMW8Dk6TEbPR316mp6cxN8zOGi2wcFtc7gthYljv5pM2mAFpglwgzW5V6LSwTkOMgyx1kLbOF0vPH9Ydl1qc-DAQNnh_R9OZShU"/>
+<div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent flex flex-col justify-end p-8">
+<h3 class="text-white font-headline font-bold text-2xl mb-2">The Nest</h3>
+<p class="text-white/80 text-sm mb-6">Spacious bunkhouse models for growing families.</p>
+<button class="w-full py-3 rounded-full bg-white text-primary font-bold text-sm">Shop Collections</button>
+</div>
+</div>
+<!-- Chapter 3 -->
+<div class="group relative h-[500px] rounded-[2.5rem] overflow-hidden">
+<img alt="Off-Grid" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" data-alt="Heavy-duty 4x4 expedition vehicle crossing a shallow stream in the wilderness" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDKcxqRbL2nOq0nBPC0O-a5VZR0ubvjRMgpEkm2owQ6Lyh1TZomw4GOf6B0uAiGcA6hbyhI4zX-wxzLt_5OviolEfvOklRRUDDg52zEDF0sA0j4coJ57nX7TFpeKBNzBaRhbh9Dq6XFsHEQHAk6bjEB5nsJVb2pfwbv_RBAM5zFxOX4bjfyTFNW0MiSzJ0wC0A5WMzr1XUb4Rg3GZpZfmQf3-a0RF_iX3-9-RqnocCYZ9mbYt5Fl2rDD8Ge5h4JbmbW8yOmAvQOB30"/>
+<div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent flex flex-col justify-end p-8">
+<h3 class="text-white font-headline font-bold text-2xl mb-2">The Nomad</h3>
+<p class="text-white/80 text-sm mb-6">Extreme off-grid rigs for the road less traveled.</p>
+<button class="w-full py-3 rounded-full bg-white text-primary font-bold text-sm">Shop Collections</button>
+</div>
+</div>
+<!-- Chapter 4 -->
+<div class="group relative h-[500px] rounded-[2.5rem] overflow-hidden lg:mt-12">
+<img alt="Retirement" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" data-alt="An older couple relaxing in lounge chairs next to their high-end Class A motorhome" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDJhCq_lfTsC6uQXulCJBZmL7imXngxKqvBpkmZQu50lXSiYjLYv68yM6mbwbIS49raPdwgX9_225ddarpHZ_sSyA093wcqhbviNEF10yK4H0Oh5LUyvmO2u7Da5Kln-S1b9VbIyXXwo1sZ6eu2jMLA3kanAZaaaRyuI-9zxUbhA9BJmapmx4VG1M-LOC3b0yVUsRv9e0t35kWZ9QD27r3OK0tvhstKBYodM5BOcJSexCsHlmzC3n8-SzqTdGZmKqwQtJmexyim4b8"/>
+<div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent flex flex-col justify-end p-8">
+<h3 class="text-white font-headline font-bold text-2xl mb-2">The Retreat</h3>
+<p class="text-white/80 text-sm mb-6">Luxury Class A cruisers for the ultimate silver-year journey.</p>
+<button class="w-full py-3 rounded-full bg-white text-primary font-bold text-sm">Shop Collections</button>
+</div>
+</div>
+</div>
+</section>
+<!-- Journal CTA -->
+<section class="py-24 bg-primary text-on-primary">
+<div class="max-w-4xl mx-auto px-8 text-center">
+<span class="text-primary-fixed font-bold tracking-[0.2em] uppercase text-xs mb-8 block">Member Spotlight</span>
+<h2 class="text-4xl md:text-6xl font-headline font-extrabold tracking-tighter mb-10">"The AI Outfitter found a rig I never would have considered. It fits my lifestyle perfectly."</h2>
+<div class="flex items-center justify-center gap-4">
+<img alt="User" class="w-16 h-16 rounded-full object-cover border-2 border-primary-fixed" data-alt="Portrait of a smiling male traveler with a mountain background" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBKXgrjLVjqbAhkHaeX9ZNCB5HDXIWEpjJhgJ574vXbt2fnpoM4aVWgCDf7PvjjDvEEXJwNG0m4ADuKyvUVaMZqMIcC-jHGLcBzDlBT7hIFJtWynXeUNKxUrkglqO9nZJXY3xqhMoN8oCoO8RFUJXTxBi9Ih8VXYsAFS-5AaV1QjE9DHYin_B4LSuI1zbEdevhdZ6g-sE7__fLJYWnyUJwZQM9S-_glJVg3KGjS8PRyogZTh_-wOJrIf5EKhQ_4UjEYTYtBZ_dg0c0"/>
+<div class="text-left">
+<p class="font-headline font-bold">Marcus Thorne</p>
+<p class="text-primary-fixed/80 text-sm">Full-time Nomad since 2021</p>
+</div>
+</div>
+</div>
+</section>
+</main>
+<!-- Footer -->
+<footer class="bg-zinc-100 dark:bg-zinc-950 w-full mt-20 tonal-shift from surface to surface-container-low">
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 px-12 py-16 max-w-screen-2xl mx-auto font-['Be_Vietnam_Pro'] text-sm leading-relaxed">
+<div class="flex flex-col gap-6">
+<div class="text-xl font-bold text-emerald-900 dark:text-emerald-50">Elevated Explorer</div>
+<p class="text-zinc-500 dark:text-zinc-400">Redefining the RV marketplace through intelligent discovery and transparent data.</p>
+<div class="flex gap-4">
+<span class="material-symbols-outlined text-zinc-400 hover:text-emerald-700 transition-colors" data-icon="share">share</span>
+<span class="material-symbols-outlined text-zinc-400 hover:text-emerald-700 transition-colors" data-icon="public">public</span>
+</div>
+</div>
+<div>
+<h4 class="font-bold text-emerald-900 dark:text-emerald-50 mb-6">Platform</h4>
+<ul class="space-y-4">
+<li><a class="text-zinc-500 dark:text-zinc-400 hover:text-emerald-700 dark:hover:text-emerald-300 transition-colors" href="#">Journal</a></li>
+<li><a class="text-zinc-500 dark:text-zinc-400 hover:text-emerald-700 dark:hover:text-emerald-300 transition-colors" href="#">Safety</a></li>
+<li><a class="text-zinc-500 dark:text-zinc-400 hover:text-emerald-700 dark:hover:text-emerald-300 transition-colors" href="#">Insurance</a></li>
+</ul>
+</div>
+<div>
+<h4 class="font-bold text-emerald-900 dark:text-emerald-50 mb-6">Support</h4>
+<ul class="space-y-4">
+<li><a class="text-zinc-500 dark:text-zinc-400 hover:text-emerald-700 dark:hover:text-emerald-300 transition-colors" href="#">Help Center</a></li>
+<li><a class="text-zinc-500 dark:text-zinc-400 hover:text-emerald-700 dark:hover:text-emerald-300 transition-colors" href="#">Privacy</a></li>
+<li><a class="text-zinc-500 dark:text-zinc-400 hover:text-emerald-700 dark:hover:text-emerald-300 transition-colors" href="#">Terms</a></li>
+</ul>
+</div>
+<div>
+<h4 class="font-bold text-emerald-900 dark:text-emerald-50 mb-6">Newsletter</h4>
+<p class="text-zinc-500 dark:text-zinc-400 mb-6">Curated outdoor lifestyles delivered to your inbox.</p>
+<div class="flex gap-2">
+<input class="bg-white border-none rounded-lg px-4 py-2 w-full focus:ring-2 focus:ring-primary" placeholder="Email address" type="email"/>
+<button class="bg-primary text-white p-2 rounded-lg">
+<span class="material-symbols-outlined" data-icon="send">send</span>
+</button>
+</div>
+</div>
+</div>
+<div class="px-12 py-8 border-t border-zinc-200 dark:border-zinc-800 text-center max-w-screen-2xl mx-auto">
+<p class="text-zinc-400">© 2024 Elevated Explorer. Curated Outdoor Lifestyles.</p>
+</div>
+</footer>
+<!-- Mobile Navigation (Bottom Bar) -->
+<nav class="md:hidden fixed bottom-0 left-0 right-0 bg-white/90 backdrop-blur-xl border-t border-zinc-100 flex justify-around py-3 z-50 px-4">
+<button class="flex flex-col items-center gap-1 text-emerald-900">
+<span class="material-symbols-outlined" data-icon="explore" style="font-variation-settings: 'FILL' 1;">explore</span>
+<span class="text-[10px] font-bold">Explore</span>
+</button>
+<button class="flex flex-col items-center gap-1 text-zinc-400">
+<span class="material-symbols-outlined" data-icon="smart_toy">smart_toy</span>
+<span class="text-[10px] font-bold">Outfitter</span>
+</button>
+<button class="flex flex-col items-center gap-1 text-zinc-400">
+<span class="material-symbols-outlined" data-icon="favorite">favorite</span>
+<span class="text-[10px] font-bold">Saved</span>
+</button>
+<button class="flex flex-col items-center gap-1 text-zinc-400">
+<span class="material-symbols-outlined" data-icon="account_circle">account_circle</span>
+<span class="text-[10px] font-bold">Profile</span>
+</button>
+</nav>
+</body></html>
