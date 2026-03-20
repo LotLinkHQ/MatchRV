@@ -5,6 +5,8 @@ import type { TowMatchResponse } from "@workspace/api-client-react";
 import { Button, Input } from "@/components/ui-elements";
 import { formatCurrency, formatNumber, getDealScoreInfo, formatRvType } from "@/lib/utils";
 import { MapPin, Info, Check, AlertTriangle, ShieldCheck, Truck, ArrowLeft, Image as ImageIcon, Car, Heart, Bell, MessageSquare, Send } from "lucide-react";
+import { DrivewayFitChecker } from "@/components/driveway-fit-checker";
+import { RvDimensionViewer } from "@/components/rv-dimension-viewer";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer } from "recharts";
 import { useState, useEffect, useRef } from "react";
 import { format } from "date-fns";
@@ -229,6 +231,16 @@ export function ListingDetail() {
                 </div>
               )}
             </div>
+
+            {/* 3D Dimension Viewer */}
+            {listing.length && listing.widthFt && listing.heightFt && (
+              <RvDimensionViewer
+                lengthFt={listing.length}
+                widthFt={listing.widthFt}
+                heightFt={listing.heightFt}
+                rvType={listing.type}
+              />
+            )}
 
           </div>
 
@@ -468,6 +480,9 @@ export function ListingDetail() {
                 </div>
               </div>
             )}
+
+            {/* Driveway Fit Checker */}
+            <DrivewayFitChecker listing={listing} />
 
           </div>
         </div>

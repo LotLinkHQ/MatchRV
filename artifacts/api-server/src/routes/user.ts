@@ -8,6 +8,7 @@ import {
   dealerMessagesTable,
   listingsTable,
   dealersTable,
+  usersTable,
 } from "@workspace/db";
 
 const router = Router();
@@ -270,6 +271,39 @@ router.post("/user/messages", async (req: Request, res: Response) => {
     res.json({ ok: true });
   } catch {
     res.status(500).json({ error: "Failed to send message" });
+  }
+});
+
+router.get("/user/driveway", async (req: Request, res: Response) => {
+  const userId = requireAuth(req, res);
+  if (!userId) return;
+  try {
+    const [user] = await db
+      .select({ drivewayLengthFt: usersTable.drivewayLengthFt, drivewayWidthFt: usersTable.drivewayWidthFt })
+      .from(usersTable)
+      .where(eq(usersTable.id, userId));
+    res.json({ driveway: user ?? null });
+  } catch {
+    res.status(500).json({ error: "Failed to load driveway dimensions" });
+  }
+});
+
+router.put("/user/driveway", async (req: Request, res: Response) => {
+  const userId = requireAuth(req, res);
+  if (!userId) return;
+  const { drivewayLengthFt, drivewayWidthFt } = req.body;
+  if (!drivewayLengthFt || !drivewayWidthFt || drivewayLengthFt < 10 || drivewayWidthFt < 6) {
+    res.status(400).json({ error: "Invalid dimensions. Length ≥ 10 ft, width ≥ 6 ft." });
+    return;
+  }
+  try {
+    await db
+      .update(usersTable)
+      .set({ drivewayLengthFt: Math.round(drivewayLengthFt), drivewayWidthFt: Math.round(drivewayWidthFt) })
+      .where(eq(usersTable.id, userId));
+    res.json({ ok: true, drivewayLengthFt: Math.round(drivewayLengthFt), drivewayWidthFt: Math.round(drivewayWidthFt) });
+  } catch {
+    res.status(500).json({ error: "Failed to save driveway dimensions" });
   }
 });
 

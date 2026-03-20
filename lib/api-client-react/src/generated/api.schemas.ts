@@ -49,6 +49,8 @@ export interface Listing {
   dealSavings?: number;
   mileage?: number;
   length?: number;
+  widthFt?: number;
+  heightFt?: number;
   slides?: number;
   location: string;
   state: string;

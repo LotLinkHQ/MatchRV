@@ -29,6 +29,8 @@ export const listingsTable = pgTable("listings", {
   vin: text("vin"),
   description: text("description"),
   features: jsonb("features").$type<string[]>().default([]),
+  widthFt: real("width_ft"),
+  heightFt: real("height_ft"),
   dryWeight: real("dry_weight"),
   gvwr: real("gvwr"),
   hitchWeight: real("hitch_weight"),

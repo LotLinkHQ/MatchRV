@@ -3,6 +3,7 @@ import { MapPin, Maximize2, BedDouble, Calendar, ArrowRight, Heart } from "lucid
 import type { Listing } from "@workspace/api-client-react/src/generated/api.schemas";
 import { formatCurrency, getDealScoreInfo, formatRvType } from "@/lib/utils";
 import { useAppAuth } from "@/contexts/auth-context";
+import { DrivewayFitBadge } from "@/components/driveway-fit-badge";
 
 export function ListingCard({ listing }: { listing: Listing }) {
   const dealInfo = getDealScoreInfo(listing.dealScore);
@@ -104,6 +105,8 @@ export function ListingCard({ listing }: { listing: Listing }) {
             </button>
           </Link>
         </div>
+
+        <DrivewayFitBadge rvLength={listing.length} rvWidth={listing.widthFt} />
       </div>
     </div>
   );

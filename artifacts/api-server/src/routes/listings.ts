@@ -34,6 +34,8 @@ function formatListing(row: Record<string, unknown>) {
     dealSavings: Number(row.deal_savings ?? row.dealSavings ?? dealSavings),
     mileage: row.mileage ? Number(row.mileage) : undefined,
     length: length,
+    widthFt: row.widthFt ? Number(row.widthFt) : undefined,
+    heightFt: row.heightFt ? Number(row.heightFt) : undefined,
     slides: Number(row.slides ?? 0),
     sleeps: Number(row.sleeps ?? 2),
     location: row.location,
