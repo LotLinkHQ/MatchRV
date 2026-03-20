@@ -107,7 +107,48 @@
   }
 }
 
+/* Forest & Frontier Design Tokens */
+:root {
+  /* Brand primary - Deep Emerald Green */
+  --ff-primary: #004329;
+  --ff-primary-container: #1a5c3d;
+  --ff-primary-fixed: #aff1c8;
+  --ff-primary-fixed-dim: #93d5ad;
+  --ff-on-primary: #ffffff;
+  --ff-on-primary-fixed: #002111;
+
+  /* Brand secondary - Amber/Gold */
+  --ff-secondary: #924c00;
+  --ff-secondary-container: #fe9b49;
+  --ff-secondary-fixed: #ffdcc4;
+  --ff-on-secondary: #ffffff;
+
+  /* Tertiary - Gold/Yellow */
+  --ff-tertiary: #745b00;
+  --ff-tertiary-fixed: #ffe08b;
+  --ff-on-tertiary-fixed: #241a00;
+  --ff-tertiary-container: #cda72b;
+
+  /* Surface */
+  --ff-surface: #faf9f8;
+  --ff-surface-container: #efeded;
+  --ff-surface-container-low: #f5f3f3;
+  --ff-surface-container-high: #e9e8e7;
+  --ff-surface-container-highest: #e3e2e2;
+  --ff-outline: #707972;
+  --ff-outline-variant: #bfc9c0;
+  --ff-on-surface: #1b1c1c;
+  --ff-on-surface-variant: #404942;
+}
+
 @layer utilities {
+  /* Forest & Frontier convenience classes */
+  .ff-primary { color: var(--ff-primary); }
+  .ff-bg-primary { background-color: var(--ff-primary); }
+  .ff-secondary { color: var(--ff-secondary); }
+  .ff-bg-secondary { background-color: var(--ff-secondary); }
+  .ff-gold { background-color: var(--ff-tertiary-fixed); color: var(--ff-on-tertiary-fixed); }
+
   .glass-panel {
     @apply bg-white/70 backdrop-blur-xl border border-white/50 shadow-[0_8px_30px_rgb(0,0,0,0.04)];
   }

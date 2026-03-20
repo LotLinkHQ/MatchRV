@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { Compass, Menu, X, Search, Heart, User, LogOut, Bookmark, Bell, MessageSquare, Map, Settings } from "lucide-react";
+import { Menu, X, Search, Heart, User, LogOut, Bookmark, Bell, MessageSquare, Settings } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
 import { Button } from "./ui-elements";
 import { cn } from "@/lib/utils";
@@ -27,9 +27,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const navLinks = [
     { href: "/browse", label: "Shop RVs" },
     { href: "/outfitter", label: "AI Outfitter", badge: "New" },
+    { href: "/discover", label: "Discover" },
     { href: "/trips", label: "Trip Planner" },
     { href: "/sell", label: "Sell Your RV" },
-    { href: "/finance", label: "Financing" },
   ];
 
   return (
@@ -38,11 +38,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-20">
             <Link href="/" className="flex items-center gap-2 group">
-              <div className="bg-primary text-primary-foreground p-2 rounded-xl group-hover:scale-105 transition-transform">
-                <Compass className="w-6 h-6" />
-              </div>
-              <span className="font-display font-bold text-2xl tracking-tight text-foreground">
-                Outfitter<span className="text-primary">RV</span>
+              <span className="font-display font-black text-2xl tracking-tighter text-[#004329]">
+                Forest &amp; Frontier
               </span>
             </Link>
 
@@ -67,6 +64,15 @@ export function Layout({ children }: { children: React.ReactNode }) {
             </nav>
 
             <div className="hidden md:flex items-center gap-3">
+              {/* Journey Progress bar — shown on Discover page */}
+              {location === "/discover" && (
+                <div className="flex flex-col items-end mr-2">
+                  <span className="text-[10px] font-bold uppercase tracking-widest text-[#004329]/60">Journey Progress</span>
+                  <div className="w-28 h-1.5 bg-[#e9e8e7] rounded-full overflow-hidden mt-1">
+                    <div className="w-[65%] h-full bg-[#004329] rounded-full shadow-[0_0_8px_rgba(0,67,41,0.4)]" />
+                  </div>
+                </div>
+              )}
               <button onClick={() => setIsSearchOpen(true)} className="text-muted-foreground hover:text-foreground transition-colors p-2">
                 <Search className="w-5 h-5" />
               </button>
@@ -84,6 +90,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 </button>
               </Link>
               <div className="h-6 w-px bg-border mx-1"></div>
+              {!isAuthenticated && (
+                <Link href="/browse">
+                  <button className="bg-gradient-to-br from-[#004329] to-[#1a5c3d] text-white px-6 py-2.5 rounded-full font-bold shadow-lg hover:scale-95 transition-transform active:scale-90 text-sm">
+                    Book Now
+                  </button>
+                </Link>
+              )}
               {isAuthenticated ? (
                 <div className="relative" ref={userMenuRef}>
                   <button
@@ -277,45 +290,49 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
       <SearchOverlay isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} />
 
-      <footer className="bg-foreground text-muted border-t border-border/10 py-12 mt-auto">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-4 gap-8">
-          <div className="space-y-4">
-            <Link href="/" className="flex items-center gap-2">
-              <Compass className="w-6 h-6 text-primary-foreground" />
-              <span className="font-display font-bold text-2xl text-white">OutfitterRV</span>
-            </Link>
-            <p className="text-sm text-muted/70 max-w-xs">
-              Your honest guide to finding the perfect RV. Powered by AI, backed by expertise.
-            </p>
+      <footer className="bg-[#f0ede8] w-full py-16 px-4 sm:px-8 mt-auto">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-10 max-w-7xl mx-auto">
+          <div className="space-y-5">
+            <span className="text-xl font-display font-black text-[#004329]">Forest &amp; Frontier</span>
+            <p className="text-zinc-600 text-sm leading-relaxed">Redefining outdoor luxury through premium peer-to-peer mobility.</p>
           </div>
           <div>
-            <h4 className="font-semibold text-white mb-4">Shop</h4>
-            <ul className="space-y-2 text-sm text-muted/70">
-              <li><Link href="/browse?type=motorhome" className="hover:text-white transition">Motorhomes</Link></li>
-              <li><Link href="/browse?type=travel_trailer" className="hover:text-white transition">Travel Trailers</Link></li>
-              <li><Link href="/browse?type=fifth_wheel" className="hover:text-white transition">Fifth Wheels</Link></li>
+            <h6 className="font-display font-bold text-[#004329] mb-5 text-sm uppercase tracking-widest">Company</h6>
+            <ul className="space-y-3 text-sm text-zinc-600">
+              <li><Link href="/about" className="hover:text-[#004329] transition">About Us</Link></li>
+              <li><Link href="/contact" className="hover:text-[#004329] transition">Contact</Link></li>
+              <li><Link href="/dealers" className="hover:text-[#004329] transition">For Dealers</Link></li>
             </ul>
           </div>
           <div>
-            <h4 className="font-semibold text-white mb-4">Tools</h4>
-            <ul className="space-y-2 text-sm text-muted/70">
-              <li><Link href="/outfitter" className="hover:text-white transition">AI Outfitter</Link></li>
-              <li><Link href="/trips" className="hover:text-white transition">Trip Planner</Link></li>
-              <li><Link href="/finance" className="hover:text-white transition">Payment Calculator</Link></li>
-              <li><Link href="/tow-guide" className="hover:text-white transition">Towing Guide</Link></li>
+            <h6 className="font-display font-bold text-[#004329] mb-5 text-sm uppercase tracking-widest">Support</h6>
+            <ul className="space-y-3 text-sm text-zinc-600">
+              <li><Link href="/outfitter" className="hover:text-[#004329] transition">AI Outfitter</Link></li>
+              <li><Link href="/trips" className="hover:text-[#004329] transition">Trip Planner</Link></li>
+              <li><Link href="/tow-guide" className="hover:text-[#004329] transition">Towing Guide</Link></li>
             </ul>
           </div>
           <div>
-            <h4 className="font-semibold text-white mb-4">Company</h4>
-            <ul className="space-y-2 text-sm text-muted/70">
-              <li><Link href="/about" className="hover:text-white transition">About Us</Link></li>
-              <li><Link href="/dealers" className="hover:text-white transition">For Dealers</Link></li>
-              <li><Link href="/contact" className="hover:text-white transition">Contact</Link></li>
-            </ul>
+            <h6 className="font-display font-bold text-[#004329] mb-5 text-sm uppercase tracking-widest">Newsletter</h6>
+            <p className="text-sm text-zinc-600 mb-4">Join the expedition list for rare finds and routes.</p>
+            <div className="relative">
+              <input
+                type="email"
+                placeholder="Email"
+                className="w-full bg-white border-none rounded-full px-5 py-3 focus:ring-2 focus:ring-[#004329] outline-none text-sm"
+              />
+              <button className="absolute right-2 top-1.5 bg-[#004329] text-white px-4 py-1.5 rounded-full text-xs font-bold">
+                Join
+              </button>
+            </div>
           </div>
         </div>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12 pt-8 border-t border-white/10 text-xs text-muted/50 text-center">
-          &copy; {new Date().getFullYear()} OutfitterRV Marketplace. All rights reserved.
+        <div className="max-w-7xl mx-auto border-t border-[#004329]/10 mt-14 pt-8 flex flex-col sm:flex-row justify-between items-center text-xs text-zinc-500 gap-4">
+          <span>&copy; {new Date().getFullYear()} Forest &amp; Frontier Expedition Co. All rights reserved.</span>
+          <div className="flex gap-6">
+            <a href="#" className="hover:text-[#004329]">Terms</a>
+            <a href="#" className="hover:text-[#004329]">Privacy</a>
+          </div>
         </div>
       </footer>
     </div>
