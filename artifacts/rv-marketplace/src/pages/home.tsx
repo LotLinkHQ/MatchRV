@@ -113,17 +113,17 @@ export function Home() {
             </div>
           </div>
 
-          {/* Monetize card */}
+          {/* Sell card */}
           <div className="md:col-span-4">
             <div className="bg-[#ffe08b] h-full rounded-3xl p-8 flex flex-col justify-between shadow-xl min-h-[300px]">
               <div className="space-y-4">
-                <span className="text-[#241a00] font-black uppercase text-xs tracking-widest">Host Perks</span>
-                <h3 className="text-3xl font-display font-black text-[#241a00] leading-none">MONETIZE YOUR ADVENTURE.</h3>
+                <span className="text-[#241a00] font-black uppercase text-xs tracking-widest">For Sellers</span>
+                <h3 className="text-3xl font-display font-black text-[#241a00] leading-none">SELL YOUR RIG FOR MORE.</h3>
               </div>
-              <p className="text-[#241a00]/70 font-medium mt-4">Earn up to $4,500/mo by listing your Class A or Overlander.</p>
+              <p className="text-[#241a00]/70 font-medium mt-4">List your Class A, Travel Trailer, or Overlander — reach serious buyers fast with AI-powered pricing.</p>
               <Link href="/sell">
                 <button className="bg-[#241a00] text-white w-full py-4 rounded-full font-bold mt-4 hover:scale-[1.02] transition-transform">
-                  Get Started
+                  List Your RV
                 </button>
               </Link>
             </div>

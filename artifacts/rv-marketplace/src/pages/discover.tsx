@@ -13,44 +13,44 @@ const TERRAIN_VIBES = [
 const SAMPLE_CARDS = [
   {
     id: 1,
-    name: "The Obsidian Revel",
+    name: "2024 Winnebago Revel 44E",
     image: null,
     sleeps: 4,
     drivetrain: "Diesel 4x4",
     length: "19.5 FT",
-    dailyRate: 245,
+    price: 189500,
     matchScore: 98,
     tags: ["Solar Ready", "Winterized", "Starlink"],
     aiRationale:
-      "Matches your 'Remote Work' tag. The 600Ah lithium array and high-gain antenna are perfect for dispersed camping trips.",
+      "Matches your 'Off-Grid' preference. The 600Ah lithium array and high-gain antenna are perfect for dispersed camping — and the 4x4 gets you there.",
     location: "Portland, OR",
   },
   {
     id: 2,
-    name: "Silver Cloud Airstream 28",
+    name: "2023 Airstream Classic 28RB",
     image: null,
-    sleeps: 6,
+    sleeps: 4,
     drivetrain: "Travel Trailer",
     length: "28 FT",
-    dailyRate: 380,
+    price: 164900,
     matchScore: 91,
-    tags: ["Full Hookup", "King Bed", "Chef's Kitchen"],
+    tags: ["King Bed", "Full Kitchen", "Coastal Build"],
     aiRationale:
-      "Iconic aluminum design meets modern luxury. Perfect for your coastal vibe with its certified watertight construction.",
+      "Iconic aluminum construction with modern luxury. Priced 8% below market average — a genuinely good deal for this trim level.",
     location: "Seattle, WA",
   },
   {
     id: 3,
-    name: "Tiffin Allegro 45OPP",
+    name: "2022 Tiffin Allegro Bus 45OPP",
     image: null,
     sleeps: 8,
     drivetrain: "Class A Diesel",
     length: "45 FT",
-    dailyRate: 610,
+    price: 485000,
     matchScore: 87,
     tags: ["4-Season", "3 Slide-Outs", "Washer/Dryer"],
     aiRationale:
-      "Command center on wheels. Your group of 8 will have resort-level amenities anywhere in the country.",
+      "Resort-level amenities for your group of 8. Seller is motivated — listed 22% below similar builds sold in the last 90 days.",
     location: "Bend, OR",
   },
 ];
@@ -250,7 +250,7 @@ export function Discover() {
               <h1 className="font-display text-3xl md:text-4xl font-black tracking-tight text-[#004329]">
                 Discover
               </h1>
-              <p className="text-[#404942] text-sm font-medium">Swipe to find your next expedition</p>
+              <p className="text-[#404942] text-sm font-medium">Swipe through AI-matched RVs for sale</p>
             </div>
             <div className="flex gap-2">
               <button
@@ -372,9 +372,9 @@ export function Discover() {
                       </div>
                     </div>
                     <div className="text-right">
-                      <p className="text-white/60 text-xs font-bold uppercase tracking-widest">Daily Rate</p>
+                      <p className="text-white/60 text-xs font-bold uppercase tracking-widest">Asking Price</p>
                       <p className="text-2xl md:text-3xl font-display font-black text-white">
-                        ${card.dailyRate}
+                        ${card.price.toLocaleString()}
                       </p>
                     </div>
                   </div>
@@ -415,7 +415,7 @@ export function Discover() {
                 {/* Actions */}
                 <div className="mt-5 flex gap-4">
                   <button className="flex-1 py-4 bg-[#004329] text-white font-black uppercase tracking-widest text-xs rounded-2xl shadow-xl shadow-[#004329]/20 hover:shadow-[#004329]/30 active:scale-95 transition-all">
-                    Reserve Expedition
+                    View Listing
                   </button>
                   <button className="w-14 h-14 border-2 border-[#bfc9c0] flex items-center justify-center rounded-2xl hover:bg-[#f5f3f3] transition-all active:scale-95">
                     <span className="text-[#004329] text-lg">↗</span>
