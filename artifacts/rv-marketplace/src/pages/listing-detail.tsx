@@ -2,9 +2,13 @@ import { useRoute } from "wouter";
 import { Layout } from "@/components/layout";
 import { useGetListing, useTowMatch } from "@workspace/api-client-react";
 import type { TowMatchResponse } from "@workspace/api-client-react";
-import { Button, Input } from "@/components/ui-elements";
+import { Input } from "@/components/ui-elements";
 import { formatCurrency, formatNumber, getDealScoreInfo, formatRvType } from "@/lib/utils";
-import { MapPin, Info, Check, AlertTriangle, ShieldCheck, Truck, ArrowLeft, Image as ImageIcon, Car, Heart, Bell, MessageSquare, Send } from "lucide-react";
+import {
+  MapPin, Check, AlertTriangle, ShieldCheck, Truck, ArrowLeft,
+  Heart, Bell, Send, Car, ChevronLeft, ChevronRight, Maximize2,
+  BedDouble, Calendar, Layers
+} from "lucide-react";
 import { DrivewayFitChecker } from "@/components/driveway-fit-checker";
 import { RvDimensionViewer } from "@/components/rv-dimension-viewer";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer } from "recharts";
@@ -13,14 +17,27 @@ import { format } from "date-fns";
 import { trackEvent } from "@/lib/analytics";
 import { useAppAuth } from "@/contexts/auth-context";
 
+const DEAL_CHIP: Record<string, { bg: string; text: string }> = {
+  great_deal: { bg: "bg-emerald-100", text: "text-emerald-900" },
+  good_deal:  { bg: "bg-green-100",   text: "text-green-800"  },
+  fair_deal:  { bg: "bg-amber-100",   text: "text-amber-800"  },
+  high_price: { bg: "bg-orange-100",  text: "text-orange-800" },
+  overpriced: { bg: "bg-red-100",     text: "text-red-800"    },
+};
+
+function SpecItem({ label, value }: { label: string; value: string | number }) {
+  return (
+    <div className="bg-[#f5f3f3] rounded-2xl p-4">
+      <div className="text-[10px] font-black uppercase tracking-widest text-[#924c00] mb-1">{label}</div>
+      <div className="font-black text-[#004329] text-xl leading-tight">{value}</div>
+    </div>
+  );
+}
+
 export function ListingDetail() {
   const [, params] = useRoute("/listing/:id");
   const listingId = parseInt(params?.id || "0");
-  
-  const { data: listing, isLoading } = useGetListing(listingId, {
-    query: { enabled: !!listingId }
-  });
-
+  const { data: listing, isLoading } = useGetListing(listingId, { query: { enabled: !!listingId } });
   const towMutation = useTowMatch();
   const [towForm, setTowForm] = useState({ make: "", model: "", year: "" });
   const [towResult, setTowResult] = useState<TowMatchResponse | null>(null);
@@ -30,6 +47,7 @@ export function ListingDetail() {
   const [contactSent, setContactSent] = useState(false);
   const [alertPrice, setAlertPrice] = useState("");
   const [alertSet, setAlertSet] = useState(false);
+  const [activePhoto, setActivePhoto] = useState(0);
 
   useEffect(() => {
     if (listing && !trackedView.current) {
@@ -37,30 +55,32 @@ export function ListingDetail() {
       trackEvent("listing_view", {
         listingId: listing.id,
         dealerId: listing.dealerId as number,
-        metadata: {
-          title: listing.title,
-          dealerName: listing.dealerName,
-          type: listing.type,
-          price: listing.price,
-          state: listing.state,
-        },
+        metadata: { title: listing.title, type: listing.type, price: listing.price },
       });
     }
   }, [listing]);
 
   if (isLoading) {
-    return <Layout><div className="flex-1 flex items-center justify-center min-h-[50vh]"><div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin" /></div></Layout>;
+    return (
+      <Layout>
+        <div className="flex-1 flex items-center justify-center min-h-[60vh]">
+          <div className="w-12 h-12 border-4 border-[#004329] border-t-transparent rounded-full animate-spin" />
+        </div>
+      </Layout>
+    );
   }
 
   if (!listing) {
-    return <Layout><div className="text-center py-20">Listing not found</div></Layout>;
+    return <Layout><div className="text-center py-20 text-[#707972]">Listing not found</div></Layout>;
   }
 
   const dealInfo = getDealScoreInfo(listing.dealScore);
+  const chip = DEAL_CHIP[listing.dealScore] ?? DEAL_CHIP.fair_deal;
+  const photos = listing.images?.length ? listing.images : ["/rv-images/travel_trailer_1.png"];
   const chartData = listing.priceHistory?.map(p => ({
-    date: format(new Date(p.date), 'MMM d'),
-    price: p.price
-  })) || [];
+    date: format(new Date(p.date), "MMM d"),
+    price: p.price,
+  })) ?? [];
 
   const handleTowCheck = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -71,126 +91,157 @@ export function ListingDetail() {
           vehicleMake: towForm.make,
           vehicleModel: towForm.model,
           vehicleYear: parseInt(towForm.year),
-          listingId: listing.id
-        }
-      });
-      setTowResult(res);
-      trackEvent("tow_check", {
-        listingId: listing.id,
-        dealerId: listing.dealerId as number,
-        metadata: {
-          vehicleMake: towForm.make,
-          vehicleModel: towForm.model,
-          vehicleYear: towForm.year,
-          canTow: res.canTow,
+          listingId: listing.id,
         },
       });
-    } catch (e) {
-      console.error(e);
-    }
+      setTowResult(res);
+      trackEvent("tow_check", { listingId: listing.id, dealerId: listing.dealerId as number, metadata: { canTow: res.canTow } });
+    } catch (e) { console.error(e); }
   };
 
   return (
     <Layout>
-      <div className="bg-muted border-b border-border">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-          <Button variant="ghost" size="sm" className="pl-0 gap-2 text-muted-foreground hover:text-foreground mb-4" onClick={() => window.history.back()}>
-            <ArrowLeft className="w-4 h-4" /> Back to Search
-          </Button>
-          <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
-            <div>
-              <div className="flex items-center gap-3 mb-2">
-                <span className="text-sm font-bold uppercase tracking-wider text-muted-foreground">
-                  {listing.year} • {formatRvType(listing.type)}
-                </span>
-                <span className="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded font-semibold border border-primary/20">
-                  {listing.condition === 'new' ? 'New' : 'Used'}
-                </span>
-              </div>
-              <h1 className="text-3xl md:text-4xl font-display font-bold text-foreground">
-                {listing.title}
-              </h1>
-              <div className="flex items-center gap-2 text-muted-foreground mt-2 font-medium">
-                <MapPin className="w-4 h-4 text-primary" /> {listing.location} • {listing.daysOnMarket} days on market
-              </div>
+      {/* Header breadcrumb */}
+      <div className="bg-[#faf9f8] border-b border-[#e3e2e2]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8 py-5 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+          <div>
+            <button
+              onClick={() => window.history.back()}
+              className="flex items-center gap-1.5 text-sm font-bold text-[#707972] hover:text-[#004329] transition-colors mb-3"
+            >
+              <ArrowLeft className="w-4 h-4" /> Back to Search
+            </button>
+            <div className="flex items-center gap-3 mb-1.5">
+              <span className="text-xs font-black uppercase tracking-widest text-[#924c00]">
+                {listing.year} · {formatRvType(listing.type)}
+              </span>
+              <span className={`text-xs font-bold px-2.5 py-0.5 rounded-full ${chip.bg} ${chip.text}`}>
+                {listing.condition === "new" ? "New" : "Used"}
+              </span>
             </div>
-            <div className="text-left md:text-right">
-              <div className="text-4xl font-display font-bold text-foreground mb-1">
-                {formatCurrency(listing.price)}
-              </div>
-              <div className="flex items-center justify-end gap-2 text-sm">
-                <span className="text-muted-foreground line-through">{formatCurrency(listing.marketValue)} Est. Value</span>
-                <span className={`font-bold px-2 py-0.5 rounded text-xs ${dealInfo.colorClass}`}>
-                  {dealInfo.label}
-                </span>
-              </div>
+            <h1 className="font-display font-black text-2xl md:text-3xl text-[#1b1c1c] leading-tight tracking-tight">
+              {listing.title}
+            </h1>
+            <div className="flex items-center gap-1.5 text-sm text-[#707972] mt-2">
+              <MapPin className="w-4 h-4 text-[#2a6a4a]" />
+              {listing.location} · {listing.daysOnMarket} days on market
+            </div>
+          </div>
+
+          <div className="text-left md:text-right">
+            <div className="font-display font-black text-4xl text-[#004329] tracking-tight">
+              {formatCurrency(listing.price)}
+            </div>
+            <div className="flex items-center md:justify-end gap-2 mt-1">
+              <span className="text-sm text-[#707972] line-through">{formatCurrency(listing.marketValue)} Est.</span>
+              <span className={`text-xs font-black px-3 py-1 rounded-full ${chip.bg} ${chip.text}`}>
+                {dealInfo.label}
+              </span>
             </div>
           </div>
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-8 py-8">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          
-          {/* Left Column: Media & Details */}
-          <div className="lg:col-span-2 space-y-8">
-            
-            {/* Gallery placeholder */}
-            <div className="bg-card rounded-2xl border border-border overflow-hidden aspect-video relative group">
-              <img 
-                src={listing.images?.[0] || '/rv-images/travel_trailer_1.png'} 
-                className="w-full h-full object-cover"
+
+          {/* ── LEFT COLUMN ── */}
+          <div className="lg:col-span-2 space-y-6">
+
+            {/* Gallery */}
+            <div className="rounded-[2rem] overflow-hidden relative bg-[#1b1c1c] aspect-[16/10]">
+              <img
+                src={photos[activePhoto]}
                 alt={listing.title}
+                className="w-full h-full object-cover"
               />
-              <div className="absolute bottom-4 right-4 bg-background/90 backdrop-blur text-foreground px-4 py-2 rounded-lg text-sm font-bold flex items-center gap-2 shadow-lg cursor-pointer hover:bg-background transition">
-                <ImageIcon className="w-4 h-4" /> View All Photos (24)
+              <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
+
+              {/* Nav arrows */}
+              {photos.length > 1 && (
+                <>
+                  <button
+                    onClick={() => setActivePhoto(p => (p - 1 + photos.length) % photos.length)}
+                    className="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/80 backdrop-blur flex items-center justify-center hover:bg-white transition shadow-lg"
+                  >
+                    <ChevronLeft className="w-5 h-5 text-[#1b1c1c]" />
+                  </button>
+                  <button
+                    onClick={() => setActivePhoto(p => (p + 1) % photos.length)}
+                    className="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/80 backdrop-blur flex items-center justify-center hover:bg-white transition shadow-lg"
+                  >
+                    <ChevronRight className="w-5 h-5 text-[#1b1c1c]" />
+                  </button>
+                </>
+              )}
+
+              {/* Photo count */}
+              <div className="absolute bottom-4 right-4 bg-black/60 backdrop-blur text-white px-3 py-1.5 rounded-xl text-xs font-bold">
+                {activePhoto + 1} / {photos.length}
               </div>
             </div>
 
-            {/* Deal Analysis Card */}
-            <div className="bg-white rounded-2xl border border-border p-6 shadow-sm">
+            {/* Thumbnail strip */}
+            {photos.length > 1 && (
+              <div className="flex gap-3 overflow-x-auto pb-1">
+                {photos.map((src, i) => (
+                  <button
+                    key={i}
+                    onClick={() => setActivePhoto(i)}
+                    className={`flex-shrink-0 w-20 h-14 rounded-xl overflow-hidden border-2 transition-all ${
+                      i === activePhoto ? "border-[#004329] scale-105" : "border-transparent opacity-60 hover:opacity-100"
+                    }`}
+                  >
+                    <img src={src} alt="" className="w-full h-full object-cover" />
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {/* Key specs */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <SpecItem label="Length" value={listing.length ? `${listing.length} ft` : "—"} />
+              <SpecItem label="Sleeps" value={listing.sleeps ?? "—"} />
+              <SpecItem label="Slides" value={listing.slides ?? 0} />
+              <SpecItem label="Dry Weight" value={listing.dryWeight ? `${formatNumber(listing.dryWeight)} lbs` : "—"} />
+            </div>
+
+            {/* Price analysis */}
+            <div className="bg-white rounded-[2rem] border border-[#e3e2e2] p-8">
               <div className="flex items-start justify-between mb-6">
                 <div>
-                  <h3 className="font-display font-bold text-xl mb-1">Price Analysis</h3>
-                  <p className="text-sm text-muted-foreground">Powered by real-time market data</p>
+                  <h3 className="font-display font-black text-xl text-[#1b1c1c]">Price Analysis</h3>
+                  <p className="text-sm text-[#707972] mt-0.5">Powered by real-time market data</p>
                 </div>
-                <div className={`px-4 py-2 rounded-xl text-center ${dealInfo.colorClass}`}>
-                  <div className="text-xs uppercase tracking-wider font-bold opacity-80 mb-0.5">Rating</div>
-                  <div className="font-bold text-lg leading-none">{dealInfo.label}</div>
+                <div className={`px-4 py-2 rounded-xl text-center ${chip.bg} ${chip.text}`}>
+                  <div className="text-[10px] uppercase tracking-wider font-black mb-0.5">Rating</div>
+                  <div className="font-black text-lg leading-none">{dealInfo.label}</div>
                 </div>
               </div>
 
               {listing.dealSavings && listing.dealSavings > 0 && (
-                <div className="bg-green-50 border border-green-200 text-green-800 rounded-xl p-4 mb-6 flex items-start gap-3">
-                  <ShieldCheck className="w-6 h-6 flex-shrink-0 mt-0.5" />
+                <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-2xl p-5 mb-6 flex items-start gap-3">
+                  <ShieldCheck className="w-5 h-5 flex-shrink-0 mt-0.5" />
                   <div>
-                    <h4 className="font-bold">You're saving {formatCurrency(listing.dealSavings)}</h4>
-                    <p className="text-sm mt-1 opacity-90">This RV is priced {formatCurrency(listing.dealSavings)} below the average market price for a {listing.year} {listing.make} {listing.model} in similar condition.</p>
+                    <div className="font-bold">You're saving {formatCurrency(listing.dealSavings)}</div>
+                    <p className="text-sm mt-1 opacity-80">
+                      Priced {formatCurrency(listing.dealSavings)} below average market for a {listing.year} {listing.make} in similar condition.
+                    </p>
                   </div>
                 </div>
               )}
 
-              {/* Price History Chart */}
-              {chartData.length > 0 && (
-                <div className="mt-8">
-                  <h4 className="font-bold text-sm uppercase tracking-wider text-muted-foreground mb-4">Price History</h4>
-                  <div className="h-[200px] w-full">
+              {chartData.length > 1 && (
+                <div>
+                  <h4 className="font-black text-xs uppercase tracking-widest text-[#707972] mb-4">Price History</h4>
+                  <div className="h-[180px]">
                     <ResponsiveContainer width="100%" height="100%">
                       <LineChart data={chartData} margin={{ top: 5, right: 5, bottom: 5, left: -20 }}>
-                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5e7eb" />
-                        <XAxis dataKey="date" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#6b7280' }} dy={10} />
-                        <YAxis 
-                          domain={['dataMin - 1000', 'dataMax + 1000']} 
-                          axisLine={false} 
-                          tickLine={false} 
-                          tick={{ fontSize: 12, fill: '#6b7280' }}
-                          tickFormatter={(val) => `$${val/1000}k`}
-                        />
-                        <RechartsTooltip 
-                          formatter={(value: number) => [formatCurrency(value), 'Price']}
-                          contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
-                        />
-                        <Line type="monotone" dataKey="price" stroke="hsl(var(--primary))" strokeWidth={3} dot={{ r: 4, strokeWidth: 2 }} activeDot={{ r: 6 }} />
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e3e2e2" />
+                        <XAxis dataKey="date" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: "#707972" }} dy={8} />
+                        <YAxis domain={["dataMin - 1000", "dataMax + 1000"]} axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: "#707972" }} tickFormatter={v => `$${v / 1000}k`} />
+                        <RechartsTooltip formatter={(v: number) => [formatCurrency(v), "Price"]} contentStyle={{ borderRadius: "12px", border: "none", boxShadow: "0 4px 16px rgba(0,0,0,0.1)" }} />
+                        <Line type="monotone" dataKey="price" stroke="#004329" strokeWidth={2.5} dot={{ r: 4, strokeWidth: 2, fill: "#fff", stroke: "#004329" }} activeDot={{ r: 6 }} />
                       </LineChart>
                     </ResponsiveContainer>
                   </div>
@@ -199,38 +250,29 @@ export function ListingDetail() {
             </div>
 
             {/* Description */}
-            <div className="bg-white rounded-2xl border border-border p-6 shadow-sm">
-              <h3 className="font-display font-bold text-xl mb-4">About this RV</h3>
-              <p className="text-muted-foreground whitespace-pre-line leading-relaxed">
-                {listing.description || "A beautiful, well-maintained RV ready for your next adventure. Contact the dealer for full details and history."}
-              </p>
-            </div>
+            {listing.description && (
+              <div className="bg-white rounded-[2rem] border border-[#e3e2e2] p-8">
+                <h3 className="font-display font-black text-xl text-[#1b1c1c] mb-4">About This RV</h3>
+                <p className="text-[#404942] leading-relaxed whitespace-pre-line">{listing.description}</p>
+              </div>
+            )}
 
             {/* Features */}
-            <div className="bg-white rounded-2xl border border-border p-6 shadow-sm">
-              <h3 className="font-display font-bold text-xl mb-6">Key Features</h3>
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-y-4 gap-x-6">
-                <FeatureItem label="Length" value={`${listing.length}'`} />
-                <FeatureItem label="Sleeps" value={listing.sleeps} />
-                <FeatureItem label="Slides" value={listing.slides || 0} />
-                <FeatureItem label="Dry Weight" value={listing.dryWeight ? `${formatNumber(listing.dryWeight)} lbs` : 'N/A'} />
-                <FeatureItem label="Hitch Weight" value={listing.hitchWeight ? `${formatNumber(listing.hitchWeight)} lbs` : 'N/A'} />
-                <FeatureItem label="Fresh Water" value={listing.freshWater ? `${listing.freshWater} gal` : 'N/A'} />
+            {listing.features && listing.features.length > 0 && (
+              <div className="bg-white rounded-[2rem] border border-[#e3e2e2] p-8">
+                <h3 className="font-display font-black text-xl text-[#1b1c1c] mb-6">Included Amenities</h3>
+                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {listing.features.map(f => (
+                    <li key={f} className="flex items-center gap-3 text-[#1b1c1c] text-sm">
+                      <div className="w-5 h-5 rounded-full bg-emerald-100 flex items-center justify-center flex-shrink-0">
+                        <Check className="w-3 h-3 text-emerald-700" />
+                      </div>
+                      {f}
+                    </li>
+                  ))}
+                </ul>
               </div>
-              
-              {listing.features && listing.features.length > 0 && (
-                <div className="mt-8 pt-8 border-t border-border">
-                  <h4 className="font-bold text-sm uppercase tracking-wider text-muted-foreground mb-4">Included Amenities</h4>
-                  <ul className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    {listing.features.map(f => (
-                      <li key={f} className="flex items-center gap-2 text-foreground">
-                        <Check className="w-4 h-4 text-primary" /> {f}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </div>
+            )}
 
             {/* 3D Dimension Viewer */}
             {listing.length && listing.widthFt && listing.heightFt && (
@@ -241,60 +283,67 @@ export function ListingDetail() {
                 rvType={listing.type}
               />
             )}
-
           </div>
 
-          {/* Right Column: Sticky Action & Dealer Info */}
-          <div className="space-y-6">
-            
-            {/* Sticky Actions */}
-            <div className="bg-white rounded-2xl border border-border p-6 shadow-xl sticky top-24">
-              <div className="text-3xl font-display font-bold mb-2 text-center">{formatCurrency(listing.price)}</div>
-              <p className="text-center text-sm text-muted-foreground mb-6">Excludes tax, title, and license</p>
-              
+          {/* ── RIGHT COLUMN ── */}
+          <div className="space-y-5">
+
+            {/* Sticky action card */}
+            <div className="bg-white rounded-[2rem] border border-[#e3e2e2] p-6 shadow-xl sticky top-24">
+              <div className="text-center mb-6">
+                <div className="font-display font-black text-4xl text-[#004329] tracking-tight">
+                  {formatCurrency(listing.price)}
+                </div>
+                <p className="text-xs text-[#707972] mt-1">Excludes tax, title, and license</p>
+              </div>
+
               <div className="space-y-3">
-                <Button
-                  className="w-full text-lg h-14 bg-accent text-accent-foreground hover:bg-accent/90"
+                <button
+                  className="w-full py-4 rounded-2xl bg-[#924c00] text-white font-black text-base hover:bg-[#6f3800] transition-colors"
                   onClick={() => {
-                    const el = document.getElementById("contact-dealer-form");
-                    if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+                    document.getElementById("contact-dealer-form")?.scrollIntoView({ behavior: "smooth", block: "center" });
                   }}
                 >
                   Contact Dealer
-                </Button>
-                <Button variant="outline" className="w-full h-12">Calculate Payments</Button>
+                </button>
+                <button className="w-full py-3.5 rounded-2xl border-2 border-[#e3e2e2] text-[#1b1c1c] font-bold text-sm hover:border-[#004329] transition-colors">
+                  Calculate Payments
+                </button>
               </div>
 
-              <div className="flex gap-2 mt-6">
-                <Button
-                  variant="outline"
-                  className="flex-1 gap-2"
+              <div className="flex gap-2 mt-4">
+                <button
                   onClick={() => {
                     if (!isAuthenticated) { login(); return; }
                     toggleSave(listing.id);
                   }}
+                  className={`flex-1 py-3 rounded-2xl border-2 font-bold text-sm flex items-center justify-center gap-2 transition-colors ${
+                    isSaved(listing.id)
+                      ? "border-red-200 bg-red-50 text-red-600"
+                      : "border-[#e3e2e2] text-[#1b1c1c] hover:border-[#004329]"
+                  }`}
                 >
                   <Heart className={`w-4 h-4 ${isSaved(listing.id) ? "fill-red-500 text-red-500" : ""}`} />
                   {isSaved(listing.id) ? "Saved" : "Save"}
-                </Button>
-                <Button
-                  variant="outline"
-                  className="flex-1 gap-2"
+                </button>
+                <button
                   onClick={() => {
                     if (!isAuthenticated) { login(); return; }
                     if (alertSet) return;
-                    const target = Math.round(listing.price * 0.9);
-                    setAlertPrice(String(target));
+                    setAlertPrice(String(Math.round(listing.price * 0.9)));
                   }}
+                  className={`flex-1 py-3 rounded-2xl border-2 font-bold text-sm flex items-center justify-center gap-2 transition-colors ${
+                    alertSet ? "border-[#004329] bg-[#004329]/5 text-[#004329]" : "border-[#e3e2e2] text-[#1b1c1c] hover:border-[#004329]"
+                  }`}
                 >
-                  <Bell className={`w-4 h-4 ${alertSet ? "text-primary" : ""}`} />
+                  <Bell className="w-4 h-4" />
                   {alertSet ? "Alert Set" : "Price Alert"}
-                </Button>
+                </button>
               </div>
 
               {alertPrice && !alertSet && (
-                <div className="mt-4 p-4 bg-muted/50 rounded-xl border border-border">
-                  <label className="text-sm font-medium text-foreground block mb-2">
+                <div className="mt-4 p-4 bg-[#f5f3f3] rounded-2xl">
+                  <label className="text-xs font-black uppercase tracking-wider text-[#707972] block mb-2">
                     Alert me when price drops to:
                   </label>
                   <div className="flex gap-2">
@@ -302,200 +351,180 @@ export function ListingDetail() {
                       type="number"
                       value={alertPrice}
                       onChange={(e) => setAlertPrice(e.target.value)}
-                      className="flex-1"
+                      className="flex-1 rounded-xl border-[#e3e2e2]"
                     />
-                    <Button
-                      size="sm"
+                    <button
+                      className="px-4 py-2 rounded-xl bg-[#004329] text-white text-sm font-bold hover:bg-[#1a5c3d] transition-colors"
                       onClick={async () => {
                         try {
                           const r = await fetch("/api/user/alerts", {
-                            method: "POST",
-                            credentials: "include",
+                            method: "POST", credentials: "include",
                             headers: { "Content-Type": "application/json" },
                             body: JSON.stringify({ listingId: listing.id, targetPrice: parseFloat(alertPrice) }),
                           });
-                          if (!r.ok) throw new Error("Failed");
+                          if (!r.ok) throw new Error();
                           setAlertSet(true);
                           setAlertPrice("");
-                        } catch {
-                          setAlertPrice("");
-                        }
+                        } catch { setAlertPrice(""); }
                       }}
                     >
-                      Set Alert
-                    </Button>
+                      Set
+                    </button>
                   </div>
                 </div>
               )}
 
-              {/* Dealer Info */}
+              {/* Dealer */}
               {listing.dealer && (
-                <div className="mt-8 pt-6 border-t border-border">
-                  <h4 className="font-bold text-sm uppercase tracking-wider text-muted-foreground mb-4">Offered By</h4>
-                  <div className="flex items-start gap-4">
-                    <div className="w-12 h-12 rounded-xl bg-muted flex items-center justify-center font-bold text-xl text-primary border border-border">
+                <div className="mt-6 pt-6 border-t border-[#e3e2e2]">
+                  <div className="text-[10px] font-black uppercase tracking-widest text-[#707972] mb-4">Offered By</div>
+                  <div className="flex items-start gap-3">
+                    <div className="w-12 h-12 rounded-2xl bg-[#004329] flex items-center justify-center font-black text-xl text-white flex-shrink-0">
                       {listing.dealer.name.charAt(0)}
                     </div>
                     <div>
-                      <div className="font-bold text-foreground">{listing.dealer.name}</div>
-                      <div className="text-sm text-muted-foreground">{listing.dealer.city}, {listing.dealer.state}</div>
-                      <div className="flex items-center gap-1 mt-1 text-xs font-medium">
-                        <span className="text-yellow-500">★ {listing.dealer.rating}</span>
-                        <span className="text-muted-foreground">({listing.dealer.reviewCount} reviews)</span>
+                      <div className="font-bold text-[#1b1c1c]">{listing.dealer.name}</div>
+                      <div className="text-xs text-[#707972]">{listing.dealer.city}, {listing.dealer.state}</div>
+                      <div className="text-xs font-bold text-amber-600 mt-0.5">
+                        ★ {listing.dealer.rating?.toFixed(1)} · {listing.dealer.reviewCount} reviews
                       </div>
                     </div>
                   </div>
 
-                  {contactSent ? (
-                    <div className="mt-4 p-4 bg-green-50 border border-green-200 rounded-xl text-green-800 text-sm flex items-center gap-2">
-                      <Check className="w-4 h-4" /> Message sent to {listing.dealer.name}
-                    </div>
-                  ) : (
-                    <div className="mt-4" id="contact-dealer-form">
-                      <textarea
-                        placeholder={`Ask ${listing.dealer.name} about this ${listing.year} ${listing.make}...`}
-                        value={contactMsg}
-                        onChange={(e) => setContactMsg(e.target.value)}
-                        className="w-full min-h-[80px] p-3 rounded-xl border border-border bg-background text-sm resize-none focus:outline-none focus:ring-2 focus:ring-primary/20"
-                      />
-                      <Button
-                        className="w-full mt-2 gap-2"
-                        disabled={!contactMsg.trim()}
-                        onClick={async () => {
-                          if (!isAuthenticated) { login(); return; }
-                          const r = await fetch("/api/user/messages", {
-                            method: "POST",
-                            credentials: "include",
-                            headers: { "Content-Type": "application/json" },
-                            body: JSON.stringify({
-                              dealerId: listing.dealerId,
-                              listingId: listing.id,
-                              body: contactMsg,
-                            }),
-                          });
-                          if (!r.ok) return;
-                          setContactSent(true);
-                          setContactMsg("");
-                          trackEvent("dealer_contact", {
-                            listingId: listing.id,
-                            dealerId: listing.dealerId as number,
-                          });
-                        }}
-                      >
-                        <Send className="w-4 h-4" /> Contact Dealer
-                      </Button>
-                    </div>
-                  )}
+                  <div className="mt-5" id="contact-dealer-form">
+                    {contactSent ? (
+                      <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl text-emerald-800 text-sm flex items-center gap-2">
+                        <Check className="w-4 h-4" /> Message sent to {listing.dealer.name}
+                      </div>
+                    ) : (
+                      <>
+                        <textarea
+                          placeholder={`Ask ${listing.dealer.name} about this ${listing.year} ${listing.make}…`}
+                          value={contactMsg}
+                          onChange={(e) => setContactMsg(e.target.value)}
+                          className="w-full min-h-[80px] p-4 rounded-2xl border-2 border-[#e3e2e2] bg-[#faf9f8] text-sm resize-none focus:outline-none focus:border-[#2a6a4a] text-[#1b1c1c] placeholder:text-[#707972]"
+                        />
+                        <button
+                          disabled={!contactMsg.trim()}
+                          className="w-full mt-2 py-3.5 rounded-2xl bg-[#004329] text-white font-bold text-sm flex items-center justify-center gap-2 hover:bg-[#1a5c3d] transition-colors disabled:opacity-40"
+                          onClick={async () => {
+                            if (!isAuthenticated) { login(); return; }
+                            const r = await fetch("/api/user/messages", {
+                              method: "POST", credentials: "include",
+                              headers: { "Content-Type": "application/json" },
+                              body: JSON.stringify({ dealerId: listing.dealerId, listingId: listing.id, body: contactMsg }),
+                            });
+                            if (!r.ok) return;
+                            setContactSent(true);
+                            setContactMsg("");
+                            trackEvent("dealer_contact", { listingId: listing.id, dealerId: listing.dealerId as number });
+                          }}
+                        >
+                          <Send className="w-4 h-4" /> Contact Dealer
+                        </button>
+                      </>
+                    )}
+                  </div>
                 </div>
               )}
             </div>
 
-            {/* Tow Box — Tow Match for towables, Dinghy Capacity for motorhomes */}
-            {['class_a', 'class_b', 'class_c'].includes(listing.type) ? (
-              <div className="bg-[#173523] text-white rounded-2xl border border-[#216E39] p-6 shadow-lg relative overflow-hidden">
-                <div className="absolute top-0 right-0 p-4 opacity-10">
-                  <Car className="w-24 h-24" />
-                </div>
-                <div className="relative z-10">
-                  <div className="flex items-center gap-2 mb-2">
-                    <ShieldCheck className="w-5 h-5 text-[#86efac]" />
-                    <h3 className="font-display font-bold text-lg">Dinghy Tow Capacity</h3>
-                  </div>
-                  <p className="text-sm text-white/70 mb-5 leading-relaxed">
-                    This motorhome has its own hitch — bring a car along for errands, day trips, and squeezing into spots your rig can't reach.
-                  </p>
-                  <div className="bg-black/20 rounded-xl p-4 flex items-center gap-4">
-                    <div className="bg-[#86efac]/10 rounded-lg p-3">
-                      <Truck className="w-6 h-6 text-[#86efac]" />
-                    </div>
-                    <div>
-                      <div className="text-xs text-white/50 uppercase tracking-wider mb-0.5">Typical Tow Rating</div>
-                      <div className="font-bold text-xl text-white">
-                        {listing.hitchWeight
-                          ? `${formatNumber(listing.hitchWeight)} lbs`
-                          : listing.type === 'class_a' ? 'Up to 10,000 lbs'
-                          : listing.type === 'class_b' ? 'Up to 5,000 lbs'
-                          : 'Up to 8,000 lbs'}
-                      </div>
-                      <div className="text-xs text-white/50 mt-0.5">Verify with dealer for exact rating</div>
-                    </div>
-                  </div>
-                </div>
+            {/* Tow Check */}
+            <div className="bg-[#004329] text-white rounded-[2rem] p-6 relative overflow-hidden">
+              <div className="absolute top-0 right-0 p-6 opacity-5">
+                {["class_a", "class_b", "class_c"].includes(listing.type)
+                  ? <Car className="w-28 h-28" />
+                  : <Truck className="w-28 h-28" />}
               </div>
-            ) : (
-              <div className="bg-[#173523] text-white rounded-2xl border border-[#216E39] p-6 shadow-lg relative overflow-hidden">
-                <div className="absolute top-0 right-0 p-4 opacity-10">
-                  <Truck className="w-24 h-24" />
+              <div className="relative z-10">
+                <div className="flex items-center gap-2 mb-2">
+                  <ShieldCheck className="w-5 h-5 text-[#93d5ad]" />
+                  <h3 className="font-display font-black text-lg">
+                    {["class_a", "class_b", "class_c"].includes(listing.type) ? "Dinghy Tow Capacity" : "Safe Tow Match"}
+                  </h3>
                 </div>
-                <div className="relative z-10">
-                  <div className="flex items-center gap-2 mb-2">
-                    <ShieldCheck className="w-5 h-5 text-[#86efac]" />
-                    <h3 className="font-display font-bold text-lg">Safe Tow Match</h3>
-                  </div>
-                  <p className="text-sm text-white/70 mb-6 leading-relaxed">
-                    Verify your vehicle can safely tow this {listing.length ? `${listing.length}' ` : ''}{listing.make}.
-                  </p>
 
-                  {towResult ? (
-                    <div className={`p-4 rounded-xl ${towResult.canTow ? 'bg-green-500/20 border border-green-500/30' : 'bg-red-500/20 border border-red-500/30'}`}>
-                      <div className="flex items-start gap-3">
-                        {towResult.canTow ? <Check className="w-6 h-6 text-green-400 mt-0.5" /> : <AlertTriangle className="w-6 h-6 text-red-400 mt-0.5" />}
-                        <div>
-                          <h4 className={`font-bold text-lg ${towResult.canTow ? 'text-green-300' : 'text-red-300'}`}>
-                            {towResult.canTow ? 'Safe to Tow!' : 'Not Recommended'}
-                          </h4>
-                          <p className="text-sm text-white/90 mt-1">{towResult.notes}</p>
-                          <Button variant="outline" size="sm" className="mt-4 bg-transparent border-white/20 hover:bg-white/10 text-white" onClick={() => setTowResult(null)}>
-                            Check Another Vehicle
-                          </Button>
+                {["class_a", "class_b", "class_c"].includes(listing.type) ? (
+                  <>
+                    <p className="text-sm text-white/70 mb-5 leading-relaxed">
+                      Bring a car along for errands and day trips. This motorhome has its own hitch.
+                    </p>
+                    <div className="bg-black/20 rounded-2xl p-4 flex items-center gap-4">
+                      <div className="bg-[#93d5ad]/10 rounded-xl p-3">
+                        <Truck className="w-5 h-5 text-[#93d5ad]" />
+                      </div>
+                      <div>
+                        <div className="text-xs text-white/50 uppercase tracking-wider mb-0.5">Typical Tow Rating</div>
+                        <div className="font-black text-xl">
+                          {listing.hitchWeight
+                            ? `${formatNumber(listing.hitchWeight)} lbs`
+                            : listing.type === "class_a" ? "Up to 10,000 lbs"
+                            : listing.type === "class_b" ? "Up to 5,000 lbs"
+                            : "Up to 8,000 lbs"}
+                        </div>
+                        <div className="text-xs text-white/40 mt-0.5">Verify with dealer</div>
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <p className="text-sm text-white/70 mb-5 leading-relaxed">
+                      Verify your vehicle can safely tow this {listing.length ? `${listing.length}' ` : ""}{listing.make}.
+                    </p>
+                    {towResult ? (
+                      <div className={`p-4 rounded-2xl ${towResult.canTow ? "bg-green-500/20 border border-green-500/30" : "bg-red-500/20 border border-red-500/30"}`}>
+                        <div className="flex items-start gap-3">
+                          {towResult.canTow
+                            ? <Check className="w-5 h-5 text-green-400 mt-0.5" />
+                            : <AlertTriangle className="w-5 h-5 text-red-400 mt-0.5" />}
+                          <div>
+                            <div className={`font-bold text-base ${towResult.canTow ? "text-green-300" : "text-red-300"}`}>
+                              {towResult.canTow ? "Safe to Tow!" : "Not Recommended"}
+                            </div>
+                            <p className="text-sm text-white/80 mt-1">{towResult.notes}</p>
+                            <button
+                              className="mt-3 text-xs font-bold text-white/60 hover:text-white underline"
+                              onClick={() => setTowResult(null)}
+                            >
+                              Check Another Vehicle
+                            </button>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  ) : (
-                    <form onSubmit={handleTowCheck} className="space-y-3">
-                      <Input
-                        placeholder="Vehicle Year (e.g. 2022)"
-                        className="bg-black/20 border-white/10 text-white placeholder:text-white/40 focus-visible:ring-white/20"
-                        value={towForm.year} onChange={e => setTowForm({...towForm, year: e.target.value})}
-                      />
-                      <Input
-                        placeholder="Make (e.g. Ford)"
-                        className="bg-black/20 border-white/10 text-white placeholder:text-white/40 focus-visible:ring-white/20"
-                        value={towForm.make} onChange={e => setTowForm({...towForm, make: e.target.value})}
-                      />
-                      <Input
-                        placeholder="Model (e.g. F-150)"
-                        className="bg-black/20 border-white/10 text-white placeholder:text-white/40 focus-visible:ring-white/20"
-                        value={towForm.model} onChange={e => setTowForm({...towForm, model: e.target.value})}
-                      />
-                      <Button
-                        type="submit"
-                        className="w-full bg-[#86efac] text-[#064e3b] hover:bg-[#86efac]/90 font-bold"
-                        disabled={towMutation.isPending}
-                      >
-                        {towMutation.isPending ? 'Verifying...' : 'Verify Tow Capacity'}
-                      </Button>
-                    </form>
-                  )}
-                </div>
+                    ) : (
+                      <form onSubmit={handleTowCheck} className="space-y-3">
+                        {[
+                          { ph: "Year (e.g. 2022)", key: "year" },
+                          { ph: "Make (e.g. Ford)", key: "make" },
+                          { ph: "Model (e.g. F-150)", key: "model" },
+                        ].map(({ ph, key }) => (
+                          <Input
+                            key={key}
+                            placeholder={ph}
+                            className="bg-black/20 border-white/10 text-white placeholder:text-white/40 focus-visible:ring-white/20 rounded-xl"
+                            value={towForm[key as keyof typeof towForm]}
+                            onChange={e => setTowForm({ ...towForm, [key]: e.target.value })}
+                          />
+                        ))}
+                        <button
+                          type="submit"
+                          className="w-full py-3.5 rounded-2xl bg-[#aff1c8] text-[#002111] font-black text-sm hover:bg-[#93d5ad] transition-colors"
+                          disabled={towMutation.isPending}
+                        >
+                          {towMutation.isPending ? "Verifying…" : "Verify Tow Capacity"}
+                        </button>
+                      </form>
+                    )}
+                  </>
+                )}
               </div>
-            )}
+            </div>
 
             {/* Driveway Fit Checker */}
             <DrivewayFitChecker listing={listing} />
-
           </div>
         </div>
       </div>
     </Layout>
-  );
-}
-
-function FeatureItem({ label, value }: { label: string, value: string | number }) {
-  return (
-    <div>
-      <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">{label}</div>
-      <div className="font-bold text-foreground text-lg">{value}</div>
-    </div>
   );
 }

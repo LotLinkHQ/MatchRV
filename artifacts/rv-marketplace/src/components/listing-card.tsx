@@ -1,113 +1,104 @@
 import { Link } from "wouter";
-import { MapPin, Maximize2, BedDouble, Calendar, ArrowRight, Heart } from "lucide-react";
+import { MapPin, Maximize2, BedDouble, Calendar, Heart, ArrowRight } from "lucide-react";
 import type { Listing } from "@workspace/api-client-react/src/generated/api.schemas";
 import { formatCurrency, getDealScoreInfo, formatRvType } from "@/lib/utils";
 import { useAppAuth } from "@/contexts/auth-context";
-import { DrivewayFitBadge } from "@/components/driveway-fit-badge";
+
+const DEAL_PILL: Record<string, string> = {
+  great_deal: "bg-emerald-100 text-emerald-900",
+  good_deal:  "bg-green-100 text-green-800",
+  fair_deal:  "bg-amber-100 text-amber-800",
+  high_price: "bg-orange-100 text-orange-800",
+  overpriced: "bg-red-100 text-red-800",
+};
 
 export function ListingCard({ listing }: { listing: Listing }) {
   const dealInfo = getDealScoreInfo(listing.dealScore);
   const { isAuthenticated, isSaved, toggleSave, login } = useAppAuth();
-
-  const primaryImage = listing.images?.[0] || `/rv-images/travel_trailer_1.png`;
   const saved = isSaved(listing.id);
+  const primaryImage = listing.images?.[0] || `/rv-images/travel_trailer_1.png`;
 
   const handleSave = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    if (!isAuthenticated) {
-      login();
-      return;
-    }
+    if (!isAuthenticated) { login(); return; }
     toggleSave(listing.id);
   };
 
   return (
-    <div className="group bg-card rounded-2xl border border-border overflow-hidden hover:shadow-xl transition-all duration-300 flex flex-col h-full hover:-translate-y-1">
-      <div className="relative aspect-[4/3] overflow-hidden bg-muted">
-        <div className="absolute top-3 left-3 z-10">
-          <div className={`px-3 py-1.5 rounded-lg text-xs font-bold shadow-md flex items-center gap-1.5 ${dealInfo.colorClass}`}>
-            <span className="w-1.5 h-1.5 rounded-full bg-current opacity-75 animate-pulse" />
+    <Link href={`/listing/${listing.id}`}>
+      <div className="group bg-white rounded-[1.5rem] overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1 cursor-pointer flex flex-col h-full border border-[#e3e2e2]">
+        <div className="relative aspect-[4/3] overflow-hidden bg-[#efeded]">
+          <img
+            src={primaryImage}
+            alt={listing.title}
+            className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
+
+          <div className={`absolute top-3 left-3 px-3 py-1 rounded-full text-xs font-bold tracking-wide ${DEAL_PILL[listing.dealScore] ?? DEAL_PILL.fair_deal}`}>
             {dealInfo.label}
           </div>
+
+          <button
+            onClick={handleSave}
+            className="absolute top-3 right-3 p-2 rounded-full bg-white/80 backdrop-blur hover:bg-white transition-all shadow-sm"
+          >
+            <Heart className={`w-4 h-4 ${saved ? "fill-red-500 text-red-500" : "text-[#404942]"}`} />
+          </button>
+
+          {listing.dealSavings && listing.dealSavings > 0 && (
+            <div className="absolute bottom-3 left-3 bg-white/90 backdrop-blur px-2.5 py-1 rounded-lg text-xs font-bold text-[#004329] shadow-sm">
+              Save {formatCurrency(listing.dealSavings)}
+            </div>
+          )}
         </div>
 
-        <button
-          onClick={handleSave}
-          className="absolute top-3 right-3 z-10 p-2 rounded-full bg-white/80 backdrop-blur hover:bg-white transition-all shadow-sm"
-          aria-label={saved ? "Unsave listing" : "Save listing"}
-        >
-          <Heart
-            className={`w-4 h-4 transition-colors ${saved ? "fill-red-500 text-red-500" : "text-gray-600"}`}
-          />
-        </button>
-
-        {listing.dealSavings && listing.dealSavings > 0 && (
-          <div className="absolute bottom-3 left-3 z-10 bg-white/90 backdrop-blur text-foreground px-2.5 py-1 rounded-lg text-xs font-bold shadow-sm">
-            Save {formatCurrency(listing.dealSavings)}
+        <div className="p-5 flex flex-col flex-grow">
+          <div className="text-[10px] font-black uppercase tracking-widest text-[#924c00] mb-1">
+            {formatRvType(listing.type)}
           </div>
-        )}
+          <h3 className="font-display font-bold text-[#1b1c1c] text-base leading-snug line-clamp-2 mb-3 group-hover:text-[#004329] transition-colors">
+            {listing.title}
+          </h3>
 
-        <img
-          src={primaryImage}
-          alt={listing.title}
-          className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-        />
-      </div>
-
-      <div className="p-5 flex flex-col flex-grow">
-        <div className="text-xs text-muted-foreground font-medium mb-1 tracking-wide uppercase">
-          {formatRvType(listing.type)}
-        </div>
-
-        <h3 className="font-display font-bold text-lg text-foreground line-clamp-2 leading-tight mb-2 group-hover:text-primary transition-colors">
-          {listing.title}
-        </h3>
-
-        <div className="mt-auto pt-4 flex items-end justify-between">
-          <div>
-            <div className="text-2xl font-bold text-foreground">
+          <div className="mt-auto">
+            <div className="text-2xl font-black text-[#004329] tracking-tight">
               {formatCurrency(listing.price)}
             </div>
             {listing.marketValue && listing.marketValue > listing.price && (
-              <div className="text-xs text-muted-foreground line-through decoration-muted-foreground/50">
-                {formatCurrency(listing.marketValue)} Market
+              <div className="text-xs text-[#707972] line-through">
+                {formatCurrency(listing.marketValue)} est. market
               </div>
             )}
           </div>
-        </div>
 
-        <div className="h-px w-full bg-border my-4" />
+          <div className="h-px w-full bg-[#e3e2e2] my-4" />
 
-        <div className="grid grid-cols-3 gap-2 mb-4 text-xs text-muted-foreground">
-          <div className="flex flex-col items-center justify-center p-2 rounded-lg bg-muted/50 gap-1">
-            <Maximize2 className="w-4 h-4 text-primary/70" />
-            <span className="font-medium">{listing.length}'</span>
+          <div className="grid grid-cols-3 gap-2 mb-4">
+            {[
+              { icon: <Maximize2 className="w-3.5 h-3.5" />, val: listing.length ? `${listing.length}'` : "—" },
+              { icon: <BedDouble className="w-3.5 h-3.5" />, val: `Sleeps ${listing.sleeps}` },
+              { icon: <Calendar className="w-3.5 h-3.5" />, val: String(listing.year) },
+            ].map((s, i) => (
+              <div key={i} className="flex flex-col items-center gap-1 p-2 rounded-xl bg-[#f5f3f3] text-[#404942]">
+                {s.icon}
+                <span className="text-xs font-semibold">{s.val}</span>
+              </div>
+            ))}
           </div>
-          <div className="flex flex-col items-center justify-center p-2 rounded-lg bg-muted/50 gap-1">
-            <BedDouble className="w-4 h-4 text-primary/70" />
-            <span className="font-medium">Sleeps {listing.sleeps}</span>
-          </div>
-          <div className="flex flex-col items-center justify-center p-2 rounded-lg bg-muted/50 gap-1">
-            <Calendar className="w-4 h-4 text-primary/70" />
-            <span className="font-medium">{listing.year}</span>
-          </div>
-        </div>
 
-        <div className="flex items-center justify-between mt-1">
-          <div className="flex items-center text-sm text-muted-foreground gap-1.5">
-            <MapPin className="w-4 h-4 text-primary" />
-            <span className="truncate max-w-[140px]">{listing.location}</span>
-          </div>
-          <Link href={`/listing/${listing.id}`}>
-            <button className="flex items-center justify-center w-8 h-8 rounded-full bg-primary/10 text-primary group-hover:bg-primary group-hover:text-white transition-colors">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-1.5 text-sm text-[#707972]">
+              <MapPin className="w-4 h-4 text-[#2a6a4a]" />
+              <span className="truncate max-w-[140px]">{listing.location}</span>
+            </div>
+            <div className="w-8 h-8 rounded-full bg-[#004329]/10 text-[#004329] flex items-center justify-center group-hover:bg-[#004329] group-hover:text-white transition-colors">
               <ArrowRight className="w-4 h-4" />
-            </button>
-          </Link>
+            </div>
+          </div>
         </div>
-
-        <DrivewayFitBadge rvLength={listing.length} rvWidth={listing.widthFt} />
       </div>
-    </div>
+    </Link>
   );
 }
