@@ -31,4 +31,4 @@ packages = ["orbiton", "zip"]
 [userenv]
 
 [userenv.shared]
-ADMIN_KEY = "outfitter-admin-2024"
+ADMIN_KEY = "outfitter-admin-1117"
