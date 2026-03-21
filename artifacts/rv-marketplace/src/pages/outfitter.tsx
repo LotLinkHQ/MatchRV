@@ -5,19 +5,9 @@ import { Send, Loader2, Sparkles, Mic, Paperclip, ChevronRight } from "lucide-re
 import { formatCurrency, formatRvType } from "@/lib/utils";
 import { trackEvent } from "@/lib/analytics";
 
-const CHIP_OPTIONS = [
-  { label: "Off-grid Power", emoji: "⚡" },
-  { label: "King Bed", emoji: "🛏" },
-  { label: "Starlink Internet", emoji: "🛰" },
-  { label: "Chef's Kitchen", emoji: "🍳" },
-  { label: "4x4 Capability", emoji: "🏔" },
-  { label: "Solar Ready", emoji: "☀️" },
-];
-
 export function Outfitter() {
   const { messages, sendMessage, isTyping, recommendations, stage, messagesEndRef } = useChatSession();
   const [input, setInput] = useState("");
-  const [selectedChips, setSelectedChips] = useState<string[]>([]);
 
   useEffect(() => {
     trackEvent("page_view", { metadata: { page: "outfitter" } });
@@ -35,12 +25,6 @@ export function Outfitter() {
       sendMessage(input);
       setInput("");
     }
-  };
-
-  const handleChipToggle = (label: string) => {
-    setSelectedChips((prev) =>
-      prev.includes(label) ? prev.filter((c) => c !== label) : [...prev, label]
-    );
   };
 
   return (
@@ -104,45 +88,6 @@ export function Outfitter() {
                   </div>
                 ))}
 
-                {/* Interactive chips in last AI message (shown when appropriate) */}
-                {messages.length > 0 && messages[messages.length - 1]?.role === "assistant" && !isTyping && stage !== "complete" && (
-                  <div className="flex items-start gap-4">
-                    <div className="flex flex-col gap-4 max-w-[85%]">
-                      <div className="bg-white border border-[#bfc9c0]/20 rounded-2xl rounded-tl-none p-5 shadow-sm">
-                        <p className="text-[#1b1c1c] text-sm leading-relaxed mb-4">
-                          What features are most important for your adventure?
-                        </p>
-                        <div className="flex flex-wrap gap-2">
-                          {CHIP_OPTIONS.map((chip) => (
-                            <button
-                              key={chip.label}
-                              onClick={() => handleChipToggle(chip.label)}
-                              className={`px-4 py-2 rounded-full text-xs font-bold flex items-center gap-2 transition-colors ${
-                                selectedChips.includes(chip.label)
-                                  ? "bg-[#ffe08b] text-[#241a00]"
-                                  : "bg-[#e9e8e7] text-[#404942] hover:bg-[#bfc9c0]/40"
-                              }`}
-                            >
-                              <span>{chip.emoji}</span>
-                              {chip.label}
-                            </button>
-                          ))}
-                        </div>
-                        {selectedChips.length > 0 && (
-                          <button
-                            onClick={() => {
-                              sendMessage(`I prioritize: ${selectedChips.join(", ")}`);
-                              setSelectedChips([]);
-                            }}
-                            className="mt-4 bg-[#004329] text-white px-6 py-2 rounded-full text-xs font-bold hover:opacity-90 transition-opacity"
-                          >
-                            Confirm Selection →
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                )}
 
                 {/* Typing/Analyzing indicator */}
                 {isTyping && (
@@ -243,20 +188,20 @@ export function Outfitter() {
                   </div>
                   <div className="pt-4 border-t border-[#bfc9c0]/40">
                     <label className="text-xs font-bold uppercase tracking-wider text-[#404942] block mb-4">
-                      Nightly Budget Range
+                      Purchase Budget
                     </label>
                     <input
                       type="range"
-                      min={150}
-                      max={1000}
-                      step={50}
-                      defaultValue={450}
+                      min={15000}
+                      max={500000}
+                      step={5000}
+                      defaultValue={100000}
                       className="w-full h-1 bg-[#bfc9c0] rounded-lg appearance-none cursor-pointer accent-[#004329]"
                     />
                     <div className="flex justify-between mt-2 text-xs font-medium text-[#404942]">
-                      <span>$150</span>
-                      <span className="text-[#004329] font-bold">Max: $450</span>
-                      <span>$1000+</span>
+                      <span>$15K</span>
+                      <span className="text-[#004329] font-bold">Up to $100K</span>
+                      <span>$500K+</span>
                     </div>
                   </div>
                 </div>

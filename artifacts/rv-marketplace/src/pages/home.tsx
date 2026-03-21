@@ -6,7 +6,7 @@ import { trackEvent } from "@/lib/analytics";
 import { ArrowRight, Sparkles } from "lucide-react";
 
 export function Home() {
-  const { data: featuredData } = useGetListings({ limit: 3, sort: "featured" });
+  const { data: featuredData } = useGetListings({ limit: 7, sort: "featured" });
   const [outfitterInput, setOutfitterInput] = useState("");
 
   useEffect(() => {
@@ -172,7 +172,7 @@ export function Home() {
                 </h4>
                 <div className="flex justify-between items-center mt-4">
                   <span className="text-[#404942] font-bold">
-                    {listings[0] ? `$${Math.round(listings[0].price / 365)}/night` : "$245 / night"}
+                    {listings[0] ? `$${listings[0].price.toLocaleString()}` : "$189,500"}
                   </span>
                   <span className="text-[#004329] text-lg">✓</span>
                 </div>
@@ -201,7 +201,7 @@ export function Home() {
                 </h4>
                 <div className="flex justify-between items-center mt-4">
                   <span className="text-white/80 font-bold">
-                    {listings[1] ? `$${Math.round(listings[1].price / 365)}/night` : "$380 / night"}
+                    {listings[1] ? `$${listings[1].price.toLocaleString()}` : "$164,900"}
                   </span>
                   <span className="text-[#ffe08b] text-lg">★</span>
                 </div>
@@ -230,7 +230,7 @@ export function Home() {
                 </h4>
                 <div className="flex justify-between items-center mt-4">
                   <span className="text-white/90 font-bold">
-                    {listings[2] ? `$${Math.round(listings[2].price / 365)}/night` : "$610 / night"}
+                    {listings[2] ? `$${listings[2].price.toLocaleString()}` : "$485,000"}
                   </span>
                   <span className="text-white text-lg">🚀</span>
                 </div>
@@ -279,26 +279,19 @@ export function Home() {
             </Link>
           </div>
           <div className="md:w-1/2 grid grid-cols-2 gap-4">
-            <img
-              src={`${import.meta.env.BASE_URL}images/hero-bg.png`}
-              alt="Campfire in front of an RV at night"
-              className="rounded-3xl shadow-xl w-full h-48 md:h-64 object-cover"
-            />
-            <img
-              src={`${import.meta.env.BASE_URL}images/hero-bg.png`}
-              alt="Tent and van at mountain base"
-              className="rounded-3xl shadow-xl w-full h-56 md:h-80 object-cover -mt-8 md:-mt-12"
-            />
-            <img
-              src={`${import.meta.env.BASE_URL}images/hero-bg.png`}
-              alt="Luxury motorhome on road"
-              className="rounded-3xl shadow-xl w-full h-56 md:h-80 object-cover"
-            />
-            <img
-              src={`${import.meta.env.BASE_URL}images/hero-bg.png`}
-              alt="Kayaks on top of a camper van"
-              className="rounded-3xl shadow-xl w-full h-48 md:h-64 object-cover -mt-8 md:-mt-12"
-            />
+            {[3, 4, 5, 6].map((idx, i) => {
+              const img = listings[idx]?.images?.[0] || listings[idx % 3]?.images?.[0] || `${import.meta.env.BASE_URL}images/hero-bg.png`;
+              const offsets = ["", "-mt-8 md:-mt-12", "", "-mt-8 md:-mt-12"];
+              const heights = ["h-48 md:h-64", "h-56 md:h-80", "h-56 md:h-80", "h-48 md:h-64"];
+              return (
+                <img
+                  key={idx}
+                  src={img}
+                  alt={listings[idx]?.title || "RV listing"}
+                  className={`rounded-3xl shadow-xl w-full ${heights[i]} ${offsets[i]} object-cover`}
+                />
+              );
+            })}
           </div>
         </div>
       </section>
