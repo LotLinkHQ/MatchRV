@@ -7,10 +7,11 @@ import { formatCurrency, formatNumber, getDealScoreInfo, formatRvType } from "@/
 import {
   MapPin, Check, AlertTriangle, ShieldCheck, Truck, ArrowLeft,
   Heart, Bell, Send, Car, ChevronLeft, ChevronRight, Maximize2,
-  BedDouble, Calendar, Layers
+  BedDouble, Calendar, Layers, Smartphone
 } from "lucide-react";
 import { DrivewayFitChecker } from "@/components/driveway-fit-checker";
 import { RvDimensionViewer } from "@/components/rv-dimension-viewer";
+import { QRCodeSVG } from "qrcode.react";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer } from "recharts";
 import { useState, useEffect, useRef } from "react";
 import { format } from "date-fns";
@@ -283,6 +284,33 @@ export function ListingDetail() {
                 rvType={listing.type}
               />
             )}
+
+            {/* Desktop QR code — scan to open on phone for AR view */}
+            <div className="hidden md:block">
+              <div className="bg-[#004329] rounded-2xl p-6 flex items-center gap-6">
+                <div className="bg-white rounded-xl p-3 flex-shrink-0">
+                  <QRCodeSVG
+                    value={typeof window !== "undefined" ? window.location.href : ""}
+                    size={96}
+                    fgColor="#004329"
+                    bgColor="#ffffff"
+                    level="M"
+                  />
+                </div>
+                <div className="flex-1">
+                  <div className="flex items-center gap-2 mb-1">
+                    <Smartphone className="w-4 h-4 text-[#aff1c8]" />
+                    <span className="text-[#aff1c8] text-xs font-black uppercase tracking-widest">View on Your Phone</span>
+                  </div>
+                  <h4 className="text-white font-display font-black text-lg leading-tight mb-1">
+                    3D Dimensions & Driveway Fit
+                  </h4>
+                  <p className="text-white/70 text-sm leading-relaxed">
+                    Scan with your phone's camera to see this {listing.length}ft RV scaled to your space in augmented reality.
+                  </p>
+                </div>
+              </div>
+            </div>
           </div>
 
           {/* ── RIGHT COLUMN ── */}
