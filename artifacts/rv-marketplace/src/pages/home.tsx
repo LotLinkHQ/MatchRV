@@ -131,43 +131,26 @@ export function Home() {
         </div>
       </section>
 
-      {/* Curated Fleet - All Inventory */}
-      <section className="bg-[#f5f3f3] py-24 md:py-32 overflow-hidden">
+      {/* All Inventory Grid */}
+      <section className="py-24 md:py-32 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-8">
-          <div className="flex justify-between items-end mb-12 md:mb-16">
-            <div className="space-y-4">
-              <h2 className="text-4xl md:text-5xl font-display font-black text-[#004329] tracking-tighter uppercase">
-                All {listings.length} RVs in Stock
-              </h2>
-              <p className="text-[#004329]/60 font-medium max-w-sm">
-                Browse our complete inventory of premium RVs ready to hit the road.
-              </p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            {listings.map((listing) => (
+          <h2 className="text-3xl font-bold mb-8 text-[#1b1c1c]">All {listings.length} RVs in Stock</h2>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {listings.slice(0, 12).map((listing) => (
               <Link key={listing.id} href={`/listing/${listing.id}`}>
-                <div className="relative group h-full cursor-pointer">
-                  <div className="aspect-[3/4] rounded-2xl overflow-hidden shadow-lg bg-white">
-                    <img
-                      src={listing.images?.[0] || `${import.meta.env.BASE_URL}images/hero-bg.png`}
-                      alt={listing.title}
-                      className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                    />
-                  </div>
-                  <div className="mt-4">
-                    <h4 className="font-display font-black text-[#1b1c1c] text-lg line-clamp-2">
-                      {listing.title}
-                    </h4>
-                    <p className="text-[#004329] font-bold text-xl mt-2">
-                      ${listing.price.toLocaleString()}
-                    </p>
+                <div className="border rounded-lg overflow-hidden hover:shadow-lg transition-shadow">
+                  <img src={listing.images?.[0] || `/rv-images/travel_trailer_1.png`} alt={listing.title} className="w-full h-40 object-cover" />
+                  <div className="p-3">
+                    <h3 className="font-semibold text-sm line-clamp-2">{listing.title}</h3>
+                    <p className="text-[#004329] font-bold">${listing.price.toLocaleString()}</p>
                   </div>
                 </div>
               </Link>
             ))}
           </div>
+          <Link href="/browse">
+            <p className="mt-8 text-center text-[#004329] font-bold hover:underline cursor-pointer">View all {listings.length} RVs →</p>
+          </Link>
         </div>
       </section>
 
