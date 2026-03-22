@@ -39,7 +39,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           <div className="flex justify-between items-center h-20">
             <Link href="/" className="flex items-center gap-2 group">
               <span className="font-display font-black text-2xl tracking-tighter text-[#004329]">
-                Forest &amp; Frontier
+                RV Marketplace
               </span>
             </Link>
 
