@@ -6,7 +6,7 @@ import { trackEvent } from "@/lib/analytics";
 import { ArrowRight, Sparkles } from "lucide-react";
 
 export function Home() {
-  const { data: featuredData } = useGetListings({ limit: 7, sort: "best_deal" });
+  const { data: featuredData } = useGetListings({ limit: 550 });
   const [outfitterInput, setOutfitterInput] = useState("");
 
   useEffect(() => {
@@ -131,111 +131,42 @@ export function Home() {
         </div>
       </section>
 
-      {/* Curated Fleet */}
+      {/* Curated Fleet - All Inventory */}
       <section className="bg-[#f5f3f3] py-24 md:py-32 overflow-hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-8">
           <div className="flex justify-between items-end mb-12 md:mb-16">
             <div className="space-y-4">
               <h2 className="text-4xl md:text-5xl font-display font-black text-[#004329] tracking-tighter uppercase">
-                Curated Fleet
+                All {listings.length} RVs in Stock
               </h2>
               <p className="text-[#004329]/60 font-medium max-w-sm">
-                Hand-picked by our editorial team for performance and luxury aesthetics.
+                Browse our complete inventory of premium RVs ready to hit the road.
               </p>
             </div>
-            <Link href="/browse" className="text-[#004329] font-bold border-b-2 border-[#004329] pb-1 flex items-center gap-2 group whitespace-nowrap">
-              VIEW ALL RIGS
-              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-            </Link>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-12">
-            {/* Card 1 */}
-            <div className="relative group mt-0 md:mt-12">
-              <div className="aspect-[4/5] rounded-2xl overflow-hidden shadow-2xl bg-white">
-                {listings[0] ? (
-                  <img
-                    src={listings[0].images?.[0] || `${import.meta.env.BASE_URL}images/hero-bg.png`}
-                    alt={listings[0].title}
-                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
-                  />
-                ) : (
-                  <div className="w-full h-full bg-gradient-to-br from-[#004329]/20 to-[#1a5c3d]/10 flex items-center justify-center">
-                    <span className="text-[#004329]/30 font-black text-xl">Loading...</span>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            {listings.map((listing) => (
+              <Link key={listing.id} href={`/listing/${listing.id}`}>
+                <div className="relative group h-full cursor-pointer">
+                  <div className="aspect-[3/4] rounded-2xl overflow-hidden shadow-lg bg-white">
+                    <img
+                      src={listing.images?.[0] || `${import.meta.env.BASE_URL}images/hero-bg.png`}
+                      alt={listing.title}
+                      className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                    />
                   </div>
-                )}
-              </div>
-              <div className="absolute -bottom-6 -left-6 bg-white p-6 md:p-8 rounded-2xl shadow-2xl max-w-[80%] border-l-8 border-[#004329]">
-                <span className="text-xs font-black text-[#924c00] uppercase tracking-widest">Rugged Luxury</span>
-                <h4 className="text-xl md:text-2xl font-display font-black text-[#1b1c1c] mt-2">
-                  {listings[0]?.title?.split(" ").slice(0, 3).join(" ") || "The Solis Z"}
-                </h4>
-                <div className="flex justify-between items-center mt-4">
-                  <span className="text-[#404942] font-bold">
-                    {listings[0] ? `$${listings[0].price.toLocaleString()}` : "$189,500"}
-                  </span>
-                  <span className="text-[#004329] text-lg">✓</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Card 2 */}
-            <div className="relative group mt-8">
-              <div className="aspect-[4/5] rounded-2xl overflow-hidden shadow-2xl bg-white">
-                {listings[1] ? (
-                  <img
-                    src={listings[1].images?.[0] || `${import.meta.env.BASE_URL}images/hero-bg.png`}
-                    alt={listings[1].title}
-                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
-                  />
-                ) : (
-                  <div className="w-full h-full bg-gradient-to-br from-[#924c00]/20 to-[#ffe08b]/30 flex items-center justify-center">
-                    <span className="text-[#924c00]/30 font-black text-xl">Loading...</span>
+                  <div className="mt-4">
+                    <h4 className="font-display font-black text-[#1b1c1c] text-lg line-clamp-2">
+                      {listing.title}
+                    </h4>
+                    <p className="text-[#004329] font-bold text-xl mt-2">
+                      ${listing.price.toLocaleString()}
+                    </p>
                   </div>
-                )}
-              </div>
-              <div className="absolute -top-6 -right-6 bg-[#004329] p-6 md:p-8 rounded-2xl shadow-2xl max-w-[80%] text-white">
-                <span className="text-xs font-black text-[#aff1c8] uppercase tracking-widest">Iconic Design</span>
-                <h4 className="text-xl md:text-2xl font-display font-black mt-2">
-                  {listings[1]?.title?.split(" ").slice(0, 3).join(" ") || "Silver Cloud 34"}
-                </h4>
-                <div className="flex justify-between items-center mt-4">
-                  <span className="text-white/80 font-bold">
-                    {listings[1] ? `$${listings[1].price.toLocaleString()}` : "$164,900"}
-                  </span>
-                  <span className="text-[#ffe08b] text-lg">★</span>
                 </div>
-              </div>
-            </div>
-
-            {/* Card 3 */}
-            <div className="relative group mt-0 md:mt-24">
-              <div className="aspect-[4/5] rounded-2xl overflow-hidden shadow-2xl bg-white">
-                {listings[2] ? (
-                  <img
-                    src={listings[2].images?.[0] || `${import.meta.env.BASE_URL}images/hero-bg.png`}
-                    alt={listings[2].title}
-                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
-                  />
-                ) : (
-                  <div className="w-full h-full bg-gradient-to-br from-[#745b00]/20 to-[#ffe08b]/20 flex items-center justify-center">
-                    <span className="text-[#745b00]/30 font-black text-xl">Loading...</span>
-                  </div>
-                )}
-              </div>
-              <div className="absolute -bottom-6 -right-6 bg-[#924c00] text-white p-6 md:p-8 rounded-2xl shadow-2xl max-w-[80%]">
-                <span className="text-xs font-black text-white uppercase tracking-widest">Command Center</span>
-                <h4 className="text-xl md:text-2xl font-display font-black mt-2">
-                  {listings[2]?.title?.split(" ").slice(0, 3).join(" ") || "Tiffin Allegro"}
-                </h4>
-                <div className="flex justify-between items-center mt-4">
-                  <span className="text-white/90 font-bold">
-                    {listings[2] ? `$${listings[2].price.toLocaleString()}` : "$485,000"}
-                  </span>
-                  <span className="text-white text-lg">🚀</span>
-                </div>
-              </div>
-            </div>
+              </Link>
+            ))}
           </div>
         </div>
       </section>
@@ -279,15 +210,15 @@ export function Home() {
             </Link>
           </div>
           <div className="md:w-1/2 grid grid-cols-2 gap-4">
-            {[3, 4, 5, 6].map((idx, i) => {
-              const img = listings[idx]?.images?.[0] || listings[idx % 3]?.images?.[0] || `${import.meta.env.BASE_URL}images/hero-bg.png`;
+            {listings.slice(0, 4).map((listing, i) => {
+              const img = listing?.images?.[0] || `${import.meta.env.BASE_URL}images/hero-bg.png`;
               const offsets = ["", "-mt-8 md:-mt-12", "", "-mt-8 md:-mt-12"];
               const heights = ["h-48 md:h-64", "h-56 md:h-80", "h-56 md:h-80", "h-48 md:h-64"];
               return (
                 <img
-                  key={idx}
+                  key={listing.id}
                   src={img}
-                  alt={listings[idx]?.title || "RV listing"}
+                  alt={listing?.title || "RV listing"}
                   className={`rounded-3xl shadow-xl w-full ${heights[i]} ${offsets[i]} object-cover`}
                 />
               );
