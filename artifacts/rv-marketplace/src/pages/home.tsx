@@ -6,7 +6,7 @@ import { trackEvent } from "@/lib/analytics";
 import { ArrowRight, Sparkles } from "lucide-react";
 
 export function Home() {
-  const { data: featuredData } = useGetListings({ limit: 7, sort: "featured" });
+  const { data: featuredData } = useGetListings({ limit: 7, sort: "best_deal" });
   const [outfitterInput, setOutfitterInput] = useState("");
 
   useEffect(() => {
