@@ -131,25 +131,20 @@ export function Home() {
         </div>
       </section>
 
-      {/* All Inventory Grid */}
-      <section className="py-24 md:py-32 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-8">
-          <h2 className="text-3xl font-bold mb-8 text-[#1b1c1c]">All {listings.length} RVs in Stock</h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {listings.slice(0, 12).map((listing) => (
-              <Link key={listing.id} href={`/listing/${listing.id}`}>
-                <div className="border rounded-lg overflow-hidden hover:shadow-lg transition-shadow">
-                  <img src={listing.images?.[0] || `/rv-images/travel_trailer_1.png`} alt={listing.title} className="w-full h-40 object-cover" />
-                  <div className="p-3">
-                    <h3 className="font-semibold text-sm line-clamp-2">{listing.title}</h3>
-                    <p className="text-[#004329] font-bold">${listing.price.toLocaleString()}</p>
-                  </div>
-                </div>
-              </Link>
-            ))}
-          </div>
+      {/* Shop Inventory CTA */}
+      <section className="py-24 md:py-32 bg-[#f5f3f3]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8 text-center">
+          <h2 className="text-4xl md:text-6xl font-display font-black text-[#004329] mb-6 tracking-tighter">
+            550 Premium RVs<br/>Ready for Adventure
+          </h2>
+          <p className="text-lg text-[#404942] mb-8 max-w-2xl mx-auto">
+            Browse our complete inventory with advanced filters, deal scoring, and augmented reality dimension checking.
+          </p>
           <Link href="/browse">
-            <p className="mt-8 text-center text-[#004329] font-bold hover:underline cursor-pointer">View all {listings.length} RVs →</p>
+            <button className="bg-[#004329] text-white px-12 py-5 rounded-full font-black text-lg hover:scale-105 transition-transform flex items-center gap-3 mx-auto">
+              Browse All RVs
+              <ArrowRight className="w-5 h-5" />
+            </button>
           </Link>
         </div>
       </section>
