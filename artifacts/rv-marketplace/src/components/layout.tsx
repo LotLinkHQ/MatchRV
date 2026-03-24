@@ -284,8 +284,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <footer className="bg-[#f0ede8] w-full py-16 px-4 sm:px-8 mt-auto">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-10 max-w-7xl mx-auto">
           <div className="space-y-5">
-            <span className="text-xl font-display font-black text-[#004329]">Forest &amp; Frontier</span>
-            <p className="text-zinc-600 text-sm leading-relaxed">The smarter way to buy and sell RVs — AI-powered deal scoring, tow matching, and 550+ real listings across the Pacific Northwest.</p>
+            <span className="text-xl font-display font-black text-[#004329]">RV Marketplace</span>
+            <p className="text-zinc-600 text-sm leading-relaxed">The smarter way to buy and sell RVs — AI-powered deal scoring, tow matching, and real listings across the Pacific Northwest.</p>
           </div>
           <div>
             <h6 className="font-display font-bold text-[#004329] mb-5 text-sm uppercase tracking-widest">Company</h6>
@@ -305,7 +305,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </div>
           <div>
             <h6 className="font-display font-bold text-[#004329] mb-5 text-sm uppercase tracking-widest">Newsletter</h6>
-            <p className="text-sm text-zinc-600 mb-4">Join the expedition list for rare finds and routes.</p>
+            <p className="text-sm text-zinc-600 mb-4">Join our newsletter for new listings and RV tips.</p>
             <div className="relative">
               <input
                 type="email"
@@ -319,10 +319,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </div>
         </div>
         <div className="max-w-7xl mx-auto border-t border-[#004329]/10 mt-14 pt-8 flex flex-col sm:flex-row justify-between items-center text-xs text-zinc-500 gap-4">
-          <span>&copy; {new Date().getFullYear()} Forest &amp; Frontier Expedition Co. All rights reserved.</span>
+          <span>&copy; {new Date().getFullYear()} RV Marketplace. All rights reserved.</span>
           <div className="flex gap-6">
-            <a href="#" className="hover:text-[#004329]">Terms</a>
-            <a href="#" className="hover:text-[#004329]">Privacy</a>
+            <Link href="/terms" className="hover:text-[#004329]">Terms</Link>
+            <Link href="/privacy" className="hover:text-[#004329]">Privacy</Link>
           </div>
         </div>
       </footer>

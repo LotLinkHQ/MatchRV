@@ -23,12 +23,15 @@ const CONDITIONS = [
 export function Sell() {
   const [step, setStep] = useState(1);
   const [submitted, setSubmitted] = useState(false);
+  const [photos, setPhotos] = useState<File[]>([]);
   const [form, setForm] = useState({
     year: "",
     make: "",
     model: "",
     type: "",
     condition: "",
+    vin: "",
+    mileage: "",
     askingPrice: "",
     description: "",
     name: "",
@@ -37,6 +40,12 @@ export function Sell() {
   });
 
   const update = (key: string, value: string) => setForm((p) => ({ ...p, [key]: value }));
+
+  const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files) {
+      setPhotos((prev) => [...prev, ...Array.from(e.target.files!)]);
+    }
+  };
 
   const handleSubmit = async () => {
     const r = await fetch("/api/sell", {
@@ -56,7 +65,7 @@ export function Sell() {
           </div>
           <h1 className="text-3xl font-display font-bold mb-3">Submission Received!</h1>
           <p className="text-muted-foreground max-w-md">
-            Thank you for listing your RV with OutfitterRV. Our team will review your submission and reach out within 1-2 business days.
+            Thank you for listing your RV with RV Marketplace. Our team will review your submission and reach out within 1-2 business days.
           </p>
         </div>
       </Layout>
@@ -131,8 +140,35 @@ export function Sell() {
                 </div>
               </div>
               <div>
+                <label className="text-sm font-medium text-muted-foreground mb-1 block">VIN</label>
+                <Input placeholder="e.g. 1FDXE45P96HA00001" value={form.vin} onChange={(e) => update("vin", e.target.value)} />
+              </div>
+              <div>
+                <label className="text-sm font-medium text-muted-foreground mb-1 block">Mileage / Hours</label>
+                <Input type="number" placeholder="e.g. 45000" value={form.mileage} onChange={(e) => update("mileage", e.target.value)} />
+              </div>
+              <div>
                 <label className="text-sm font-medium text-muted-foreground mb-1 block">Asking Price</label>
                 <Input type="number" placeholder="$" value={form.askingPrice} onChange={(e) => update("askingPrice", e.target.value)} />
+              </div>
+              <div>
+                <label className="text-sm font-medium text-muted-foreground mb-1 block">Photos</label>
+                <label className="border-2 border-dashed border-border rounded-xl p-6 text-center hover:border-primary/50 transition-colors cursor-pointer flex flex-col items-center gap-2">
+                  <Upload className="w-7 h-7 text-muted-foreground" />
+                  <span className="text-sm text-muted-foreground">Click to select photos</span>
+                  <span className="text-xs text-muted-foreground/70">JPG, PNG — multiple allowed</span>
+                  <input type="file" multiple accept="image/*" className="hidden" onChange={handlePhotoChange} />
+                </label>
+                {photos.length > 0 && (
+                  <ul className="mt-2 space-y-1">
+                    {photos.map((f, i) => (
+                      <li key={i} className="text-xs text-muted-foreground flex items-center gap-2">
+                        <Upload className="w-3 h-3 shrink-0" />
+                        {f.name}
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
               <Button
                 className="w-full"
@@ -146,16 +182,7 @@ export function Sell() {
 
           {step === 2 && (
             <div className="space-y-5">
-              <h2 className="text-xl font-semibold mb-4">Photos & Description</h2>
-              <div>
-                <label className="text-sm font-medium text-muted-foreground mb-1 block">Photos</label>
-                <div className="border-2 border-dashed border-border rounded-xl p-8 text-center hover:border-primary/50 transition-colors cursor-pointer">
-                  <Upload className="w-8 h-8 text-muted-foreground mx-auto mb-2" />
-                  <p className="text-sm text-muted-foreground">Click to upload photos of your RV</p>
-                  <p className="text-xs text-muted-foreground/70 mt-1">JPG, PNG up to 10MB each</p>
-                  <input type="file" multiple accept="image/*" className="hidden" />
-                </div>
-              </div>
+              <h2 className="text-xl font-semibold mb-4">Description</h2>
               <div>
                 <label className="text-sm font-medium text-muted-foreground mb-1 block">Description</label>
                 <textarea

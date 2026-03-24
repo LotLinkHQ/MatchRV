@@ -11,7 +11,7 @@ export function About() {
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-primary/10 mb-4">
             <Compass className="w-8 h-8 text-primary" />
           </div>
-          <h1 className="text-4xl font-display font-bold mb-3">About OutfitterRV</h1>
+          <h1 className="text-4xl font-display font-bold mb-3">About RV Marketplace</h1>
           <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
             Your honest guide to finding the perfect RV. Built by adventurers, for adventurers.
           </p>
@@ -21,7 +21,7 @@ export function About() {
           <section className="bg-card border border-border rounded-2xl p-6 sm:p-8">
             <h2 className="text-2xl font-display font-bold mb-4">Our Mission</h2>
             <p className="text-muted-foreground leading-relaxed">
-              RV shopping shouldn't feel like a gamble. We started OutfitterRV because we were frustrated by the lack of transparency in RV pricing. Too many buyers overpay, and too many great deals go unnoticed. Our mission is simple: give every RV buyer the data they need to make a confident decision.
+              RV shopping shouldn't feel like a gamble. We started RV Marketplace because we were frustrated by the lack of transparency in RV pricing. Too many buyers overpay, and too many great deals go unnoticed. Our mission is simple: give every RV buyer the data they need to make a confident decision.
             </p>
             <p className="text-muted-foreground leading-relaxed mt-4">
               We focus on the Pacific Northwest — Washington, Oregon, and Idaho — because this is our backyard. We know these dealers, these roads, and these adventures. By staying focused, we can offer deeper insights than any national marketplace.
@@ -31,7 +31,7 @@ export function About() {
           <section className="bg-card border border-border rounded-2xl p-6 sm:p-8">
             <h2 className="text-2xl font-display font-bold mb-6">How Deal Scoring Works</h2>
             <p className="text-muted-foreground leading-relaxed mb-6">
-              Every listing on OutfitterRV gets an automated deal score comparing the asking price against our estimated market value. We analyze comparable sales, market trends, and listing specifics to generate a fair estimate.
+              Every listing on RV Marketplace gets an automated deal score comparing the asking price against our estimated market value. We analyze comparable sales, market trends, and listing specifics to generate a fair estimate.
             </p>
             <div className="grid sm:grid-cols-2 gap-4">
               <div className="bg-green-50 border border-green-200 rounded-xl p-4">
@@ -95,7 +95,7 @@ export function About() {
           <section className="bg-card border border-border rounded-2xl p-6 sm:p-8">
             <h2 className="text-2xl font-display font-bold mb-6">Our Team</h2>
             <p className="text-muted-foreground mb-6">
-              OutfitterRV is a small, passionate team of developers, data scientists, and RV enthusiasts based in the Pacific Northwest. We combine deep market knowledge with modern technology to create the best RV buying experience.
+              RV Marketplace is a small, passionate team of developers, data scientists, and RV enthusiasts based in the Pacific Northwest. We combine deep market knowledge with modern technology to create the best RV buying experience.
             </p>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
               {[

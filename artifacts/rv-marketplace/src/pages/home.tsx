@@ -7,6 +7,7 @@ import { ArrowRight, Sparkles } from "lucide-react";
 
 export function Home() {
   const { data: featuredData } = useGetListings({ limit: 550 });
+  const { data: totalData } = useGetListings({ limit: 1 });
   const [outfitterInput, setOutfitterInput] = useState("");
 
   useEffect(() => {
@@ -14,6 +15,7 @@ export function Home() {
   }, []);
 
   const listings = featuredData?.listings ?? [];
+  const inventoryCount = totalData?.total ?? null;
 
   return (
     <Layout>
@@ -135,7 +137,11 @@ export function Home() {
       <section className="py-24 md:py-32 bg-[#f5f3f3]">
         <div className="max-w-7xl mx-auto px-4 sm:px-8 text-center">
           <h2 className="text-4xl md:text-6xl font-display font-black text-[#004329] mb-6 tracking-tighter">
-            550 Premium RVs<br/>Ready for Adventure
+            {inventoryCount !== null ? (
+              <>{inventoryCount.toLocaleString()} Premium RVs<br/>Ready for Adventure</>
+            ) : (
+              <><span className="inline-block w-32 h-14 bg-[#004329]/10 rounded-xl animate-pulse align-middle" />{" "}Premium RVs<br/>Ready for Adventure</>
+            )}
           </h2>
           <p className="text-lg text-[#404942] mb-8 max-w-2xl mx-auto">
             Browse our complete inventory with advanced filters, deal scoring, and augmented reality dimension checking.

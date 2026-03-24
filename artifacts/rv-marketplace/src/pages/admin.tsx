@@ -155,7 +155,7 @@ export function Admin() {
             <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 mb-4">
               <Lock className="w-8 h-8 text-indigo-400" />
             </div>
-            <h1 className="text-2xl font-bold text-white mb-1">OutfitterRV Analytics</h1>
+            <h1 className="text-2xl font-bold text-white mb-1">RV Marketplace Analytics</h1>
             <p className="text-gray-400 text-sm">Private dashboard — owner access only</p>
           </div>
           <form onSubmit={handleLogin} className="space-y-4">
@@ -203,7 +203,7 @@ export function Admin() {
       <header className="border-b border-gray-800 bg-gray-950/80 backdrop-blur sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between">
           <div>
-            <h1 className="text-xl font-bold">OutfitterRV Analytics</h1>
+            <h1 className="text-xl font-bold">RV Marketplace Analytics</h1>
             <p className="text-xs text-gray-500">Dealer intelligence dashboard</p>
           </div>
           <div className="flex items-center gap-3">

@@ -15,6 +15,8 @@ import { Finance } from "@/pages/finance";
 import { Sell } from "@/pages/sell";
 import { TowGuide } from "@/pages/tow-guide";
 import { About } from "@/pages/about";
+import { Terms } from "@/pages/terms";
+import { Privacy } from "@/pages/privacy";
 import { Dealers } from "@/pages/dealers";
 import { Discover } from "@/pages/discover";
 import { Contact } from "@/pages/contact";
@@ -49,6 +51,8 @@ function Router() {
       <Route path="/sell" component={Sell} />
       <Route path="/tow-guide" component={TowGuide} />
       <Route path="/about" component={About} />
+      <Route path="/terms" component={Terms} />
+      <Route path="/privacy" component={Privacy} />
       <Route path="/dealers" component={Dealers} />
       <Route path="/discover" component={Discover} />
       <Route path="/contact" component={Contact} />
