@@ -285,32 +285,63 @@ export function ListingDetail() {
               />
             )}
 
-            {/* Desktop QR code — scan to open on phone for AR view */}
-            <div className="hidden md:block">
-              <div className="bg-[#004329] rounded-2xl p-6 flex items-center gap-6">
-                <div className="bg-white rounded-xl p-3 flex-shrink-0">
-                  <QRCodeSVG
-                    value={typeof window !== "undefined" ? window.location.href : ""}
-                    size={96}
-                    fgColor="#004329"
-                    bgColor="#ffffff"
-                    level="M"
-                  />
-                </div>
-                <div className="flex-1">
-                  <div className="flex items-center gap-2 mb-1">
-                    <Smartphone className="w-4 h-4 text-[#aff1c8]" />
-                    <span className="text-[#aff1c8] text-xs font-black uppercase tracking-widest">View on Your Phone</span>
+            {/* AR Driveway Fit — QR on desktop, link on mobile */}
+            {(() => {
+              const arParams = new URLSearchParams();
+              if (listing.length) arParams.set("length", String(listing.length));
+              if (listing.widthFt) arParams.set("width", String(listing.widthFt));
+              if (listing.heightFt) arParams.set("height", String(listing.heightFt));
+              arParams.set("name", `${listing.year ?? ""} ${listing.make ?? ""} ${listing.model ?? ""}`.trim() || listing.title);
+              const base = typeof window !== "undefined" ? `${window.location.origin}${import.meta.env.BASE_URL}` : "";
+              const arUrl = `${base}ar?${arParams.toString()}`;
+              return (
+                <div className="bg-[#004329] rounded-2xl p-6">
+                  {/* Desktop: show QR */}
+                  <div className="hidden md:flex items-center gap-6">
+                    <div className="bg-white rounded-xl p-3 flex-shrink-0">
+                      <QRCodeSVG
+                        value={arUrl}
+                        size={96}
+                        fgColor="#004329"
+                        bgColor="#ffffff"
+                        level="M"
+                      />
+                    </div>
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2 mb-1">
+                        <Smartphone className="w-4 h-4 text-[#aff1c8]" />
+                        <span className="text-[#aff1c8] text-xs font-black uppercase tracking-widest">View on Your Phone</span>
+                      </div>
+                      <h4 className="text-white font-display font-black text-lg leading-tight mb-1">
+                        AR Driveway Fit Check
+                      </h4>
+                      <p className="text-white/70 text-sm leading-relaxed">
+                        Scan with your phone's camera to place this RV at life-size scale in your actual driveway using augmented reality.
+                      </p>
+                    </div>
                   </div>
-                  <h4 className="text-white font-display font-black text-lg leading-tight mb-1">
-                    3D Dimensions & Driveway Fit
-                  </h4>
-                  <p className="text-white/70 text-sm leading-relaxed">
-                    Scan with your phone's camera to see this {listing.length}ft RV scaled to your space in augmented reality.
-                  </p>
+                  {/* Mobile: direct link */}
+                  <div className="md:hidden text-center">
+                    <div className="flex items-center justify-center gap-2 mb-2">
+                      <Smartphone className="w-4 h-4 text-[#aff1c8]" />
+                      <span className="text-[#aff1c8] text-xs font-black uppercase tracking-widest">AR Experience</span>
+                    </div>
+                    <h4 className="text-white font-display font-black text-lg leading-tight mb-1">
+                      AR Driveway Fit Check
+                    </h4>
+                    <p className="text-white/70 text-sm mb-4">
+                      Place this RV at life-size scale in your actual driveway.
+                    </p>
+                    <a
+                      href={arUrl}
+                      className="inline-block bg-white text-[#004329] font-black px-6 py-3 rounded-full text-sm hover:bg-[#aff1c8] transition"
+                    >
+                      Open AR Driveway Viewer →
+                    </a>
+                  </div>
                 </div>
-              </div>
-            </div>
+              );
+            })()}
           </div>
 
           {/* ── RIGHT COLUMN ── */}

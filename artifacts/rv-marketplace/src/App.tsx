@@ -22,6 +22,7 @@ import { Discover } from "@/pages/discover";
 import { Contact } from "@/pages/contact";
 import { Trips } from "@/pages/trips";
 import { TripDetail } from "@/pages/trip-detail";
+import { ARDriveway } from "@/pages/ar-driveway";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient({
@@ -58,6 +59,7 @@ function Router() {
       <Route path="/contact" component={Contact} />
       <Route path="/trips" component={Trips} />
       <Route path="/trips/:id" component={TripDetail} />
+      <Route path="/ar" component={ARDriveway} />
       <Route component={NotFound} />
     </Switch>
   );
