@@ -7,6 +7,7 @@ import {
   LogoutMobileSessionResponse,
 } from "@workspace/api-zod";
 import { db, usersTable } from "@workspace/db";
+import { eq } from "drizzle-orm";
 import {
   clearSession,
   getOidcConfig,
@@ -58,14 +59,43 @@ function getSafeReturnTo(value: unknown): string {
 }
 
 async function upsertUser(claims: Record<string, unknown>) {
+  const oidcId = claims.sub as string;
+  const email = (claims.email as string) || null;
+  const firstName = (claims.first_name as string) || null;
+  const lastName = (claims.last_name as string) || null;
+  const profileImageUrl = (claims.profile_image_url || claims.picture) as string | null;
+
+  // If a pre-seeded record exists for this email with a different id (e.g. a
+  // seed placeholder), merge it: update the id to the real OIDC sub so all
+  // future lookups work correctly, and preserve the existing role.
+  if (email) {
+    const [existing] = await db
+      .select()
+      .from(usersTable)
+      .where(eq(usersTable.email, email));
+
+    if (existing && existing.id !== oidcId) {
+      const [updated] = await db
+        .update(usersTable)
+        .set({
+          id: oidcId,
+          firstName: firstName ?? existing.firstName,
+          lastName: lastName ?? existing.lastName,
+          profileImageUrl: profileImageUrl ?? existing.profileImageUrl,
+          updatedAt: new Date(),
+        })
+        .where(eq(usersTable.email, email))
+        .returning();
+      return updated;
+    }
+  }
+
   const userData = {
-    id: claims.sub as string,
-    email: (claims.email as string) || null,
-    firstName: (claims.first_name as string) || null,
-    lastName: (claims.last_name as string) || null,
-    profileImageUrl: (claims.profile_image_url || claims.picture) as
-      | string
-      | null,
+    id: oidcId,
+    email,
+    firstName,
+    lastName,
+    profileImageUrl,
   };
 
   const [user] = await db
@@ -74,7 +104,10 @@ async function upsertUser(claims: Record<string, unknown>) {
     .onConflictDoUpdate({
       target: usersTable.id,
       set: {
-        ...userData,
+        email,
+        firstName,
+        lastName,
+        profileImageUrl,
         updatedAt: new Date(),
       },
     })
