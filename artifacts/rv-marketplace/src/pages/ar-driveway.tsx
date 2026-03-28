@@ -1,73 +1,63 @@
-import { useState, useEffect, useCallback, Component } from "react";
+import { useState, useEffect, useCallback, useRef, Component } from "react";
 import type { ReactNode } from "react";
 import { useSearch, Link } from "wouter";
-import { Caravan, Smartphone, Ruler, RotateCcw, Info, X, ChevronDown, QrCode, ArrowLeft, Monitor } from "lucide-react";
+import { Caravan, Smartphone, Ruler, RotateCcw, Info, X, ChevronDown, QrCode, ArrowLeft, Monitor, Apple } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 
-interface RVModel {
+interface RVDimensions {
   id: string;
   label: string;
-  glb: string;
-  usdz?: string;
   lengthFt: number;
   widthFt: number;
   heightFt: number;
-  poster?: string;
 }
 
-const RV_PRESETS: RVModel[] = [
-  {
-    id: "travel-trailer-28",
-    label: "28' Travel Trailer",
-    glb: "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
-    lengthFt: 28,
-    widthFt: 8,
-    heightFt: 11,
-  },
-  {
-    id: "fifth-wheel-36",
-    label: "36' Fifth Wheel",
-    glb: "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
-    lengthFt: 36,
-    widthFt: 8.5,
-    heightFt: 13,
-  },
-  {
-    id: "class-a-40",
-    label: "40' Class A Motorhome",
-    glb: "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
-    lengthFt: 40,
-    widthFt: 8.5,
-    heightFt: 12.5,
-  },
-  {
-    id: "class-c-25",
-    label: "25' Class C Motorhome",
-    glb: "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
-    lengthFt: 25,
-    widthFt: 8,
-    heightFt: 11,
-  },
-  {
-    id: "class-b-19",
-    label: "19' Class B Van",
-    glb: "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
-    lengthFt: 19,
-    widthFt: 7,
-    heightFt: 9.5,
-  },
+const RV_PRESETS: RVDimensions[] = [
+  { id: "travel-trailer-28", label: "28' Travel Trailer", lengthFt: 28, widthFt: 8,   heightFt: 11 },
+  { id: "fifth-wheel-36",    label: "36' Fifth Wheel",    lengthFt: 36, widthFt: 8.5, heightFt: 13 },
+  { id: "class-a-40",        label: "40' Class A Motorhome", lengthFt: 40, widthFt: 8.5, heightFt: 12.5 },
+  { id: "class-c-25",        label: "25' Class C Motorhome", lengthFt: 25, widthFt: 8,   heightFt: 11 },
+  { id: "class-b-19",        label: "19' Class B Van",    lengthFt: 19, widthFt: 7,   heightFt: 9.5 },
 ];
+
+const FEET_TO_M = 0.3048;
+
+async function generateRvBoxGlb(lengthFt: number, widthFt: number, heightFt: number): Promise<string> {
+  const l = lengthFt * FEET_TO_M;
+  const w = widthFt * FEET_TO_M;
+  const h = heightFt * FEET_TO_M;
+
+  const THREE = await import("three");
+  const { GLTFExporter } = await import("three/examples/jsm/exporters/GLTFExporter.js");
+
+  const geometry = new THREE.BoxGeometry(l, h, w);
+  const material = new THREE.MeshStandardMaterial({ color: 0xc8ccc8, roughness: 0.6, metalness: 0.2 });
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.position.y = h / 2;
+
+  const scene = new THREE.Scene();
+  scene.add(mesh);
+
+  return new Promise((resolve, reject) => {
+    const exporter = new GLTFExporter();
+    exporter.parse(scene, (result) => {
+      const blob = new Blob([result as ArrayBuffer], { type: "model/gltf-binary" });
+      resolve(URL.createObjectURL(blob));
+    }, reject, { binary: true });
+  });
+}
 
 function hasWebGL(): boolean {
   try {
     const canvas = document.createElement("canvas");
-    return !!(
-      canvas.getContext("webgl") ||
-      canvas.getContext("experimental-webgl")
-    );
+    return !!(canvas.getContext("webgl") || canvas.getContext("experimental-webgl"));
   } catch {
     return false;
   }
+}
+
+function isIOS(): boolean {
+  return /iPhone|iPad|iPod/i.test(navigator.userAgent);
 }
 
 class ModelViewerErrorBoundary extends Component<
@@ -91,10 +81,7 @@ function HowItWorksModal({ onClose }: { onClose: () => void }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
       <div className="bg-white rounded-2xl max-w-md w-full p-6 relative shadow-2xl">
-        <button
-          onClick={onClose}
-          className="absolute top-4 right-4 text-zinc-400 hover:text-zinc-600"
-        >
+        <button onClick={onClose} className="absolute top-4 right-4 text-zinc-400 hover:text-zinc-600">
           <X className="h-5 w-5" />
         </button>
         <h3 className="text-lg font-bold text-[#1b1c1c] mb-4">How It Works</h3>
@@ -105,7 +92,7 @@ function HowItWorksModal({ onClose }: { onClose: () => void }) {
           </li>
           <li className="flex gap-3">
             <span className="flex-shrink-0 w-6 h-6 rounded-full bg-[#004329] text-white text-xs flex items-center justify-center font-bold">2</span>
-            <span>Tap <strong>"Place RV in My Driveway"</strong> and allow camera access when prompted.</span>
+            <span>Tap <strong>"Place RV in My Driveway"</strong> and allow camera access when prompted. Works best on Android.</span>
           </li>
           <li className="flex gap-3">
             <span className="flex-shrink-0 w-6 h-6 rounded-full bg-[#004329] text-white text-xs flex items-center justify-center font-bold">3</span>
@@ -117,7 +104,7 @@ function HowItWorksModal({ onClose }: { onClose: () => void }) {
           </li>
           <li className="flex gap-3">
             <span className="flex-shrink-0 w-6 h-6 rounded-full bg-[#004329] text-white text-xs flex items-center justify-center font-bold">5</span>
-            <span>Check if it fits! Dimension labels are overlaid on the model for reference.</span>
+            <span>Check if it fits! The box is drawn to the real dimensions of the RV.</span>
           </li>
         </ol>
         <button
@@ -131,14 +118,14 @@ function HowItWorksModal({ onClose }: { onClose: () => void }) {
   );
 }
 
-function NoWebGLFallback({ model }: { model: RVModel }) {
+function NoWebGLFallback({ model }: { model: RVDimensions }) {
   return (
     <div className="w-full h-[400px] bg-zinc-100 rounded-2xl flex flex-col items-center justify-center gap-4 px-6 text-center border-2 border-dashed border-zinc-300">
       <Monitor className="h-10 w-10 text-zinc-400" />
       <div>
         <p className="font-semibold text-zinc-600 mb-1">3D viewer requires a compatible device</p>
         <p className="text-sm text-zinc-400 max-w-xs">
-          Open this page on your phone or a desktop with a modern GPU to use the interactive 3D and AR viewer.
+          Open this page on your phone or a desktop with a modern GPU to use the 3D and AR viewer.
         </p>
       </div>
       <div className="bg-white rounded-xl px-4 py-2 flex gap-4 text-xs text-zinc-500">
@@ -150,96 +137,145 @@ function NoWebGLFallback({ model }: { model: RVModel }) {
   );
 }
 
-function ModelViewerInner({ model }: { model: RVModel }) {
-  const [loaded, setLoaded] = useState(false);
-  const [webglOk, setWebglOk] = useState<boolean | null>(null);
-
-  useEffect(() => {
-    const ok = hasWebGL();
-    setWebglOk(ok);
-    if (ok) {
-      import("@google/model-viewer").then(() => setLoaded(true));
-    }
-  }, []);
-
-  if (webglOk === false) return <NoWebGLFallback model={model} />;
-
-  if (!loaded) {
-    return (
-      <div className="w-full h-[400px] bg-zinc-100 rounded-2xl flex items-center justify-center">
-        <div className="text-center text-zinc-400">
-          <div className="w-8 h-8 border-2 border-zinc-300 border-t-[#004329] rounded-full animate-spin mx-auto mb-3" />
-          <p className="text-sm">Loading 3D viewer…</p>
-        </div>
-      </div>
-    );
-  }
-
+function iOSNoArNotice({ model }: { model: RVDimensions }) {
   return (
-    <div className="relative w-full">
-      <model-viewer
-        src={model.glb}
-        ios-src={model.usdz || ""}
-        alt={`3D model of ${model.label}`}
-        ar
-        ar-modes="webxr scene-viewer quick-look"
-        ar-scale="fixed"
-        camera-controls
-        touch-action="pan-y"
-        auto-rotate
-        shadow-intensity="1"
-        environment-image="neutral"
-        style={{
-          width: "100%",
-          height: "400px",
-          borderRadius: "1rem",
-          backgroundColor: "#f5f3f3",
-        }}
-      >
-        <button
-          slot="ar-button"
-          style={{
-            position: "absolute",
-            bottom: "1rem",
-            left: "50%",
-            transform: "translateX(-50%)",
-            padding: "0.75rem 1.5rem",
-            background: "#004329",
-            color: "white",
-            borderRadius: "9999px",
-            fontWeight: 600,
-            fontSize: "0.875rem",
-            display: "flex",
-            alignItems: "center",
-            gap: "0.5rem",
-            border: "none",
-            cursor: "pointer",
-            boxShadow: "0 4px 16px rgba(0,67,41,0.4)",
-          }}
-        >
-          📍 Place RV in My Driveway
-        </button>
-      </model-viewer>
-
-      <div className="absolute top-3 right-3 bg-[#1b1c1c]/80 text-white text-xs rounded-xl px-3 py-2 space-y-1 backdrop-blur-sm">
-        <div className="flex items-center gap-1.5">
-          <Ruler className="h-3 w-3" />
-          <span>{model.lengthFt} ft long</span>
-        </div>
-        <div className="flex items-center gap-1.5">
-          <Ruler className="h-3 w-3 rotate-90" />
-          <span>{model.widthFt} ft wide</span>
-        </div>
-        <div className="flex items-center gap-1.5">
-          <Ruler className="h-3 w-3" />
-          <span>{model.heightFt} ft tall</span>
+    <div className="w-full rounded-2xl overflow-hidden border border-zinc-200 bg-white">
+      <div className="bg-zinc-50 border-b border-zinc-200 px-5 py-3 flex items-center gap-2">
+        <Apple className="h-4 w-4 text-zinc-500" />
+        <span className="text-sm font-semibold text-zinc-600">iPhone / iPad Detected</span>
+      </div>
+      <div className="p-5 text-sm text-zinc-600 space-y-3">
+        <p>
+          <strong>AR placement works on Android.</strong> On iPhone and iPad, Apple's AR requires
+          a USDZ file format which we're still rolling out.
+        </p>
+        <p>
+          In the meantime you can still <strong>view the 3D model</strong> by rotating and
+          zooming it below, and use the <strong>dimension cards</strong> to check if it fits.
+        </p>
+        <div className="flex gap-3 text-xs text-zinc-400 border-t border-zinc-100 pt-3">
+          <span><strong className="text-[#004329]">{model.lengthFt} ft</strong> long</span>
+          <span><strong className="text-[#004329]">{model.widthFt} ft</strong> wide</span>
+          <span><strong className="text-[#004329]">{model.heightFt} ft</strong> tall</span>
         </div>
       </div>
     </div>
   );
 }
 
-function ARViewer({ model }: { model: RVModel }) {
+function ModelViewerInner({ model }: { model: RVDimensions }) {
+  const [mvLoaded, setMvLoaded] = useState(false);
+  const [glbUrl, setGlbUrl] = useState<string | null>(null);
+  const [webglOk, setWebglOk] = useState<boolean | null>(null);
+  const [onIOS, setOnIOS] = useState(false);
+  const blobRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    const ok = hasWebGL();
+    setWebglOk(ok);
+    setOnIOS(isIOS());
+    if (ok) {
+      import("@google/model-viewer").then(() => setMvLoaded(true));
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!mvLoaded) return;
+    let cancelled = false;
+    setGlbUrl(null);
+    generateRvBoxGlb(model.lengthFt, model.widthFt, model.heightFt).then((url) => {
+      if (cancelled) { URL.revokeObjectURL(url); return; }
+      if (blobRef.current) URL.revokeObjectURL(blobRef.current);
+      blobRef.current = url;
+      setGlbUrl(url);
+    }).catch(console.error);
+    return () => { cancelled = true; };
+  }, [model.lengthFt, model.widthFt, model.heightFt, mvLoaded]);
+
+  useEffect(() => {
+    return () => { if (blobRef.current) URL.revokeObjectURL(blobRef.current); };
+  }, []);
+
+  if (webglOk === false) return <NoWebGLFallback model={model} />;
+
+  if (!mvLoaded || !glbUrl) {
+    return (
+      <div className="w-full h-[400px] bg-zinc-100 rounded-2xl flex items-center justify-center">
+        <div className="text-center text-zinc-400">
+          <div className="w-8 h-8 border-2 border-zinc-300 border-t-[#004329] rounded-full animate-spin mx-auto mb-3" />
+          <p className="text-sm">Building RV model…</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      {onIOS && iOSNoArNotice({ model })}
+      <div className="relative w-full">
+        <model-viewer
+          src={glbUrl}
+          alt={`3D scale model of a ${model.label} — ${model.lengthFt} ft long, ${model.widthFt} ft wide, ${model.heightFt} ft tall`}
+          ar
+          ar-modes="webxr scene-viewer"
+          ar-scale="fixed"
+          camera-controls
+          touch-action="pan-y"
+          auto-rotate
+          shadow-intensity="1"
+          environment-image="neutral"
+          style={{
+            width: "100%",
+            height: "400px",
+            borderRadius: "1rem",
+            backgroundColor: "#f5f3f3",
+          }}
+        >
+          <button
+            slot="ar-button"
+            style={{
+              position: "absolute",
+              bottom: "1rem",
+              left: "50%",
+              transform: "translateX(-50%)",
+              padding: "0.75rem 1.5rem",
+              background: "#004329",
+              color: "white",
+              borderRadius: "9999px",
+              fontWeight: 600,
+              fontSize: "0.875rem",
+              display: "flex",
+              alignItems: "center",
+              gap: "0.5rem",
+              border: "none",
+              cursor: "pointer",
+              boxShadow: "0 4px 16px rgba(0,67,41,0.4)",
+            }}
+          >
+            📍 Place RV in My Driveway
+          </button>
+        </model-viewer>
+
+        <div className="absolute top-3 right-3 bg-[#1b1c1c]/80 text-white text-xs rounded-xl px-3 py-2 space-y-1 backdrop-blur-sm">
+          <div className="flex items-center gap-1.5">
+            <Ruler className="h-3 w-3" />
+            <span>{model.lengthFt} ft long</span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <Ruler className="h-3 w-3 rotate-90" />
+            <span>{model.widthFt} ft wide</span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <Ruler className="h-3 w-3" />
+            <span>{model.heightFt} ft tall</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ARViewer({ model }: { model: RVDimensions }) {
   return (
     <ModelViewerErrorBoundary fallback={<NoWebGLFallback model={model} />}>
       <ModelViewerInner model={model} />
@@ -251,7 +287,7 @@ export function ARDriveway() {
   const search = useSearch();
   const params = new URLSearchParams(search);
 
-  const [selectedModel, setSelectedModel] = useState<RVModel>(RV_PRESETS[0]);
+  const [selectedModel, setSelectedModel] = useState<RVDimensions>(RV_PRESETS[0]);
   const [showHowTo, setShowHowTo] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
 
@@ -321,7 +357,7 @@ export function ARDriveway() {
               See If This RV Fits<br />in Your Driveway
             </h1>
             <p className="text-zinc-500 max-w-md mx-auto text-sm leading-relaxed">
-              Use your phone's camera to place a life-size RV model in your driveway.
+              Use your phone's camera to place a life-size RV in your driveway.
               Check length, width, and clearance before you buy.
             </p>
           </div>
@@ -354,7 +390,7 @@ export function ARDriveway() {
 
           {isMobile && (
             <p className="text-center text-sm text-[#004329] mt-3 font-semibold">
-              Tap the green button on the 3D model above to start AR
+              Tap "Place RV in My Driveway" above to start AR (Android only)
             </p>
           )}
 
@@ -365,8 +401,8 @@ export function ARDriveway() {
                 <h3 className="font-bold text-white">Scan to View in Your Driveway</h3>
               </div>
               <p className="text-sm text-white/70 mb-6 max-w-sm mx-auto">
-                Scan this QR code with your phone's camera to open the AR experience
-                and place this RV in your actual driveway.
+                Scan with your Android phone's camera to place this RV at life-size scale
+                in your actual driveway using augmented reality.
               </p>
               <div className="inline-block bg-white p-4 rounded-2xl shadow-lg">
                 <QRCodeSVG
@@ -380,7 +416,7 @@ export function ARDriveway() {
               </div>
               <div className="mt-4 flex items-center justify-center gap-2 text-xs text-white/50">
                 <Smartphone className="h-3.5 w-3.5" />
-                <span>Works on iPhone and Android</span>
+                <span>AR placement works on Android · 3D view works on all devices</span>
               </div>
             </div>
           )}
@@ -388,7 +424,7 @@ export function ARDriveway() {
           <div className="grid grid-cols-3 gap-3 mt-6">
             {[
               { label: "Length", value: selectedModel.lengthFt },
-              { label: "Width", value: selectedModel.widthFt },
+              { label: "Width",  value: selectedModel.widthFt },
               { label: "Height", value: selectedModel.heightFt },
             ].map(({ label, value }) => (
               <div key={label} className="bg-white border border-zinc-200 rounded-2xl p-4 text-center">
@@ -412,7 +448,7 @@ export function ARDriveway() {
             <p className="text-xs text-amber-800 leading-relaxed">
               <strong>Visual guide only.</strong> Always measure your driveway and check local
               parking rules, HOA restrictions, and utility clearances before purchasing.
-              The 3D model is approximate and may not reflect the exact shape of every RV.
+              The 3D model is a to-scale box and may not reflect the exact shape of every RV.
               Actual dimensions vary by manufacturer and floor plan.
             </p>
           </div>
