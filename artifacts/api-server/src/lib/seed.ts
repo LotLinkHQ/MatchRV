@@ -1,0 +1,152 @@
+import { db, listingsTable, dealersTable } from "@workspace/db";
+import { sql } from "drizzle-orm";
+import seedListingsRaw from "./seed-listings.json";
+import seedDealersRaw from "./seed-dealers.json";
+
+type SeedListing = {
+  title: string;
+  make: string;
+  model: string;
+  year: number;
+  type: string;
+  price: number;
+  marketValue: number;
+  dealScore: string;
+  dealSavings: number;
+  mileage: number;
+  length: number;
+  slides: number;
+  sleeps: number;
+  location: string;
+  state: string;
+  dealerName: string;
+  dealerId: number;
+  images: string[];
+  daysOnMarket: number;
+  condition: string;
+  isNew: boolean;
+  isFeatured: boolean;
+  widthFt: number;
+  heightFt: number;
+  dryWeight: number;
+  gvwr: number;
+  hitchWeight: number;
+  freshWater: number;
+  greyWater: number;
+  blackWater: number;
+  generator: boolean;
+  solar: boolean;
+  awning: boolean;
+  outdoorKitchen: boolean;
+  washerDryer: boolean;
+  features: string[];
+  description: string;
+};
+
+type SeedDealer = {
+  name: string;
+  city: string;
+  state: string;
+  phone?: string;
+  rating: string;
+  review_count: string;
+  avg_response_time: string;
+  beginner_friendly: string;
+  years_in_business: string;
+  total_listings: string;
+};
+
+const seedListings = seedListingsRaw as SeedListing[];
+const seedDealers = seedDealersRaw as SeedDealer[];
+
+export async function bootstrapSeedData(): Promise<void> {
+  try {
+    const countResult = await db.execute(sql`SELECT COUNT(*) as count FROM listings`);
+    const countRows = (countResult as { rows?: Record<string, unknown>[] }).rows ?? [];
+    const count = Number(countRows[0]?.count ?? 0);
+
+    if (count > 0) {
+      console.log(`[seed] Database already has ${count} listings — skipping seed`);
+      return;
+    }
+
+    console.log("[seed] Empty database detected — seeding real RV listings...");
+
+    await db.execute(sql`DELETE FROM saved_listings`);
+    await db.execute(sql`DELETE FROM listings`);
+    await db.execute(sql`DELETE FROM dealers`);
+
+    // Seed dealers first
+    console.log(`[seed] Inserting ${seedDealers.length} dealers...`);
+    for (const d of seedDealers) {
+      await db.insert(dealersTable).values({
+        name: d.name,
+        city: d.city,
+        state: d.state,
+        phone: d.phone || null,
+        rating: parseFloat(d.rating) || 4.0,
+        reviewCount: parseInt(d.review_count) || 0,
+        avgResponseTime: d.avg_response_time || "< 2 hours",
+        beginnerFriendly: d.beginner_friendly === 't' || d.beginner_friendly === 'true',
+        yearsInBusiness: parseInt(d.years_in_business) || 5,
+        totalListings: parseInt(d.total_listings) || 0,
+      });
+    }
+    console.log(`[seed] ${seedDealers.length} dealers inserted`);
+
+    // Seed listings in batches
+    console.log(`[seed] Inserting ${seedListings.length} listings...`);
+    const batchSize = 50;
+    let inserted = 0;
+    for (let i = 0; i < seedListings.length; i += batchSize) {
+      const batch = seedListings.slice(i, i + batchSize);
+      for (const l of batch) {
+        await db.insert(listingsTable).values({
+          title: l.title,
+          make: l.make,
+          model: l.model,
+          year: l.year,
+          type: l.type,
+          price: l.price,
+          marketValue: l.marketValue,
+          dealScore: l.dealScore,
+          dealSavings: l.dealSavings,
+          mileage: l.mileage,
+          length: l.length,
+          slides: l.slides,
+          sleeps: l.sleeps,
+          location: l.location,
+          state: l.state,
+          dealerName: l.dealerName,
+          dealerId: l.dealerId,
+          images: l.images,
+          daysOnMarket: l.daysOnMarket,
+          condition: l.condition,
+          isNew: l.isNew,
+          isFeatured: l.isFeatured,
+          widthFt: l.widthFt,
+          heightFt: l.heightFt,
+          dryWeight: l.dryWeight,
+          gvwr: l.gvwr,
+          hitchWeight: l.hitchWeight,
+          freshWater: l.freshWater,
+          greyWater: l.greyWater,
+          blackWater: l.blackWater,
+          generator: l.generator,
+          solar: l.solar,
+          awning: l.awning,
+          outdoorKitchen: l.outdoorKitchen,
+          washerDryer: l.washerDryer,
+          features: l.features,
+          description: l.description,
+        });
+        inserted++;
+      }
+      console.log(`[seed] Inserted ${inserted}/${seedListings.length}`);
+    }
+
+    console.log(`[seed] ✓ Seeding complete: ${inserted} real RV listings with dealer photos`);
+  } catch (err) {
+    console.error("[seed] Seeding failed:", err);
+  }
+}

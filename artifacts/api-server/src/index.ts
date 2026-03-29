@@ -1,5 +1,6 @@
 import app from "./app";
 import { bootstrapOwnerAccount } from "./lib/bootstrap";
+import { bootstrapSeedData } from "./lib/seed";
 
 const rawPort = process.env["PORT"];
 
@@ -15,8 +16,10 @@ if (Number.isNaN(port) || port <= 0) {
   throw new Error(`Invalid PORT value: "${rawPort}"`);
 }
 
-bootstrapOwnerAccount().then(() => {
-  app.listen(port, () => {
-    console.log(`Server listening on port ${port}`);
+bootstrapSeedData()
+  .then(() => bootstrapOwnerAccount())
+  .then(() => {
+    app.listen(port, () => {
+      console.log(`Server listening on port ${port}`);
+    });
   });
-});
