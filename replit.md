@@ -49,7 +49,7 @@ lib/
 ├── api-client-react/   # Generated React Query hooks
 ├── api-zod/            # Generated Zod schemas
 ├── db/                 # Drizzle schema (listings, dealers tables)
-│   └── src/seed.ts     # Database seed script (12 RV listings, 5 dealers)
+│   └── src/seed.ts     # Database seed script (335 original listings, 5 dealers)
 └── integrations-anthropic-ai/  # Anthropic SDK via Replit proxy
 ```
 
@@ -73,8 +73,8 @@ The frontend Vite dev server proxies all `/api` requests to `http://localhost:80
 
 ## Database Schema
 
-- `listings` — RV listings with deal scoring, price history, tow specs
-- `dealers` — Dealer profiles with ratings and contact info
+- `listings` — **606 total RV listings** (335 original + 145 Poulsbo RV WA + 126 Fife RV Center WA) with deal scoring, price history, tow specs
+- `dealers` — Dealer profiles (id 60 = Poulsbo RV, id 61 = Fife RV Center); bootstrapped via `bootstrapPoulsboRV()` / `bootstrapFifeRV()` in seed.ts on startup
 - `analytics_events` — Client-side analytics (page views, listing views, searches, tow checks, outfitter sessions); indexed on event_type, created_at, dealer_id, listing_id
 - `users` — Replit Auth users (OIDC)
 - `sessions` — Server-side session store for auth

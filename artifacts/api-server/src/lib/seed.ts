@@ -3,6 +3,7 @@ import { sql } from "drizzle-orm";
 import seedListingsRaw from "./seed-listings.json";
 import seedDealersRaw from "./seed-dealers.json";
 import seedPoulsboRaw from "./seed-poulsbo.json";
+import seedFifeRaw from "./seed-fife.json";
 
 type SeedListing = {
   title: string;
@@ -79,9 +80,32 @@ type PoulsboListing = {
   description: string | null;
 };
 
+type FifeListing = {
+  title: string;
+  make: string;
+  model: string;
+  year: number;
+  type: string;
+  price: number;
+  marketValue: number;
+  dealScore: string;
+  dealSavings: number;
+  location: string;
+  state: string;
+  dealerName: string;
+  images: string[];
+  daysOnMarket: number;
+  condition: string;
+  isNew: boolean;
+  isFeatured: boolean;
+  features: string[];
+  description: string;
+};
+
 const seedListings = seedListingsRaw as SeedListing[];
 const seedDealers = seedDealersRaw as SeedDealer[];
 const seedPoulsbo = seedPoulsboRaw as PoulsboListing[];
+const seedFife = seedFifeRaw as FifeListing[];
 
 export async function bootstrapSeedData(): Promise<void> {
   try {
@@ -231,5 +255,64 @@ export async function bootstrapPoulsboRV(): Promise<void> {
     console.log(`[seed:poulsbo] ✓ Inserted ${inserted} Poulsbo RV listings (WA)`);
   } catch (err) {
     console.error("[seed:poulsbo] Seeding failed:", err);
+  }
+}
+
+export async function bootstrapFifeRV(): Promise<void> {
+  try {
+    const existing = await db.execute(sql`SELECT id FROM dealers WHERE name = 'Fife RV Center' LIMIT 1`);
+    const rows = (existing as { rows?: Record<string, unknown>[] }).rows ?? [];
+    if (rows.length > 0) {
+      console.log("[seed:fife] Fife RV Center already seeded — skipping");
+      return;
+    }
+
+    console.log("[seed:fife] Seeding Fife RV Center dealer and 126 WA listings...");
+
+    const dealerResult = await db.insert(dealersTable).values({
+      name: "Fife RV Center",
+      city: "Fife",
+      state: "WA",
+      phone: "(253) 527-6744",
+      rating: 4.3,
+      reviewCount: 1187,
+      avgResponseTime: "< 2 hours",
+      beginnerFriendly: true,
+      yearsInBusiness: 30,
+      totalListings: 164,
+    }).returning({ id: dealersTable.id });
+
+    const dealerId = dealerResult[0].id;
+    let inserted = 0;
+
+    for (const l of seedFife) {
+      await db.insert(listingsTable).values({
+        title: l.title,
+        make: l.make,
+        model: l.model,
+        year: l.year,
+        type: l.type,
+        price: l.price,
+        marketValue: l.marketValue,
+        dealScore: l.dealScore,
+        dealSavings: l.dealSavings,
+        location: l.location,
+        state: l.state,
+        dealerName: l.dealerName,
+        dealerId,
+        images: l.images,
+        daysOnMarket: l.daysOnMarket,
+        condition: l.condition,
+        isNew: l.isNew,
+        isFeatured: l.isFeatured,
+        features: l.features,
+        description: l.description,
+      });
+      inserted++;
+    }
+
+    console.log(`[seed:fife] ✓ Inserted ${inserted} Fife RV Center listings (WA)`);
+  } catch (err) {
+    console.error("[seed:fife] Seeding failed:", err);
   }
 }
