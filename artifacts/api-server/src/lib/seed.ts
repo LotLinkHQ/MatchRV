@@ -2,6 +2,7 @@ import { db, listingsTable, dealersTable } from "@workspace/db";
 import { sql } from "drizzle-orm";
 import seedListingsRaw from "./seed-listings.json";
 import seedDealersRaw from "./seed-dealers.json";
+import seedPoulsboRaw from "./seed-poulsbo.json";
 
 type SeedListing = {
   title: string;
@@ -56,8 +57,31 @@ type SeedDealer = {
   total_listings: string;
 };
 
+type PoulsboListing = {
+  title: string;
+  make: string;
+  model: string;
+  year: number;
+  type: string;
+  price: number;
+  marketValue: number;
+  dealScore: string;
+  dealSavings: number;
+  location: string;
+  state: string;
+  dealerName: string;
+  images: string[];
+  daysOnMarket: number;
+  condition: string;
+  isNew: boolean;
+  isFeatured: boolean;
+  features: string[];
+  description: string | null;
+};
+
 const seedListings = seedListingsRaw as SeedListing[];
 const seedDealers = seedDealersRaw as SeedDealer[];
+const seedPoulsbo = seedPoulsboRaw as PoulsboListing[];
 
 export async function bootstrapSeedData(): Promise<void> {
   try {
@@ -148,5 +172,64 @@ export async function bootstrapSeedData(): Promise<void> {
     console.log(`[seed] ✓ Seeding complete: ${inserted} real RV listings with dealer photos`);
   } catch (err) {
     console.error("[seed] Seeding failed:", err);
+  }
+}
+
+export async function bootstrapPoulsboRV(): Promise<void> {
+  try {
+    const existing = await db.execute(sql`SELECT id FROM dealers WHERE name = 'Poulsbo RV' LIMIT 1`);
+    const rows = (existing as { rows?: Record<string, unknown>[] }).rows ?? [];
+    if (rows.length > 0) {
+      console.log("[seed:poulsbo] Poulsbo RV already seeded — skipping");
+      return;
+    }
+
+    console.log("[seed:poulsbo] Seeding Poulsbo RV dealer and 145 WA listings...");
+
+    const dealerResult = await db.insert(dealersTable).values({
+      name: "Poulsbo RV",
+      city: "Poulsbo",
+      state: "WA",
+      phone: "(360) 697-7157",
+      rating: 4.4,
+      reviewCount: 2341,
+      avgResponseTime: "< 1 hour",
+      beginnerFriendly: true,
+      yearsInBusiness: 42,
+      totalListings: 172,
+    }).returning({ id: dealersTable.id });
+
+    const dealerId = dealerResult[0].id;
+    let inserted = 0;
+
+    for (const l of seedPoulsbo) {
+      await db.insert(listingsTable).values({
+        title: l.title,
+        make: l.make,
+        model: l.model,
+        year: l.year,
+        type: l.type,
+        price: l.price,
+        marketValue: l.marketValue,
+        dealScore: l.dealScore,
+        dealSavings: l.dealSavings,
+        location: l.location,
+        state: l.state,
+        dealerName: l.dealerName,
+        dealerId,
+        images: l.images,
+        daysOnMarket: l.daysOnMarket,
+        condition: l.condition,
+        isNew: l.isNew,
+        isFeatured: l.isFeatured,
+        features: l.features,
+        description: l.description,
+      });
+      inserted++;
+    }
+
+    console.log(`[seed:poulsbo] ✓ Inserted ${inserted} Poulsbo RV listings (WA)`);
+  } catch (err) {
+    console.error("[seed:poulsbo] Seeding failed:", err);
   }
 }
