@@ -22,30 +22,8 @@ const RV_PRESETS: RVDimensions[] = [
 
 const FEET_TO_M = 0.3048;
 
-async function generateRvBoxGlb(lengthFt: number, widthFt: number, heightFt: number): Promise<string> {
-  const l = lengthFt * FEET_TO_M;
-  const w = widthFt * FEET_TO_M;
-  const h = heightFt * FEET_TO_M;
-
-  const THREE = await import("three");
-  const { GLTFExporter } = await import("three/examples/jsm/exporters/GLTFExporter.js");
-
-  const geometry = new THREE.BoxGeometry(l, h, w);
-  const material = new THREE.MeshStandardMaterial({ color: 0xc8ccc8, roughness: 0.6, metalness: 0.2 });
-  const mesh = new THREE.Mesh(geometry, material);
-  mesh.position.y = h / 2;
-
-  const scene = new THREE.Scene();
-  scene.add(mesh);
-
-  return new Promise((resolve, reject) => {
-    const exporter = new GLTFExporter();
-    exporter.parse(scene, (result) => {
-      const blob = new Blob([result as ArrayBuffer], { type: "model/gltf-binary" });
-      resolve(URL.createObjectURL(blob));
-    }, reject, { binary: true });
-  });
-}
+// Real 3D motorhome model served from public/models/
+const RV_MODEL_URL = "/models/rv-motorhome.glb";
 
 function hasWebGL(): boolean {
   try {
@@ -165,10 +143,25 @@ function iOSNoArNotice({ model }: { model: RVDimensions }) {
 
 function ModelViewerInner({ model }: { model: RVDimensions }) {
   const [mvLoaded, setMvLoaded] = useState(false);
-  const [glbUrl, setGlbUrl] = useState<string | null>(null);
   const [webglOk, setWebglOk] = useState<boolean | null>(null);
   const [onIOS, setOnIOS] = useState(false);
-  const blobRef = useRef<string | null>(null);
+  const [modelScale, setModelScale] = useState("1 1 1");
+  const mvRef = useRef<HTMLElement | null>(null);
+  const nativeDimsRef = useRef<{ l: number; w: number; h: number } | null>(null);
+  const modelUrl = `${import.meta.env.BASE_URL}models/rv-motorhome.glb`;
+
+  const computeAndApplyScale = useCallback((m: RVDimensions) => {
+    if (!nativeDimsRef.current) return;
+    const { l: nL, w: nW, h: nH } = nativeDimsRef.current;
+    if (!nL || !nW || !nH) return;
+    const targetL = m.lengthFt * FEET_TO_M;
+    const targetW = m.widthFt * FEET_TO_M;
+    const targetH = m.heightFt * FEET_TO_M;
+    const sx = targetL / nL;
+    const sy = targetH / nH;
+    const sz = targetW / nW;
+    setModelScale(`${sx.toFixed(4)} ${sy.toFixed(4)} ${sz.toFixed(4)}`);
+  }, []);
 
   useEffect(() => {
     const ok = hasWebGL();
@@ -179,31 +172,46 @@ function ModelViewerInner({ model }: { model: RVDimensions }) {
     }
   }, []);
 
+  // Attach 'load' event listener to model-viewer custom element (not a React synthetic event)
   useEffect(() => {
     if (!mvLoaded) return;
-    let cancelled = false;
-    setGlbUrl(null);
-    generateRvBoxGlb(model.lengthFt, model.widthFt, model.heightFt).then((url) => {
-      if (cancelled) { URL.revokeObjectURL(url); return; }
-      if (blobRef.current) URL.revokeObjectURL(blobRef.current);
-      blobRef.current = url;
-      setGlbUrl(url);
-    }).catch(console.error);
-    return () => { cancelled = true; };
-  }, [model.lengthFt, model.widthFt, model.heightFt, mvLoaded]);
+    const mv = mvRef.current as (HTMLElement & {
+      getDimensions?: () => { x: number; y: number; z: number };
+    }) | null;
+    if (!mv) return;
+    const onLoad = () => {
+      try {
+        if (mv.getDimensions) {
+          const dims = mv.getDimensions();
+          // dims.x = width, dims.y = height, dims.z = depth/length in model-viewer
+          // We treat the longest horizontal axis as length
+          const horizontal = [dims.x, dims.z];
+          const nL = Math.max(...horizontal);
+          const nW = Math.min(...horizontal);
+          const nH = dims.y;
+          nativeDimsRef.current = { l: nL, w: nW, h: nH };
+          computeAndApplyScale(model);
+        }
+      } catch (e) {
+        console.warn("model-viewer getDimensions failed:", e);
+      }
+    };
+    mv.addEventListener("load", onLoad);
+    return () => mv.removeEventListener("load", onLoad);
+  }, [mvLoaded, model, computeAndApplyScale]);
 
   useEffect(() => {
-    return () => { if (blobRef.current) URL.revokeObjectURL(blobRef.current); };
-  }, []);
+    computeAndApplyScale(model);
+  }, [model, computeAndApplyScale]);
 
   if (webglOk === false) return <NoWebGLFallback model={model} />;
 
-  if (!mvLoaded || !glbUrl) {
+  if (!mvLoaded) {
     return (
       <div className="w-full h-[400px] bg-zinc-100 rounded-2xl flex items-center justify-center">
         <div className="text-center text-zinc-400">
           <div className="w-8 h-8 border-2 border-zinc-300 border-t-[#004329] rounded-full animate-spin mx-auto mb-3" />
-          <p className="text-sm">Building RV model…</p>
+          <p className="text-sm">Loading 3D motorhome model…</p>
         </div>
       </div>
     );
@@ -214,8 +222,9 @@ function ModelViewerInner({ model }: { model: RVDimensions }) {
       {onIOS && iOSNoArNotice({ model })}
       <div className="relative w-full">
         <model-viewer
-          src={glbUrl}
-          alt={`3D scale model of a ${model.label} — ${model.lengthFt} ft long, ${model.widthFt} ft wide, ${model.heightFt} ft tall`}
+          ref={(el) => { mvRef.current = el as HTMLElement | null; }}
+          src={modelUrl}
+          alt={`3D model of a ${model.label} — ${model.lengthFt} ft long, ${model.widthFt} ft wide, ${model.heightFt} ft tall`}
           ar
           ar-modes="webxr scene-viewer"
           ar-scale="fixed"
@@ -224,6 +233,7 @@ function ModelViewerInner({ model }: { model: RVDimensions }) {
           auto-rotate
           shadow-intensity="1"
           environment-image="neutral"
+          scale={modelScale}
           style={{
             width: "100%",
             height: "400px",
@@ -448,8 +458,8 @@ export function ARDriveway() {
             <p className="text-xs text-amber-800 leading-relaxed">
               <strong>Visual guide only.</strong> Always measure your driveway and check local
               parking rules, HOA restrictions, and utility clearances before purchasing.
-              The 3D model is a to-scale box and may not reflect the exact shape of every RV.
-              Actual dimensions vary by manufacturer and floor plan.
+              The 3D motorhome model is scaled to the selected dimensions but represents a
+              Class A motorhome body style. Actual shape varies by RV type and manufacturer.
             </p>
           </div>
 
