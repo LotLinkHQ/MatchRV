@@ -4,6 +4,7 @@ import seedListingsRaw from "./seed-listings.json";
 import seedDealersRaw from "./seed-dealers.json";
 import seedPoulsboRaw from "./seed-poulsbo.json";
 import seedFifeRaw from "./seed-fife.json";
+import seedTacomaRaw from "./seed-tacoma.json";
 
 type SeedListing = {
   title: string;
@@ -102,10 +103,13 @@ type FifeListing = {
   description: string;
 };
 
+type TacomaListing = FifeListing;
+
 const seedListings = seedListingsRaw as SeedListing[];
 const seedDealers = seedDealersRaw as SeedDealer[];
 const seedPoulsbo = seedPoulsboRaw as PoulsboListing[];
 const seedFife = seedFifeRaw as FifeListing[];
+const seedTacoma = seedTacomaRaw as TacomaListing[];
 
 export async function bootstrapSeedData(): Promise<void> {
   try {
@@ -314,5 +318,64 @@ export async function bootstrapFifeRV(): Promise<void> {
     console.log(`[seed:fife] ✓ Inserted ${inserted} Fife RV Center listings (WA)`);
   } catch (err) {
     console.error("[seed:fife] Seeding failed:", err);
+  }
+}
+
+export async function bootstrapTacomaRV(): Promise<void> {
+  try {
+    const existing = await db.execute(sql`SELECT id FROM dealers WHERE name = 'Tacoma RV' LIMIT 1`);
+    const rows = (existing as { rows?: Record<string, unknown>[] }).rows ?? [];
+    if (rows.length > 0) {
+      console.log("[seed:tacoma] Tacoma RV already seeded — skipping");
+      return;
+    }
+
+    console.log("[seed:tacoma] Seeding Tacoma RV dealer and 13 WA listings...");
+
+    const dealerResult = await db.insert(dealersTable).values({
+      name: "Tacoma RV",
+      city: "Fife",
+      state: "WA",
+      phone: "(253) 922-8777",
+      rating: 4.5,
+      reviewCount: 412,
+      avgResponseTime: "< 1 hour",
+      beginnerFriendly: true,
+      yearsInBusiness: 25,
+      totalListings: 14,
+    }).returning({ id: dealersTable.id });
+
+    const dealerId = dealerResult[0].id;
+    let inserted = 0;
+
+    for (const l of seedTacoma) {
+      await db.insert(listingsTable).values({
+        title: l.title,
+        make: l.make,
+        model: l.model,
+        year: l.year,
+        type: l.type,
+        price: l.price,
+        marketValue: l.marketValue,
+        dealScore: l.dealScore,
+        dealSavings: l.dealSavings,
+        location: l.location,
+        state: l.state,
+        dealerName: l.dealerName,
+        dealerId,
+        images: l.images,
+        daysOnMarket: l.daysOnMarket,
+        condition: l.condition,
+        isNew: l.isNew,
+        isFeatured: l.isFeatured,
+        features: l.features,
+        description: l.description,
+      });
+      inserted++;
+    }
+
+    console.log(`[seed:tacoma] ✓ Inserted ${inserted} Tacoma RV listings (WA)`);
+  } catch (err) {
+    console.error("[seed:tacoma] Seeding failed:", err);
   }
 }

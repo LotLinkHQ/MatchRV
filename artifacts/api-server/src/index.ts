@@ -1,6 +1,6 @@
 import app from "./app";
 import { bootstrapOwnerAccount } from "./lib/bootstrap";
-import { bootstrapSeedData, bootstrapPoulsboRV, bootstrapFifeRV } from "./lib/seed";
+import { bootstrapSeedData, bootstrapPoulsboRV, bootstrapFifeRV, bootstrapTacomaRV } from "./lib/seed";
 
 const rawPort = process.env["PORT"];
 
@@ -19,6 +19,7 @@ if (Number.isNaN(port) || port <= 0) {
 bootstrapSeedData()
   .then(() => bootstrapPoulsboRV())
   .then(() => bootstrapFifeRV())
+  .then(() => bootstrapTacomaRV())
   .then(() => bootstrapOwnerAccount())
   .then(() => {
     app.listen(port, () => {
