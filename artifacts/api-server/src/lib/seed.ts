@@ -5,6 +5,7 @@ import seedDealersRaw from "./seed-dealers.json";
 import seedPoulsboRaw from "./seed-poulsbo.json";
 import seedFifeRaw from "./seed-fife.json";
 import seedTacomaRaw from "./seed-tacoma.json";
+import seedRVCountryRaw from "./seed-rvcountry.json";
 
 type SeedListing = {
   title: string;
@@ -110,6 +111,7 @@ const seedDealers = seedDealersRaw as SeedDealer[];
 const seedPoulsbo = seedPoulsboRaw as PoulsboListing[];
 const seedFife = seedFifeRaw as FifeListing[];
 const seedTacoma = seedTacomaRaw as TacomaListing[];
+const seedRVCountry = seedRVCountryRaw as FifeListing[];
 
 export async function bootstrapSeedData(): Promise<void> {
   try {
@@ -377,5 +379,64 @@ export async function bootstrapTacomaRV(): Promise<void> {
     console.log(`[seed:tacoma] ✓ Inserted ${inserted} Tacoma RV listings (WA)`);
   } catch (err) {
     console.error("[seed:tacoma] Seeding failed:", err);
+  }
+}
+
+export async function bootstrapRVCountry(): Promise<void> {
+  try {
+    const existing = await db.execute(sql`SELECT id FROM dealers WHERE name = 'RV Country' LIMIT 1`);
+    const rows = (existing as { rows?: Record<string, unknown>[] }).rows ?? [];
+    if (rows.length > 0) {
+      console.log("[seed:rvcountry] RV Country already seeded — skipping");
+      return;
+    }
+
+    console.log("[seed:rvcountry] Seeding RV Country dealer and 253 WA listings...");
+
+    const dealerResult = await db.insert(dealersTable).values({
+      name: "RV Country",
+      city: "Fife",
+      state: "WA",
+      phone: "(253) 922-9100",
+      rating: 4.4,
+      reviewCount: 1853,
+      avgResponseTime: "< 2 hours",
+      beginnerFriendly: true,
+      yearsInBusiness: 35,
+      totalListings: 283,
+    }).returning({ id: dealersTable.id });
+
+    const dealerId = dealerResult[0].id;
+    let inserted = 0;
+
+    for (const l of seedRVCountry) {
+      await db.insert(listingsTable).values({
+        title: l.title,
+        make: l.make,
+        model: l.model,
+        year: l.year,
+        type: l.type,
+        price: l.price,
+        marketValue: l.marketValue,
+        dealScore: l.dealScore,
+        dealSavings: l.dealSavings,
+        location: l.location,
+        state: l.state,
+        dealerName: l.dealerName,
+        dealerId,
+        images: l.images,
+        daysOnMarket: l.daysOnMarket,
+        condition: l.condition,
+        isNew: l.isNew,
+        isFeatured: l.isFeatured,
+        features: l.features,
+        description: l.description,
+      });
+      inserted++;
+    }
+
+    console.log(`[seed:rvcountry] ✓ Inserted ${inserted} RV Country listings (WA)`);
+  } catch (err) {
+    console.error("[seed:rvcountry] Seeding failed:", err);
   }
 }

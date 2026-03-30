@@ -1,6 +1,6 @@
 import app from "./app";
 import { bootstrapOwnerAccount } from "./lib/bootstrap";
-import { bootstrapSeedData, bootstrapPoulsboRV, bootstrapFifeRV, bootstrapTacomaRV } from "./lib/seed";
+import { bootstrapSeedData, bootstrapPoulsboRV, bootstrapFifeRV, bootstrapTacomaRV, bootstrapRVCountry } from "./lib/seed";
 
 const rawPort = process.env["PORT"];
 
@@ -20,6 +20,7 @@ bootstrapSeedData()
   .then(() => bootstrapPoulsboRV())
   .then(() => bootstrapFifeRV())
   .then(() => bootstrapTacomaRV())
+  .then(() => bootstrapRVCountry())
   .then(() => bootstrapOwnerAccount())
   .then(() => {
     app.listen(port, () => {

@@ -73,8 +73,8 @@ The frontend Vite dev server proxies all `/api` requests to `http://localhost:80
 
 ## Database Schema
 
-- `listings` — **619 total RV listings** (335 original + 145 Poulsbo RV WA + 126 Fife RV Center WA + 13 Tacoma RV WA) with deal scoring, price history, tow specs
-- `dealers` — Dealer profiles (id 60 = Poulsbo RV, id 61 = Fife RV Center, id 62 = Tacoma RV); bootstrapped via `bootstrapPoulsboRV()` / `bootstrapFifeRV()` / `bootstrapTacomaRV()` in seed.ts on startup
+- `listings` — **872 total RV listings** (335 original + 145 Poulsbo RV + 126 Fife RV Center + 13 Tacoma RV + 253 RV Country, all WA dealers) with deal scoring, price history, tow specs
+- `dealers` — id 60 = Poulsbo RV, id 61 = Fife RV Center, id 62 = Tacoma RV, id 63 = RV Country; bootstrapped via `bootstrapPoulsboRV()` / `bootstrapFifeRV()` / `bootstrapTacomaRV()` / `bootstrapRVCountry()` in seed.ts on startup
 - `analytics_events` — Client-side analytics (page views, listing views, searches, tow checks, outfitter sessions); indexed on event_type, created_at, dealer_id, listing_id
 - `users` — Replit Auth users (OIDC)
 - `sessions` — Server-side session store for auth
