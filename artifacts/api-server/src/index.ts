@@ -1,6 +1,11 @@
 import app from "./app";
-import { bootstrapOwnerAccount } from "./lib/bootstrap";
-import { bootstrapSeedData, bootstrapPoulsboRV, bootstrapFifeRV, bootstrapTacomaRV, bootstrapRVCountry } from "./lib/seed";
+import {
+  bootstrapSeedData,
+  bootstrapPoulsboRV,
+  bootstrapFifeRV,
+  bootstrapTacomaRV,
+  bootstrapRVCountry,
+} from "./lib/seed";
 
 const rawPort = process.env["PORT"];
 
@@ -16,14 +21,20 @@ if (Number.isNaN(port) || port <= 0) {
   throw new Error(`Invalid PORT value: "${rawPort}"`);
 }
 
-bootstrapSeedData()
-  .then(() => bootstrapPoulsboRV())
-  .then(() => bootstrapFifeRV())
-  .then(() => bootstrapTacomaRV())
-  .then(() => bootstrapRVCountry())
-  .then(() => bootstrapOwnerAccount())
-  .then(() => {
-    app.listen(port, () => {
-      console.log(`Server listening on port ${port}`);
-    });
+async function start() {
+  try {
+    await bootstrapSeedData();
+    await bootstrapPoulsboRV();
+    await bootstrapFifeRV();
+    await bootstrapTacomaRV();
+    await bootstrapRVCountry();
+  } catch (err) {
+    console.error("[bootstrap] Error during seed bootstrap:", err);
+  }
+
+  app.listen(port, () => {
+    console.log(`Server listening on port ${port}`);
   });
+}
+
+start();

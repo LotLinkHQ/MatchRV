@@ -2,66 +2,11 @@ import { useState, useEffect, useRef } from "react";
 import { Layout } from "@/components/layout";
 import { ListingCard } from "@/components/listing-card";
 import { useGetListings, useGetSearchFilters } from "@workspace/api-client-react";
-import { SlidersHorizontal, Search, X, Bookmark, ChevronDown, MapPin } from "lucide-react";
+import { SlidersHorizontal, Search, X, Bookmark, ChevronDown } from "lucide-react";
 import { formatRvType } from "@/lib/utils";
 import { trackEvent } from "@/lib/analytics";
 import { useAppAuth } from "@/contexts/auth-context";
 import { useSearch } from "wouter";
-
-function zipToState(zip: string): string | null {
-  const n = parseInt(zip, 10);
-  if (isNaN(n) || zip.length !== 5) return null;
-  if (n >= 35000 && n <= 36999) return "AL";
-  if (n >= 85000 && n <= 86599) return "AZ";
-  if (n >= 71600 && n <= 72999) return "AR";
-  if (n >= 90001 && n <= 96199) return "CA";
-  if (n >= 80001 && n <= 81699) return "CO";
-  if (n >= 6001  && n <= 6999)  return "CT";
-  if (n >= 19700 && n <= 19999) return "DE";
-  if (n >= 32004 && n <= 34997) return "FL";
-  if (n >= 30001 && n <= 31999) return "GA";
-  if (n >= 96701 && n <= 96898) return "HI";
-  if (n >= 83200 && n <= 83876) return "ID";
-  if (n >= 60001 && n <= 62999) return "IL";
-  if (n >= 46001 && n <= 47997) return "IN";
-  if (n >= 50001 && n <= 52809) return "IA";
-  if (n >= 66002 && n <= 67954) return "KS";
-  if (n >= 40003 && n <= 42788) return "KY";
-  if (n >= 70001 && n <= 71497) return "LA";
-  if (n >= 3901  && n <= 4992)  return "ME";
-  if (n >= 20601 && n <= 21930) return "MD";
-  if (n >= 1001  && n <= 2791)  return "MA";
-  if (n >= 48001 && n <= 49971) return "MI";
-  if (n >= 55001 && n <= 56763) return "MN";
-  if (n >= 38601 && n <= 39776) return "MS";
-  if (n >= 63001 && n <= 65899) return "MO";
-  if (n >= 59001 && n <= 59937) return "MT";
-  if (n >= 68001 && n <= 69367) return "NE";
-  if (n >= 88901 && n <= 89883) return "NV";
-  if (n >= 3031  && n <= 3897)  return "NH";
-  if (n >= 7001  && n <= 8989)  return "NJ";
-  if (n >= 87001 && n <= 88441) return "NM";
-  if (n >= 10001 && n <= 14975) return "NY";
-  if (n >= 27006 && n <= 28909) return "NC";
-  if (n >= 58001 && n <= 58856) return "ND";
-  if (n >= 43001 && n <= 45999) return "OH";
-  if (n >= 73001 && n <= 74966) return "OK";
-  if (n >= 97001 && n <= 97920) return "OR";
-  if (n >= 15001 && n <= 19640) return "PA";
-  if (n >= 2801  && n <= 2940)  return "RI";
-  if (n >= 29001 && n <= 29948) return "SC";
-  if (n >= 57001 && n <= 57799) return "SD";
-  if (n >= 37010 && n <= 38589) return "TN";
-  if (n >= 75001 && n <= 79999) return "TX";
-  if (n >= 84001 && n <= 84784) return "UT";
-  if (n >= 5001  && n <= 5907)  return "VT";
-  if (n >= 20101 && n <= 24658) return "VA";
-  if (n >= 98001 && n <= 99403) return "WA";
-  if (n >= 24701 && n <= 26886) return "WV";
-  if (n >= 53001 && n <= 54990) return "WI";
-  if (n >= 82001 && n <= 83128) return "WY";
-  return null;
-}
 
 function parseQueryFilters(qs: string) {
   const params = new URLSearchParams(qs);
@@ -89,7 +34,6 @@ export function Browse() {
   const [saveSearchMsg, setSaveSearchMsg] = useState("");
   const [showSaveDialog, setShowSaveDialog] = useState(false);
   const [searchName, setSearchName] = useState("");
-  const [zipInput, setZipInput] = useState("");
   const trackedRef = useRef(false);
   const { isAuthenticated, login } = useAppAuth();
 
@@ -217,70 +161,10 @@ export function Browse() {
         </div>
       </div>
 
-      {/* Location */}
-      <div>
-        <div className="flex items-center gap-2 mb-4">
-          <MapPin className="w-4 h-4 text-[#2a6a4a]" />
-          <h4 className="font-black text-xs uppercase tracking-widest text-[#404942]">Location</h4>
-        </div>
-        <div className="relative">
-          <input
-            type="text"
-            inputMode="numeric"
-            maxLength={5}
-            placeholder="Enter ZIP code"
-            value={zipInput}
-            onChange={(e) => {
-              const val = e.target.value.replace(/\D/g, "").slice(0, 5);
-              setZipInput(val);
-              if (val.length === 5) {
-                const st = zipToState(val);
-                setFilters(prev => ({ ...prev, state: st ?? undefined }));
-              } else {
-                setFilters(prev => ({ ...prev, state: undefined }));
-              }
-            }}
-            className="w-full px-4 py-2.5 rounded-xl border-2 border-[#e3e2e2] bg-[#f5f3f3] text-sm font-semibold text-[#1b1c1c] placeholder:text-[#707972] focus:outline-none focus:border-[#2a6a4a] transition-colors"
-          />
-          {zipInput.length === 5 && (
-            <div className={`mt-2 text-xs font-bold px-3 py-1.5 rounded-lg flex items-center gap-1.5 ${
-              zipToState(zipInput)
-                ? "bg-[#004329]/10 text-[#004329]"
-                : "bg-amber-50 text-amber-700"
-            }`}>
-              <MapPin className="w-3 h-3" />
-              {zipToState(zipInput)
-                ? `Showing dealers in ${zipToState(zipInput)}`
-                : "No dealers found near this ZIP"}
-            </div>
-          )}
-        </div>
-        {filterOptions?.states && filterOptions.states.length > 0 && (
-          <div className="mt-3 flex flex-wrap gap-1.5">
-            {filterOptions.states.filter(s => s !== "US").map(s => (
-              <button
-                key={s}
-                onClick={() => {
-                  setZipInput("");
-                  handleFilterChange("state", s);
-                }}
-                className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${
-                  filters.state === s
-                    ? "bg-[#004329] text-white"
-                    : "bg-[#f5f3f3] text-[#404942] hover:bg-[#e9e8e7]"
-                }`}
-              >
-                {s}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-
       {/* Reset */}
       {hasActiveFilters && (
         <button
-          onClick={() => { setFilters({}); setSearch(""); setZipInput(""); setShowMobileFilters(false); }}
+          onClick={() => { setFilters({}); setSearch(""); setShowMobileFilters(false); }}
           className="w-full text-[#924c00] text-sm font-bold hover:text-[#6f3800] transition-colors pt-2"
         >
           Reset All Filters

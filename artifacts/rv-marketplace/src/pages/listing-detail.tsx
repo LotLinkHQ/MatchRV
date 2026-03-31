@@ -347,7 +347,7 @@ export function ListingDetail() {
           {/* ── RIGHT COLUMN ── */}
           <div className="space-y-5">
 
-            {/* Sticky compact action card — price + CTAs only */}
+            {/* Sticky action card */}
             <div className="bg-white rounded-[2rem] border border-[#e3e2e2] p-6 shadow-xl sticky top-24">
               <div className="text-center mb-6">
                 <div className="font-display font-black text-4xl text-[#004329] tracking-tight">
@@ -432,61 +432,61 @@ export function ListingDetail() {
                   </div>
                 </div>
               )}
+
+              {/* Dealer */}
+              {listing.dealer && (
+                <div className="mt-6 pt-6 border-t border-[#e3e2e2]">
+                  <div className="text-[10px] font-black uppercase tracking-widest text-[#707972] mb-4">Offered By</div>
+                  <div className="flex items-start gap-3">
+                    <div className="w-12 h-12 rounded-2xl bg-[#004329] flex items-center justify-center font-black text-xl text-white flex-shrink-0">
+                      {listing.dealer.name.charAt(0)}
+                    </div>
+                    <div>
+                      <div className="font-bold text-[#1b1c1c]">{listing.dealer.name}</div>
+                      <div className="text-xs text-[#707972]">{listing.dealer.city}, {listing.dealer.state}</div>
+                      <div className="text-xs font-bold text-amber-600 mt-0.5">
+                        ★ {listing.dealer.rating?.toFixed(1)} · {listing.dealer.reviewCount} reviews
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="mt-5" id="contact-dealer-form">
+                    {contactSent ? (
+                      <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl text-emerald-800 text-sm flex items-center gap-2">
+                        <Check className="w-4 h-4" /> Message sent to {listing.dealer.name}
+                      </div>
+                    ) : (
+                      <>
+                        <textarea
+                          placeholder={`Ask ${listing.dealer.name} about this ${listing.year} ${listing.make}…`}
+                          value={contactMsg}
+                          onChange={(e) => setContactMsg(e.target.value)}
+                          className="w-full min-h-[80px] p-4 rounded-2xl border-2 border-[#e3e2e2] bg-[#faf9f8] text-sm resize-none focus:outline-none focus:border-[#2a6a4a] text-[#1b1c1c] placeholder:text-[#707972]"
+                        />
+                        <button
+                          disabled={!contactMsg.trim()}
+                          className="w-full mt-2 py-3.5 rounded-2xl bg-[#004329] text-white font-bold text-sm flex items-center justify-center gap-2 hover:bg-[#1a5c3d] transition-colors disabled:opacity-40"
+                          onClick={async () => {
+                            if (!isAuthenticated) { login(); return; }
+                            const r = await fetch("/api/user/messages", {
+                              method: "POST", credentials: "include",
+                              headers: { "Content-Type": "application/json" },
+                              body: JSON.stringify({ dealerId: listing.dealerId, listingId: listing.id, body: contactMsg }),
+                            });
+                            if (!r.ok) return;
+                            setContactSent(true);
+                            setContactMsg("");
+                            trackEvent("dealer_contact", { listingId: listing.id, dealerId: listing.dealerId as number });
+                          }}
+                        >
+                          <Send className="w-4 h-4" /> Contact Dealer
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
-
-            {/* Dealer card — scrolls normally, not sticky */}
-            {listing.dealer && (
-              <div className="bg-white rounded-[2rem] border border-[#e3e2e2] p-6">
-                <div className="text-[10px] font-black uppercase tracking-widest text-[#707972] mb-4">Offered By</div>
-                <div className="flex items-start gap-3">
-                  <div className="w-12 h-12 rounded-2xl bg-[#004329] flex items-center justify-center font-black text-xl text-white flex-shrink-0">
-                    {listing.dealer.name.charAt(0)}
-                  </div>
-                  <div>
-                    <div className="font-bold text-[#1b1c1c]">{listing.dealer.name}</div>
-                    <div className="text-xs text-[#707972]">{listing.dealer.city}, {listing.dealer.state}</div>
-                    <div className="text-xs font-bold text-amber-600 mt-0.5">
-                      ★ {listing.dealer.rating?.toFixed(1)} · {listing.dealer.reviewCount} reviews
-                    </div>
-                  </div>
-                </div>
-
-                <div className="mt-5" id="contact-dealer-form">
-                  {contactSent ? (
-                    <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl text-emerald-800 text-sm flex items-center gap-2">
-                      <Check className="w-4 h-4" /> Message sent to {listing.dealer.name}
-                    </div>
-                  ) : (
-                    <>
-                      <textarea
-                        placeholder={`Ask ${listing.dealer.name} about this ${listing.year} ${listing.make}…`}
-                        value={contactMsg}
-                        onChange={(e) => setContactMsg(e.target.value)}
-                        className="w-full min-h-[80px] p-4 rounded-2xl border-2 border-[#e3e2e2] bg-[#faf9f8] text-sm resize-none focus:outline-none focus:border-[#2a6a4a] text-[#1b1c1c] placeholder:text-[#707972]"
-                      />
-                      <button
-                        disabled={!contactMsg.trim()}
-                        className="w-full mt-2 py-3.5 rounded-2xl bg-[#004329] text-white font-bold text-sm flex items-center justify-center gap-2 hover:bg-[#1a5c3d] transition-colors disabled:opacity-40"
-                        onClick={async () => {
-                          if (!isAuthenticated) { login(); return; }
-                          const r = await fetch("/api/user/messages", {
-                            method: "POST", credentials: "include",
-                            headers: { "Content-Type": "application/json" },
-                            body: JSON.stringify({ dealerId: listing.dealerId, listingId: listing.id, body: contactMsg }),
-                          });
-                          if (!r.ok) return;
-                          setContactSent(true);
-                          setContactMsg("");
-                          trackEvent("dealer_contact", { listingId: listing.id, dealerId: listing.dealerId as number });
-                        }}
-                      >
-                        <Send className="w-4 h-4" /> Contact Dealer
-                      </button>
-                    </>
-                  )}
-                </div>
-              </div>
-            )}
 
             {/* Tow Check */}
             <div className="bg-[#004329] text-white rounded-[2rem] p-6 relative overflow-hidden">

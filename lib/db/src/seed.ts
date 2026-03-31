@@ -1,23 +1,8 @@
 import { db } from "./index";
-import { usersTable } from "./schema/auth";
 import { dealersTable, listingsTable } from "./schema/listings";
 
 async function seed() {
   console.log("Seeding database...");
-
-  await db
-    .insert(usersTable)
-    .values({
-      email: "jonathan@lotlink.io",
-      firstName: "Jonathan",
-      role: "owner",
-    })
-    .onConflictDoUpdate({
-      target: usersTable.email,
-      set: { role: "owner", updatedAt: new Date() },
-    });
-
-  console.log("Owner account seeded: jonathan@lotlink.io");
 
   await db.delete(listingsTable);
   await db.delete(dealersTable);
