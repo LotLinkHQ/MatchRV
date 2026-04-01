@@ -34,47 +34,55 @@ export function useChatSession() {
     const newMessages = [...messages, userMsg];
     setMessages(newMessages);
 
-    try {
-      const response = await chatMutation.mutateAsync({
-        data: {
-          messages: newMessages,
-          sessionId,
-          buyerProfile: profile,
-        }
-      });
+    const attemptRequest = async (attemptsLeft: number): Promise<void> => {
+      try {
+        const response = await chatMutation.mutateAsync({
+          data: {
+            messages: newMessages,
+            sessionId,
+            buyerProfile: profile,
+          }
+        });
 
-      setMessages(prev => [...prev, { role: "assistant", content: response.message }]);
-      
-      if (response.sessionId) setSessionId(response.sessionId);
-      if (response.updatedProfile) setProfile(response.updatedProfile);
-      if (response.recommendations) setRecommendations(response.recommendations);
-      if (response.stage) {
-        setStage(response.stage);
-        const shouldTrack = (response.stage === "matching" || response.stage === "complete")
-          && trackedStage.current !== response.stage;
-        if (shouldTrack) {
-          trackedStage.current = response.stage;
-          const p = response.updatedProfile ?? profile;
-          trackEvent("outfitter_session", {
-            metadata: {
-              rvType: p.rvType,
-              useCase: p.useCase,
-              maxBudget: p.maxBudget,
-              travelers: p.travelers,
-              towVehicle: p.towVehicle,
-              stage: response.stage,
-            },
-          });
+        setMessages(prev => [...prev, { role: "assistant", content: response.message }]);
+        
+        if (response.sessionId) setSessionId(response.sessionId);
+        if (response.updatedProfile) setProfile(response.updatedProfile);
+        if (response.recommendations) setRecommendations(response.recommendations);
+        if (response.stage) {
+          setStage(response.stage);
+          const shouldTrack = (response.stage === "matching" || response.stage === "complete")
+            && trackedStage.current !== response.stage;
+          if (shouldTrack) {
+            trackedStage.current = response.stage;
+            const p = response.updatedProfile ?? profile;
+            trackEvent("outfitter_session", {
+              metadata: {
+                rvType: p.rvType,
+                useCase: p.useCase,
+                maxBudget: p.maxBudget,
+                travelers: p.travelers,
+                towVehicle: p.towVehicle,
+                stage: response.stage,
+              },
+            });
+          }
         }
+      } catch (error) {
+        if (attemptsLeft > 1) {
+          // Wait briefly then retry automatically
+          await new Promise(resolve => setTimeout(resolve, 1500));
+          return attemptRequest(attemptsLeft - 1);
+        }
+        console.error("Failed to send message after retries:", error);
+        setMessages(prev => [...prev, { 
+          role: "assistant", 
+          content: "Sorry, I had a brief connection issue. Go ahead and send that again!" 
+        }]);
       }
-      
-    } catch (error) {
-      console.error("Failed to send message:", error);
-      setMessages(prev => [...prev, { 
-        role: "assistant", 
-        content: "I'm sorry, I hit a snag on the trail. Could you repeat that?" 
-      }]);
-    }
+    };
+
+    await attemptRequest(3);
   }, [messages, sessionId, profile, chatMutation]);
 
   return {

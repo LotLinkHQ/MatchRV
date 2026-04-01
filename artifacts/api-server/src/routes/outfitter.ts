@@ -21,7 +21,7 @@ YOUR CONVERSATION FLOW (Golden Ticket methodology):
 4. TRADE - Do they have a trade-in?
 5. TOW VEHICLE - What do they drive? (only if looking at towables)
 6. SIZE - Any length preference? (Use the "stretch technique" gently)
-7. BUDGET - "Do you plan to make payments or pay cash?" (NEVER ask "what's your budget?" directly)
+7. BUDGET - Ask "Do you plan to make payments or pay cash?" first. If payments, ask their comfortable monthly payment range. Then anchor on down payment: "And how much were you thinking for a down payment?" — this is critical for financing.
 8. MATCHING - Provide personalized recommendations
 
 KEY RULES:
@@ -31,7 +31,7 @@ KEY RULES:
 - Match on lifestyle and use case, NOT on a feature checklist
 - For the "who" question, ask follow-up about frequency: "How often will the grandkids come?" changes the recommendation
 - For size: gently expand parameters ("If the perfect unit was 2ft longer with everything you want, would that be open to looking?")
-- For budget: ask "payments or cash?" first, then the range
+- For budget: ask "payments or cash?" first, then monthly payment range, then ALWAYS ask about down payment before moving to matching
 - NEVER show anything over budget
 - If first-time buyer, be educational and reassuring
 - The RV market is $35.9B — don't be intimidated by any budget
@@ -52,6 +52,7 @@ After each message, extract any buyer profile data you've learned. Output a JSON
   "minBudget": null,
   "maxBudget": null,
   "monthlyPayment": null,
+  "downPayment": null,
   "minLength": null,
   "maxLength": null,
   "mustHaves": [],
@@ -120,20 +121,17 @@ router.post("/outfitter/chat", async (req, res) => {
     if ((stage === "matching" || stage === "complete") && updatedProfile) {
       const profile = updatedProfile as Record<string, unknown>;
       const conditions: string[] = [];
-      const params: unknown[] = [];
-      let paramIdx = 1;
 
-      if (profile.rvType) {
-        conditions.push(`type = $${paramIdx++}`);
-        params.push(profile.rvType);
+      // Safe: rvType is constrained to known enum values from the AI system prompt
+      const allowedTypes = ["travel_trailer","fifth_wheel","class_a","class_b","class_c","toy_hauler","popup_camper","truck_camper"];
+      if (profile.rvType && allowedTypes.includes(String(profile.rvType))) {
+        conditions.push(`type = '${String(profile.rvType).replace(/'/g, "''")}'`);
       }
-      if (profile.maxBudget) {
-        conditions.push(`price <= $${paramIdx++}`);
-        params.push(Number(profile.maxBudget));
+      if (profile.maxBudget && !isNaN(Number(profile.maxBudget))) {
+        conditions.push(`price <= ${Number(profile.maxBudget)}`);
       }
-      if (profile.minBudget) {
-        conditions.push(`price >= $${paramIdx++}`);
-        params.push(Number(profile.minBudget));
+      if (profile.minBudget && !isNaN(Number(profile.minBudget))) {
+        conditions.push(`price >= ${Number(profile.minBudget)}`);
       }
 
       const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
@@ -162,16 +160,13 @@ router.post("/outfitter/recommendations", async (req, res) => {
     const profile = req.body as Record<string, unknown>;
 
     const conditions: string[] = [];
-    const params: unknown[] = [];
-    let paramIdx = 1;
 
-    if (profile.rvType) {
-      conditions.push(`type = $${paramIdx++}`);
-      params.push(profile.rvType);
+    const allowedTypes = ["travel_trailer","fifth_wheel","class_a","class_b","class_c","toy_hauler","popup_camper","truck_camper"];
+    if (profile.rvType && allowedTypes.includes(String(profile.rvType))) {
+      conditions.push(`type = '${String(profile.rvType).replace(/'/g, "''")}'`);
     }
-    if (profile.maxBudget) {
-      conditions.push(`price <= $${paramIdx++}`);
-      params.push(Number(profile.maxBudget));
+    if (profile.maxBudget && !isNaN(Number(profile.maxBudget))) {
+      conditions.push(`price <= ${Number(profile.maxBudget)}`);
     }
 
     const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
