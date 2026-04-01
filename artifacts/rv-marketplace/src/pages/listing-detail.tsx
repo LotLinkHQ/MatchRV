@@ -35,6 +35,58 @@ function SpecItem({ label, value }: { label: string; value: string | number }) {
   );
 }
 
+interface OutfitterSession {
+  sessionId: string;
+  profile: Record<string, unknown>;
+  messages: { role: string; content: string }[];
+  updatedAt: string;
+}
+
+function getOutfitterSession(): OutfitterSession | null {
+  try {
+    const raw = localStorage.getItem("rv_outfitter_session");
+    return raw ? JSON.parse(raw) : null;
+  } catch { return null; }
+}
+
+async function submitLead(params: {
+  listing: { id: number; title?: string; make?: string; model?: string; year?: number; price?: number; type?: string; dealerId?: unknown; dealer?: { name?: string; city?: string; state?: string } };
+  message?: string;
+  leadSource: string;
+  outfitterSession: OutfitterSession | null;
+  BASE: string;
+}) {
+  const { listing, message, leadSource, outfitterSession, BASE } = params;
+  try {
+    await fetch(`${BASE}api/leads`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        sessionId: outfitterSession?.sessionId ?? null,
+        listingId: listing.id,
+        dealerId: listing.dealerId ?? null,
+        listingSnapshot: {
+          title: listing.title,
+          make: listing.make,
+          model: listing.model,
+          year: listing.year,
+          price: listing.price,
+          type: listing.type,
+          dealerName: listing.dealer?.name,
+          dealerCity: listing.dealer?.city,
+          dealerState: listing.dealer?.state,
+        },
+        buyerProfile: outfitterSession?.profile ?? {},
+        conversation: outfitterSession?.messages ?? [],
+        message: message ?? null,
+        leadSource,
+      }),
+    });
+  } catch { /* silently fail — don't block user action */ }
+}
+
+const BASE = import.meta.env.BASE_URL || "/";
+
 export function ListingDetail() {
   const [, params] = useRoute("/listing/:id");
   const listingId = parseInt(params?.id || "0");
@@ -43,6 +95,7 @@ export function ListingDetail() {
   const [towForm, setTowForm] = useState({ make: "", model: "", year: "" });
   const [towResult, setTowResult] = useState<TowMatchResponse | null>(null);
   const trackedView = useRef(false);
+  const savedLeadFired = useRef(false);
   const { isAuthenticated, isSaved, toggleSave, login } = useAppAuth();
   const [contactMsg, setContactMsg] = useState("");
   const [contactSent, setContactSent] = useState(false);
@@ -375,6 +428,11 @@ export function ListingDetail() {
                   onClick={() => {
                     if (!isAuthenticated) { login(); return; }
                     toggleSave(listing.id);
+                    // Capture "saved" lead on first save
+                    if (!isSaved(listing.id) && !savedLeadFired.current) {
+                      savedLeadFired.current = true;
+                      submitLead({ listing, leadSource: "saved_listing", outfitterSession: getOutfitterSession(), BASE });
+                    }
                   }}
                   className={`flex-1 py-3 rounded-2xl border-2 font-bold text-sm flex items-center justify-center gap-2 transition-colors ${
                     isSaved(listing.id)
@@ -468,12 +526,20 @@ export function ListingDetail() {
                           className="w-full mt-2 py-3.5 rounded-2xl bg-[#004329] text-white font-bold text-sm flex items-center justify-center gap-2 hover:bg-[#1a5c3d] transition-colors disabled:opacity-40"
                           onClick={async () => {
                             if (!isAuthenticated) { login(); return; }
-                            const r = await fetch("/api/user/messages", {
+                            const r = await fetch(`${BASE}api/user/messages`, {
                               method: "POST", credentials: "include",
                               headers: { "Content-Type": "application/json" },
                               body: JSON.stringify({ dealerId: listing.dealerId, listingId: listing.id, body: contactMsg }),
                             });
                             if (!r.ok) return;
+                            // Fire lead capture with full AI Outfitter profile + conversation
+                            submitLead({
+                              listing,
+                              message: contactMsg,
+                              leadSource: "contact_dealer",
+                              outfitterSession: getOutfitterSession(),
+                              BASE,
+                            });
                             setContactSent(true);
                             setContactMsg("");
                             trackEvent("dealer_contact", { listingId: listing.id, dealerId: listing.dealerId as number });

@@ -8,6 +8,7 @@ import authRouter from "./auth";
 import userRouter from "./user";
 import siteRouter from "./site";
 import tripsRouter from "./trips";
+import leadsRouter from "./leads";
 
 const router: IRouter = Router();
 
@@ -20,5 +21,6 @@ router.use(searchRouter);
 router.use(analyticsRouter);
 router.use(siteRouter);
 router.use(tripsRouter);
+router.use(leadsRouter);
 
 export default router;

@@ -47,7 +47,18 @@ export function useChatSession() {
         setMessages(prev => [...prev, { role: "assistant", content: response.message }]);
         
         if (response.sessionId) setSessionId(response.sessionId);
-        if (response.updatedProfile) setProfile(response.updatedProfile);
+        if (response.updatedProfile) {
+          setProfile(response.updatedProfile);
+          // Persist profile + conversation to localStorage so listing pages can attach it to leads
+          try {
+            localStorage.setItem("rv_outfitter_session", JSON.stringify({
+              sessionId: response.sessionId ?? sessionId,
+              profile: response.updatedProfile,
+              messages: [...newMessages, { role: "assistant", content: response.message }],
+              updatedAt: new Date().toISOString(),
+            }));
+          } catch { /* ignore */ }
+        }
         if (response.recommendations) setRecommendations(response.recommendations);
         if (response.stage) {
           setStage(response.stage);
