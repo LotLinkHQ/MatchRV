@@ -5,6 +5,7 @@ import {
   bootstrapFifeRV,
   bootstrapTacomaRV,
   bootstrapRVCountry,
+  bootstrapTruckCityRV,
 } from "./lib/seed";
 
 const rawPort = process.env["PORT"];
@@ -28,6 +29,7 @@ async function start() {
     await bootstrapFifeRV();
     await bootstrapTacomaRV();
     await bootstrapRVCountry();
+    await bootstrapTruckCityRV();
   } catch (err) {
     console.error("[bootstrap] Error during seed bootstrap:", err);
   }

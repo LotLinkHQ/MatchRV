@@ -6,6 +6,7 @@ import seedPoulsboRaw from "./seed-poulsbo.json";
 import seedFifeRaw from "./seed-fife.json";
 import seedTacomaRaw from "./seed-tacoma.json";
 import seedRVCountryRaw from "./seed-rvcountry.json";
+import seedTruckCityRaw from "./seed-truckcity.json";
 
 type SeedListing = {
   title: string;
@@ -112,6 +113,27 @@ const seedPoulsbo = seedPoulsboRaw as PoulsboListing[];
 const seedFife = seedFifeRaw as FifeListing[];
 const seedTacoma = seedTacomaRaw as TacomaListing[];
 const seedRVCountry = seedRVCountryRaw as FifeListing[];
+
+type TruckCityListing = {
+  title: string;
+  make: string;
+  model: string;
+  year: number;
+  type: string;
+  price: number;
+  mileage: number;
+  length_ft: number | null;
+  slides: number;
+  sleeps: number | null;
+  vin: string | null;
+  stock_number: string | null;
+  condition: string;
+  description: string | null;
+  features: string[];
+  images: string[];
+};
+
+const seedTruckCity = seedTruckCityRaw as TruckCityListing[];
 
 export async function bootstrapSeedData(): Promise<void> {
   try {
@@ -438,5 +460,73 @@ export async function bootstrapRVCountry(): Promise<void> {
     console.log(`[seed:rvcountry] ✓ Inserted ${inserted} RV Country listings (WA)`);
   } catch (err) {
     console.error("[seed:rvcountry] Seeding failed:", err);
+  }
+}
+
+export async function bootstrapTruckCityRV(): Promise<void> {
+  try {
+    const existing = await db.execute(sql`SELECT id FROM dealers WHERE name = 'Truck City RV' AND city = 'Sumner' LIMIT 1`);
+    const rows = (existing as { rows?: Record<string, unknown>[] }).rows ?? [];
+    if (rows.length > 0) {
+      console.log("[seed:truckcity] Truck City RV already seeded — skipping");
+      return;
+    }
+
+    console.log("[seed:truckcity] Seeding Truck City RV dealer and listings...");
+
+    const dealerResult = await db.insert(dealersTable).values({
+      name: "Truck City RV",
+      city: "Sumner",
+      state: "WA",
+      phone: "(253) 863-5900",
+      rating: 4.3,
+      reviewCount: 87,
+      avgResponseTime: "< 2 hours",
+      beginnerFriendly: false,
+      yearsInBusiness: 25,
+      totalListings: seedTruckCity.length,
+    }).returning({ id: dealersTable.id });
+
+    const dealerId = dealerResult[0].id;
+    let inserted = 0;
+
+    for (const l of seedTruckCity) {
+      const price = l.price ?? 0;
+      const marketValue = Math.round(price * 1.08);
+      const dealSavings = Math.round(marketValue - price);
+
+      await db.insert(listingsTable).values({
+        title: l.title,
+        make: l.make,
+        model: l.model,
+        year: l.year,
+        type: l.type,
+        price,
+        marketValue,
+        dealScore: "good_deal",
+        dealSavings,
+        mileage: l.mileage ?? 0,
+        length: l.length_ft ?? undefined,
+        slides: l.slides ?? 0,
+        sleeps: l.sleeps ?? 2,
+        location: "Sumner, WA",
+        state: "WA",
+        dealerName: "Truck City RV",
+        dealerId,
+        vin: l.vin ?? undefined,
+        condition: l.condition ?? "used",
+        isNew: l.condition === "new",
+        isFeatured: false,
+        description: l.description ?? undefined,
+        features: l.features ?? [],
+        images: l.images ?? [],
+        daysOnMarket: 0,
+      });
+      inserted++;
+    }
+
+    console.log(`[seed:truckcity] ✓ Inserted ${inserted} Truck City RV listings (Sumner, WA)`);
+  } catch (err) {
+    console.error("[seed:truckcity] Seeding failed:", err);
   }
 }
