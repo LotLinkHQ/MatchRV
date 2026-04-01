@@ -7,6 +7,7 @@ import { formatRvType } from "@/lib/utils";
 import { trackEvent } from "@/lib/analytics";
 import { useAppAuth } from "@/contexts/auth-context";
 import { useSearch } from "wouter";
+import { LocationSearch } from "@/components/location-search";
 
 function parseQueryFilters(qs: string) {
   const params = new URLSearchParams(qs);
@@ -34,6 +35,7 @@ export function Browse() {
   const [saveSearchMsg, setSaveSearchMsg] = useState("");
   const [showSaveDialog, setShowSaveDialog] = useState(false);
   const [searchName, setSearchName] = useState("");
+  const [locationLabel, setLocationLabel] = useState("");
   const trackedRef = useRef(false);
   const { isAuthenticated, login } = useAppAuth();
 
@@ -86,6 +88,24 @@ export function Browse() {
         <button onClick={() => setShowMobileFilters(false)} className="p-2 rounded-full hover:bg-[#efeded]">
           <X className="w-5 h-5 text-[#404942]" />
         </button>
+      </div>
+
+      {/* Location */}
+      <div>
+        <div className="flex items-center gap-2 mb-3">
+          <h4 className="font-black text-xs uppercase tracking-widest text-[#404942]">Location</h4>
+        </div>
+        <LocationSearch
+          value={locationLabel}
+          onSelect={(_city, state, label) => {
+            setLocationLabel(label);
+            setFilters(prev => ({ ...prev, state }));
+          }}
+          onClear={() => {
+            setLocationLabel("");
+            setFilters(prev => { const f = { ...prev }; delete f.state; return f; });
+          }}
+        />
       </div>
 
       {/* RV Type */}
@@ -164,7 +184,7 @@ export function Browse() {
       {/* Reset */}
       {hasActiveFilters && (
         <button
-          onClick={() => { setFilters({}); setSearch(""); setShowMobileFilters(false); }}
+          onClick={() => { setFilters({}); setSearch(""); setLocationLabel(""); setShowMobileFilters(false); }}
           className="w-full text-[#924c00] text-sm font-bold hover:text-[#6f3800] transition-colors pt-2"
         >
           Reset All Filters
@@ -261,7 +281,7 @@ export function Browse() {
             </h1>
             {hasActiveFilters && (
               <button
-                onClick={() => { setFilters({}); setSearch(""); }}
+                onClick={() => { setFilters({}); setSearch(""); setLocationLabel(""); }}
                 className="text-sm text-[#924c00] font-bold hover:underline"
               >
                 Clear filters
@@ -283,7 +303,7 @@ export function Browse() {
                 We couldn't find any RVs matching your filters. Try broadening your search.
               </p>
               <button
-                onClick={() => { setFilters({}); setSearch(""); }}
+                onClick={() => { setFilters({}); setSearch(""); setLocationLabel(""); }}
                 className="mt-6 px-6 py-3 rounded-2xl border-2 border-[#004329] text-[#004329] font-bold text-sm hover:bg-[#004329] hover:text-white transition-colors"
               >
                 Reset Filters
