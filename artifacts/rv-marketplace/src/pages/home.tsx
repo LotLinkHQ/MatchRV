@@ -56,23 +56,6 @@ export function Home() {
           </div>
         </div>
 
-        {/* Floating Quick Stats */}
-        <div className="absolute bottom-12 right-8 hidden lg:block">
-          <div className="bg-white/10 backdrop-blur-2xl p-8 rounded-2xl border border-white/20 text-white flex gap-12">
-            <div className="space-y-1">
-              <span className="block text-xs uppercase tracking-widest text-[#aff1c8] font-bold">Terrain Ready</span>
-              <span className="text-3xl font-black">4X4 DRIVE</span>
-            </div>
-            <div className="space-y-1">
-              <span className="block text-xs uppercase tracking-widest text-[#aff1c8] font-bold">Living Space</span>
-              <span className="text-3xl font-black">420 SQ FT</span>
-            </div>
-            <div className="space-y-1">
-              <span className="block text-xs uppercase tracking-widest text-[#aff1c8] font-bold">Sleeps</span>
-              <span className="text-3xl font-black">06 GUESTS</span>
-            </div>
-          </div>
-        </div>
       </section>
 
       {/* AI Outfitter Bento Grid */}
