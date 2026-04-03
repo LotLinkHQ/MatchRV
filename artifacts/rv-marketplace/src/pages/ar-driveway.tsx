@@ -19,7 +19,7 @@ const RV_PRESETS: RVModel[] = [
   {
     id: "travel-trailer-28",
     label: "28' Travel Trailer",
-    glb: "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
+    glb: "/models/rv-travel-trailer.glb",
     lengthFt: 28,
     widthFt: 8,
     heightFt: 11,
@@ -27,7 +27,7 @@ const RV_PRESETS: RVModel[] = [
   {
     id: "fifth-wheel-36",
     label: "36' Fifth Wheel",
-    glb: "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
+    glb: "/models/rv-fifth-wheel.glb",
     lengthFt: 36,
     widthFt: 8.5,
     heightFt: 13,
@@ -35,7 +35,7 @@ const RV_PRESETS: RVModel[] = [
   {
     id: "class-a-40",
     label: "40' Class A Motorhome",
-    glb: "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
+    glb: "/models/rv-class-a.glb",
     lengthFt: 40,
     widthFt: 8.5,
     heightFt: 12.5,
@@ -43,7 +43,7 @@ const RV_PRESETS: RVModel[] = [
   {
     id: "class-c-25",
     label: "25' Class C Motorhome",
-    glb: "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
+    glb: "/models/rv-class-c.glb",
     lengthFt: 25,
     widthFt: 8,
     heightFt: 11,
@@ -51,10 +51,18 @@ const RV_PRESETS: RVModel[] = [
   {
     id: "class-b-19",
     label: "19' Class B Van",
-    glb: "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
+    glb: "/models/rv-class-b.glb",
     lengthFt: 19,
     widthFt: 7,
     heightFt: 9.5,
+  },
+  {
+    id: "toy-hauler-38",
+    label: "38' Toy Hauler",
+    glb: "/models/rv-toy-hauler.glb",
+    lengthFt: 38,
+    widthFt: 8.5,
+    heightFt: 13,
   },
 ];
 
