@@ -1,4 +1,5 @@
 import { Link } from "wouter";
+import { useState } from "react";
 import { MapPin, Maximize2, BedDouble, Calendar, Heart, ArrowRight } from "lucide-react";
 import type { Listing } from "@workspace/api-client-react/src/generated/api.schemas";
 import { formatCurrency, getDealScoreInfo, formatRvType } from "@/lib/utils";
@@ -16,7 +17,9 @@ export function ListingCard({ listing }: { listing: Listing }) {
   const dealInfo = getDealScoreInfo(listing.dealScore);
   const { isAuthenticated, isSaved, toggleSave, login } = useAppAuth();
   const saved = isSaved(listing.id);
-  const primaryImage = listing.images?.[0] || `/rv-images/travel_trailer_1.png`;
+  const primaryImage = listing.images?.[0] || null;
+  const [imgSrc, setImgSrc] = useState(primaryImage);
+  const [imgLoaded, setImgLoaded] = useState(false);
 
   const handleSave = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -29,11 +32,31 @@ export function ListingCard({ listing }: { listing: Listing }) {
     <Link href={`/listing/${listing.id}`}>
       <div className="group bg-white rounded-[1.5rem] overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1 cursor-pointer flex flex-col h-full border border-[#e3e2e2]">
         <div className="relative aspect-[4/3] overflow-hidden bg-[#efeded]">
-          <img
-            src={primaryImage}
-            alt={listing.title}
-            className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-          />
+          {imgSrc ? (
+            <>
+              {!imgLoaded && <div className="absolute inset-0 bg-[#e3e2e2] animate-pulse" />}
+              <img
+                src={imgSrc}
+                alt={listing.title}
+                loading="lazy"
+                onLoad={() => setImgLoaded(true)}
+                onError={() => setImgSrc(null)}
+                className={`w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 ${imgLoaded ? "opacity-100" : "opacity-0"}`}
+              />
+            </>
+          ) : (
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[#f0ede8]">
+              <div className="w-16 h-10 rounded-lg bg-[#bfc9c0]/60 flex items-center justify-center">
+                <svg width="32" height="20" viewBox="0 0 32 20" fill="none" className="text-[#707972]">
+                  <rect x="2" y="5" width="28" height="12" rx="2" stroke="currentColor" strokeWidth="1.5" fill="none"/>
+                  <rect x="0" y="8" width="4" height="6" rx="1" fill="currentColor" opacity="0.4"/>
+                  <circle cx="8" cy="17" r="2" stroke="currentColor" strokeWidth="1.5" fill="none"/>
+                  <circle cx="24" cy="17" r="2" stroke="currentColor" strokeWidth="1.5" fill="none"/>
+                </svg>
+              </div>
+              <span className="text-xs text-[#707972] font-medium">No photo</span>
+            </div>
+          )}
           <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
 
           <div className={`absolute top-3 left-3 px-3 py-1 rounded-full text-xs font-bold tracking-wide ${DEAL_PILL[listing.dealScore] ?? DEAL_PILL.fair_deal}`}>

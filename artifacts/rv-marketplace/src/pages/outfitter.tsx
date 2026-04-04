@@ -13,11 +13,32 @@ export function Outfitter() {
     trackEvent("page_view", { metadata: { page: "outfitter" } });
   }, []);
 
-  const getStageProgress = () => {
-    const stages = ["greeting", "want", "use", "activities", "who", "tow_vehicle", "budget", "matching", "complete"];
-    const idx = stages.indexOf(stage);
-    return Math.max(5, Math.min(100, ((idx + 1) / stages.length) * 100));
+  const STAGES = ["greeting", "want", "use", "activities", "who", "tow_vehicle", "budget", "matching", "complete"];
+  const STAGE_LABELS: Record<string, string> = {
+    greeting: "Getting started",
+    want:     "What you want",
+    use:      "How you'll use it",
+    activities: "Activities",
+    who:      "Who's coming",
+    tow_vehicle: "Tow vehicle",
+    budget:   "Your budget",
+    matching: "Finding matches",
+    complete: "Profile complete",
   };
+  const userMessageCount = messages.filter(m => m.role === "user").length;
+  const stageIdx = STAGES.indexOf(stage);
+
+  const getStageProgress = () => {
+    if (userMessageCount === 0) return 0;
+    if (stage === "complete") return 100;
+    return Math.round(Math.min(95, (stageIdx / (STAGES.length - 1)) * 100));
+  };
+
+  const stepLabel = userMessageCount === 0
+    ? "Start chatting to begin"
+    : stage === "complete"
+      ? "Profile complete — matches ready!"
+      : `Step ${Math.max(1, stageIdx)} of ${STAGES.length - 2}: ${STAGE_LABELS[stage] ?? stage}`;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -155,16 +176,19 @@ export function Outfitter() {
 
             {/* Journey Progress */}
             <div className="bg-white rounded-2xl p-4 border border-[#bfc9c0]/20 shadow-sm">
-              <div className="flex justify-between text-xs font-bold uppercase tracking-wider text-[#404942] mb-2">
-                <span>Profile Completion</span>
-                <span>{Math.round(getStageProgress())}%</span>
+              <div className="flex justify-between text-xs font-bold text-[#404942] mb-2">
+                <span className="uppercase tracking-wider">Profile Completion</span>
+                <span className={getStageProgress() === 100 ? "text-[#004329]" : "text-[#707972]"}>
+                  {getStageProgress() === 0 ? "0%" : `${getStageProgress()}%`}
+                </span>
               </div>
-              <div className="w-full h-1.5 bg-[#e3e2e2] rounded-full overflow-hidden">
+              <div className="w-full h-1.5 bg-[#e3e2e2] rounded-full overflow-hidden mb-2">
                 <div
                   className="h-full bg-[#004329] rounded-full transition-all duration-1000 ease-out"
                   style={{ width: `${getStageProgress()}%` }}
                 />
               </div>
+              <p className="text-[11px] text-[#707972]">{stepLabel}</p>
             </div>
           </div>
 

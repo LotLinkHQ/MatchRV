@@ -1,13 +1,16 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { Layout } from "@/components/layout";
 import { ListingCard } from "@/components/listing-card";
 import { useGetListings, useGetSearchFilters } from "@workspace/api-client-react";
-import { SlidersHorizontal, Search, X, Bookmark, ChevronDown } from "lucide-react";
+import { SlidersHorizontal, Search, X, Bookmark, ChevronDown, Loader2 } from "lucide-react";
 import { formatRvType } from "@/lib/utils";
 import { trackEvent } from "@/lib/analytics";
 import { useAppAuth } from "@/contexts/auth-context";
 import { useSearch } from "wouter";
 import { LocationSearch } from "@/components/location-search";
+import type { Listing } from "@workspace/api-client-react/src/generated/api.schemas";
+
+const PAGE_SIZE = 24;
 
 function parseQueryFilters(qs: string) {
   const params = new URLSearchParams(qs);
@@ -36,6 +39,8 @@ export function Browse() {
   const [showSaveDialog, setShowSaveDialog] = useState(false);
   const [searchName, setSearchName] = useState("");
   const [locationLabel, setLocationLabel] = useState("");
+  const [offset, setOffset] = useState(0);
+  const [allListings, setAllListings] = useState<Listing[]>([]);
   const trackedRef = useRef(false);
   const { isAuthenticated, login } = useAppAuth();
 
@@ -46,6 +51,8 @@ export function Browse() {
       const parsed = parseQueryFilters(queryString);
       setFilters(parsed.search ? { ...parsed.filters, search: parsed.search } : parsed.filters);
       setSearch(parsed.search);
+      setOffset(0);
+      setAllListings([]);
     }
   }, [queryString]);
 
@@ -57,18 +64,38 @@ export function Browse() {
   }, []);
 
   useEffect(() => {
+    const effectiveSearch = search || undefined;
     const timer = setTimeout(() => {
-      setFilters(prev => ({ ...prev, search: search || undefined }));
+      setFilters(prev => {
+        if (prev.search === effectiveSearch) return prev;
+        return { ...prev, search: effectiveSearch };
+      });
     }, 500);
     return () => clearTimeout(timer);
   }, [search]);
 
+  const prevFiltersRef = useRef(filters);
   useEffect(() => {
+    if (prevFiltersRef.current === filters) return;
+    prevFiltersRef.current = filters;
     const hasFilters = Object.values(filters).some(v => v !== undefined);
     if (hasFilters) trackEvent("search", { metadata: filters });
+    setOffset(0);
+    setAllListings([]);
   }, [filters]);
 
-  const { data: listingsData, isLoading } = useGetListings(filters);
+  const { data: listingsData, isLoading } = useGetListings({ ...filters, limit: String(PAGE_SIZE), offset: String(offset) });
+
+  useEffect(() => {
+    if (listingsData?.listings) {
+      if (offset === 0) {
+        setAllListings(listingsData.listings as Listing[]);
+      } else {
+        setAllListings(prev => [...prev, ...(listingsData.listings as Listing[])]);
+      }
+    }
+  }, [listingsData?.listings, offset]);
+
   const { data: filterOptions } = useGetSearchFilters();
 
   const handleFilterChange = (key: string, value: string | number | null) => {
@@ -79,10 +106,25 @@ export function Browse() {
   };
 
   const hasActiveFilters = Object.values(filters).some(v => v !== undefined);
+  const total = listingsData?.total ?? 0;
+  const showing = allListings.length;
+  const hasMore = showing < total;
+
+  const handleLoadMore = useCallback(() => {
+    setOffset(prev => prev + PAGE_SIZE);
+  }, []);
+
+  const resetFilters = () => {
+    setFilters({});
+    setSearch("");
+    setLocationLabel("");
+    setOffset(0);
+    setAllListings([]);
+    setShowMobileFilters(false);
+  };
 
   const Sidebar = () => (
     <div className="space-y-8">
-      {/* Header (mobile only) */}
       <div className="flex items-center justify-between lg:hidden mb-2">
         <h3 className="font-display font-black text-xl text-[#004329]">Filters</h3>
         <button onClick={() => setShowMobileFilters(false)} className="p-2 rounded-full hover:bg-[#efeded]">
@@ -90,7 +132,6 @@ export function Browse() {
         </button>
       </div>
 
-      {/* Location */}
       <div>
         <div className="flex items-center gap-2 mb-3">
           <h4 className="font-black text-xs uppercase tracking-widest text-[#404942]">Location</h4>
@@ -108,7 +149,6 @@ export function Browse() {
         />
       </div>
 
-      {/* RV Type */}
       <div>
         <div className="flex items-center gap-2 mb-4">
           <SlidersHorizontal className="w-4 h-4 text-[#2a6a4a]" />
@@ -122,9 +162,7 @@ export function Browse() {
                 key={type}
                 onClick={() => handleFilterChange("type", type)}
                 className={`w-full text-left px-4 py-2.5 rounded-xl text-sm font-semibold transition-all ${
-                  active
-                    ? "bg-[#004329] text-white"
-                    : "bg-[#f5f3f3] text-[#1b1c1c] hover:bg-[#e9e8e7]"
+                  active ? "bg-[#004329] text-white" : "bg-[#f5f3f3] text-[#1b1c1c] hover:bg-[#e9e8e7]"
                 }`}
               >
                 {formatRvType(type)}
@@ -134,7 +172,6 @@ export function Browse() {
         </div>
       </div>
 
-      {/* Deal Rating */}
       <div>
         <h4 className="font-black text-xs uppercase tracking-widest text-[#404942] mb-4">Deal Rating</h4>
         <div className="space-y-2">
@@ -145,9 +182,7 @@ export function Browse() {
                 key={d.val}
                 onClick={() => handleFilterChange("dealScore", d.val)}
                 className={`w-full text-left px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-3 transition-all ${
-                  active
-                    ? "bg-[#004329] text-white"
-                    : "bg-[#f5f3f3] text-[#1b1c1c] hover:bg-[#e9e8e7]"
+                  active ? "bg-[#004329] text-white" : "bg-[#f5f3f3] text-[#1b1c1c] hover:bg-[#e9e8e7]"
                 }`}
               >
                 <span className={`w-2 h-2 rounded-full flex-shrink-0 ${d.dot}`} />
@@ -158,7 +193,6 @@ export function Browse() {
         </div>
       </div>
 
-      {/* Condition */}
       <div>
         <h4 className="font-black text-xs uppercase tracking-widest text-[#404942] mb-4">Condition</h4>
         <div className="flex gap-2">
@@ -169,9 +203,7 @@ export function Browse() {
                 key={c}
                 onClick={() => handleFilterChange("condition", c)}
                 className={`flex-1 py-2.5 rounded-xl text-sm font-bold capitalize transition-all ${
-                  active
-                    ? "bg-[#004329] text-white"
-                    : "bg-[#f5f3f3] text-[#1b1c1c] hover:bg-[#e9e8e7]"
+                  active ? "bg-[#004329] text-white" : "bg-[#f5f3f3] text-[#1b1c1c] hover:bg-[#e9e8e7]"
                 }`}
               >
                 {c}
@@ -181,23 +213,21 @@ export function Browse() {
         </div>
       </div>
 
-      {/* Reset */}
       {hasActiveFilters && (
         <button
-          onClick={() => { setFilters({}); setSearch(""); setLocationLabel(""); setShowMobileFilters(false); }}
+          onClick={resetFilters}
           className="w-full text-[#924c00] text-sm font-bold hover:text-[#6f3800] transition-colors pt-2"
         >
           Reset All Filters
         </button>
       )}
 
-      {/* Mobile apply */}
       <div className="lg:hidden pt-2">
         <button
           onClick={() => setShowMobileFilters(false)}
           className="w-full bg-[#004329] text-white py-3.5 rounded-2xl font-bold"
         >
-          Show {listingsData?.total ?? 0} Results
+          Show {total.toLocaleString()} Results
         </button>
       </div>
     </div>
@@ -205,13 +235,13 @@ export function Browse() {
 
   return (
     <Layout>
-      {/* Search Bar */}
-      <div className="bg-white border-b border-[#e3e2e2] sticky top-20 z-40 shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row gap-3 items-center">
+      <div className="bg-white border-b border-[#e3e2e2] sticky top-16 md:top-20 z-40 shadow-sm">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 md:py-4 flex flex-col sm:flex-row gap-3 items-center">
           <div className="relative w-full sm:max-w-lg">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#707972]" />
             <input
               placeholder="Search make, model, or keywords…"
+              aria-label="Search listings"
               className="w-full pl-11 pr-4 py-3 rounded-2xl border-2 border-[#e3e2e2] bg-[#faf9f8] text-[#1b1c1c] placeholder:text-[#707972] focus:outline-none focus:border-[#2a6a4a] text-sm font-medium transition-colors"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -224,6 +254,7 @@ export function Browse() {
               className="lg:hidden flex items-center gap-2 px-4 py-3 rounded-2xl border-2 border-[#e3e2e2] bg-[#faf9f8] text-sm font-bold text-[#1b1c1c]"
             >
               <SlidersHorizontal className="w-4 h-4" /> Filters
+              {hasActiveFilters && <span className="w-2 h-2 rounded-full bg-[#924c00]" />}
             </button>
 
             <div className="relative">
@@ -248,7 +279,7 @@ export function Browse() {
                 setSearchName(defaultName);
                 setShowSaveDialog(true);
               }}
-              className="flex items-center gap-2 px-4 py-3 rounded-2xl border-2 border-[#e3e2e2] bg-[#faf9f8] text-sm font-bold text-[#1b1c1c] hover:border-[#2a6a4a] transition-colors whitespace-nowrap"
+              className="hidden sm:flex items-center gap-2 px-4 py-3 rounded-2xl border-2 border-[#e3e2e2] bg-[#faf9f8] text-sm font-bold text-[#1b1c1c] hover:border-[#2a6a4a] transition-colors whitespace-nowrap"
             >
               <Bookmark className="w-4 h-4" />
               {saveSearchMsg || "Save Search"}
@@ -257,7 +288,6 @@ export function Browse() {
         </div>
       </div>
 
-      {/* Mobile Filter Overlay */}
       {showMobileFilters && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <div className="absolute inset-0 bg-black/40" onClick={() => setShowMobileFilters(false)} />
@@ -267,35 +297,41 @@ export function Browse() {
         </div>
       )}
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 flex gap-8 items-start">
-        {/* Desktop Sidebar */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex gap-8 items-start">
         <aside className="hidden lg:block w-56 flex-shrink-0 sticky top-36">
           <Sidebar />
         </aside>
 
-        {/* Grid */}
         <div className="flex-1 min-w-0">
+          {/* Results header */}
           <div className="flex items-center justify-between mb-6">
-            <h1 className="font-display font-black text-2xl text-[#1b1c1c] tracking-tight">
-              <span className="text-[#004329]">{listingsData?.total ?? 0}</span> RVs Found
-            </h1>
+            <div>
+              <h1 className="font-display font-black text-xl md:text-2xl text-[#1b1c1c] tracking-tight">
+                <span className="text-[#004329]">{total.toLocaleString()}</span> RVs Found
+              </h1>
+              {!isLoading && showing > 0 && (
+                <p className="text-xs text-[#707972] mt-0.5">
+                  Showing 1–{showing.toLocaleString()} of {total.toLocaleString()}
+                </p>
+              )}
+            </div>
             {hasActiveFilters && (
               <button
-                onClick={() => { setFilters({}); setSearch(""); setLocationLabel(""); }}
-                className="text-sm text-[#924c00] font-bold hover:underline"
+                onClick={resetFilters}
+                className="text-sm text-[#924c00] font-bold hover:underline flex items-center gap-1.5"
               >
-                Clear filters
+                <X className="w-3.5 h-3.5" /> Clear filters
               </button>
             )}
           </div>
 
-          {isLoading ? (
+          {isLoading && offset === 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
               {[...Array(6)].map((_, i) => (
                 <div key={i} className="h-[420px] rounded-[1.5rem] bg-[#efeded] animate-pulse" />
               ))}
             </div>
-          ) : listingsData?.listings?.length === 0 ? (
+          ) : allListings.length === 0 ? (
             <div className="text-center py-24 bg-white rounded-[2rem] border border-[#e3e2e2]">
               <Search className="w-12 h-12 text-[#bfc9c0] mx-auto mb-4" />
               <h3 className="text-xl font-bold text-[#1b1c1c] mb-2">No listings found</h3>
@@ -303,23 +339,55 @@ export function Browse() {
                 We couldn't find any RVs matching your filters. Try broadening your search.
               </p>
               <button
-                onClick={() => { setFilters({}); setSearch(""); setLocationLabel(""); }}
+                onClick={resetFilters}
                 className="mt-6 px-6 py-3 rounded-2xl border-2 border-[#004329] text-[#004329] font-bold text-sm hover:bg-[#004329] hover:text-white transition-colors"
               >
                 Reset Filters
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 pb-12">
-              {listingsData?.listings?.map(listing => (
-                <ListingCard key={listing.id} listing={listing} />
-              ))}
-            </div>
+            <>
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+                {allListings.map(listing => (
+                  <ListingCard key={listing.id} listing={listing} />
+                ))}
+                {/* Skeleton cards while loading more */}
+                {isLoading && offset > 0 && [...Array(3)].map((_, i) => (
+                  <div key={`skel-${i}`} className="h-[420px] rounded-[1.5rem] bg-[#efeded] animate-pulse" />
+                ))}
+              </div>
+
+              {/* Load more / pagination */}
+              {hasMore && (
+                <div className="mt-12 flex flex-col items-center gap-4">
+                  <p className="text-sm text-[#707972]">
+                    Showing <strong className="text-[#1b1c1c]">{showing.toLocaleString()}</strong> of <strong className="text-[#1b1c1c]">{total.toLocaleString()}</strong> listings
+                  </p>
+                  <button
+                    onClick={handleLoadMore}
+                    disabled={isLoading}
+                    className="flex items-center gap-2.5 px-10 py-4 rounded-2xl bg-[#004329] text-white font-bold text-sm hover:bg-[#1a5c3d] active:scale-95 transition-all disabled:opacity-60 shadow-lg shadow-[#004329]/20"
+                  >
+                    {isLoading ? (
+                      <><Loader2 className="w-4 h-4 animate-spin" /> Loading…</>
+                    ) : (
+                      <>Load More RVs</>
+                    )}
+                  </button>
+                  <p className="text-xs text-[#707972]">{(total - showing).toLocaleString()} more listings available</p>
+                </div>
+              )}
+
+              {!hasMore && showing > 0 && (
+                <div className="mt-10 text-center text-sm text-[#707972]">
+                  All {total.toLocaleString()} listings shown
+                </div>
+              )}
+            </>
           )}
         </div>
       </div>
 
-      {/* Save Search Dialog */}
       {showSaveDialog && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setShowSaveDialog(false)}>
           <div className="bg-white rounded-[1.5rem] shadow-2xl max-w-md w-full p-8" onClick={(e) => e.stopPropagation()}>

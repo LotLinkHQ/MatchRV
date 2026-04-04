@@ -7,7 +7,7 @@ import { formatCurrency, formatNumber, getDealScoreInfo, formatRvType } from "@/
 import {
   MapPin, Check, AlertTriangle, ShieldCheck, Truck, ArrowLeft,
   Heart, Bell, Send, Car, ChevronLeft, ChevronRight, Maximize2,
-  BedDouble, Calendar, Layers, Smartphone
+  BedDouble, Calendar, Layers, Smartphone, Search
 } from "lucide-react";
 import { DrivewayFitChecker } from "@/components/driveway-fit-checker";
 import { RvDimensionViewer } from "@/components/rv-dimension-viewer";
@@ -117,15 +117,60 @@ export function ListingDetail() {
   if (isLoading) {
     return (
       <Layout>
-        <div className="flex-1 flex items-center justify-center min-h-[60vh]">
-          <div className="w-12 h-12 border-4 border-[#004329] border-t-transparent rounded-full animate-spin" />
+        <div className="bg-[#faf9f8] border-b border-[#e3e2e2]">
+          <div className="max-w-7xl mx-auto px-4 sm:px-8 py-5">
+            <div className="h-4 w-24 bg-[#e3e2e2] rounded animate-pulse mb-4" />
+            <div className="h-8 w-2/3 bg-[#e3e2e2] rounded animate-pulse mb-3" />
+            <div className="h-4 w-40 bg-[#e3e2e2] rounded animate-pulse" />
+          </div>
+        </div>
+        <div className="max-w-7xl mx-auto px-4 sm:px-8 py-8">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div className="lg:col-span-2 space-y-6">
+              <div className="aspect-[16/10] rounded-[2rem] bg-[#e3e2e2] animate-pulse" />
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                {[...Array(4)].map((_, i) => <div key={i} className="h-20 rounded-2xl bg-[#e3e2e2] animate-pulse" />)}
+              </div>
+              <div className="h-40 rounded-2xl bg-[#e3e2e2] animate-pulse" />
+            </div>
+            <div className="space-y-4">
+              <div className="h-64 rounded-2xl bg-[#e3e2e2] animate-pulse" />
+              <div className="h-40 rounded-2xl bg-[#e3e2e2] animate-pulse" />
+            </div>
+          </div>
         </div>
       </Layout>
     );
   }
 
   if (!listing) {
-    return <Layout><div className="text-center py-20 text-[#707972]">Listing not found</div></Layout>;
+    return (
+      <Layout>
+        <div className="max-w-7xl mx-auto px-4 sm:px-8 py-20 text-center">
+          <div className="w-20 h-20 rounded-2xl bg-[#f0ede8] flex items-center justify-center mx-auto mb-6">
+            <Search className="w-10 h-10 text-[#bfc9c0]" />
+          </div>
+          <h1 className="font-display font-black text-3xl text-[#1b1c1c] mb-3">Listing Not Found</h1>
+          <p className="text-[#707972] mb-8 max-w-md mx-auto">
+            This listing may have sold or been removed. Browse our current inventory to find your perfect RV.
+          </p>
+          <div className="flex flex-col sm:flex-row gap-4 justify-center">
+            <button
+              onClick={() => window.history.back()}
+              className="flex items-center justify-center gap-2 px-6 py-3 rounded-2xl border-2 border-[#e3e2e2] text-[#1b1c1c] font-bold text-sm hover:bg-[#f5f3f3] transition-colors"
+            >
+              <ArrowLeft className="w-4 h-4" /> Go Back
+            </button>
+            <a
+              href="/browse"
+              className="flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-[#004329] text-white font-bold text-sm hover:bg-[#1a5c3d] transition-colors"
+            >
+              Browse All RVs
+            </a>
+          </div>
+        </div>
+      </Layout>
+    );
   }
 
   const dealInfo = getDealScoreInfo(listing.dealScore);
