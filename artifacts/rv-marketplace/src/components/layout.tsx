@@ -297,8 +297,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </nav>
 
       <footer className="bg-[#f0ede8] w-full py-16 px-4 sm:px-8 mt-auto hidden md:block">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-10 max-w-7xl mx-auto">
-          <div className="space-y-5">
+        <div className="grid grid-cols-2 md:grid-cols-6 gap-10 max-w-7xl mx-auto">
+          <div className="col-span-2 space-y-5">
             <div className="flex items-center gap-2">
               <span className="text-xl font-display font-black text-[#004329]">LotLink</span>
               <span className="text-[10px] font-black uppercase tracking-widest text-[#924c00] bg-[#ffe08b]/60 px-2 py-0.5 rounded-full">RV</span>
@@ -306,19 +306,37 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <p className="text-zinc-600 text-sm leading-relaxed">AI-powered RV marketplace. Smarter shopping, selling, matching, and dealer tools — all in one place.</p>
           </div>
           <div>
+            <h6 className="font-display font-bold text-[#004329] mb-5 text-sm uppercase tracking-widest">Browse by Type</h6>
+            <ul className="space-y-3 text-sm text-zinc-600">
+              <li><Link href="/rvs-for-sale" className="hover:text-[#004329] transition">All RVs for Sale</Link></li>
+              <li><Link href="/travel-trailers-for-sale" className="hover:text-[#004329] transition">Travel Trailers</Link></li>
+              <li><Link href="/fifth-wheels-for-sale" className="hover:text-[#004329] transition">Fifth Wheels</Link></li>
+              <li><Link href="/class-a-rvs-for-sale" className="hover:text-[#004329] transition">Class A Motorhomes</Link></li>
+              <li><Link href="/class-b-rvs-for-sale" className="hover:text-[#004329] transition">Class B Campervans</Link></li>
+              <li><Link href="/class-c-rvs-for-sale" className="hover:text-[#004329] transition">Class C Motorhomes</Link></li>
+              <li><Link href="/toy-haulers-for-sale" className="hover:text-[#004329] transition">Toy Haulers</Link></li>
+            </ul>
+          </div>
+          <div>
+            <h6 className="font-display font-bold text-[#004329] mb-5 text-sm uppercase tracking-widest">Buyer Resources</h6>
+            <ul className="space-y-3 text-sm text-zinc-600">
+              <li><Link href="/guides" className="hover:text-[#004329] transition">Buyer Guides</Link></li>
+              <li><Link href="/guides/how-to-buy-a-used-rv" className="hover:text-[#004329] transition">How to Buy a Used RV</Link></li>
+              <li><Link href="/guides/best-rvs-for-families" className="hover:text-[#004329] transition">Best RVs for Families</Link></li>
+              <li><Link href="/guides/motorhome-vs-travel-trailer" className="hover:text-[#004329] transition">Motorhome vs Trailer</Link></li>
+              <li><Link href="/guides/rv-financing-guide" className="hover:text-[#004329] transition">RV Financing Guide</Link></li>
+              <li><Link href="/guides/towing-guide" className="hover:text-[#004329] transition">Towing Guide</Link></li>
+              <li><Link href="/rv-dealers" className="hover:text-[#004329] transition">RV Dealers</Link></li>
+            </ul>
+          </div>
+          <div>
             <h6 className="font-display font-bold text-[#004329] mb-5 text-sm uppercase tracking-widest">Company</h6>
             <ul className="space-y-3 text-sm text-zinc-600">
               <li><Link href="/about" className="hover:text-[#004329] transition">About Us</Link></li>
               <li><Link href="/contact" className="hover:text-[#004329] transition">Contact</Link></li>
               <li><Link href="/dealers" className="hover:text-[#004329] transition">For Dealers</Link></li>
-            </ul>
-          </div>
-          <div>
-            <h6 className="font-display font-bold text-[#004329] mb-5 text-sm uppercase tracking-widest">Tools</h6>
-            <ul className="space-y-3 text-sm text-zinc-600">
               <li><Link href="/outfitter" className="hover:text-[#004329] transition">AI Outfitter</Link></li>
               <li><Link href="/trips" className="hover:text-[#004329] transition">Trip Planner</Link></li>
-              <li><Link href="/tow-guide" className="hover:text-[#004329] transition">Towing Guide</Link></li>
               <li><Link href="/sell" className="hover:text-[#004329] transition">Sell Your RV</Link></li>
             </ul>
           </div>
