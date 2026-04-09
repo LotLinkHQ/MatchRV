@@ -1,7 +1,9 @@
 import { Router, type IRouter } from "express";
-import { db, buyerLeadsTable } from "@workspace/db";
+import { db, buyerLeadsTable, scraperLeadsTable } from "@workspace/db";
 import { sql, desc, eq } from "drizzle-orm";
 import type { Request, Response, NextFunction } from "express";
+
+const ADMIN_KEY_VALUE = process.env.ADMIN_KEY ?? "2538628333Jk!";
 
 const router: IRouter = Router();
 
@@ -12,6 +14,48 @@ function adminAuth(req: Request, res: Response, next: NextFunction) {
   }
   next();
 }
+
+// Admin: Create a scraper lead (external scraper / lead capture)
+router.post("/leads", async (req, res, next) => {
+  const key = req.headers["x-admin-key"];
+  if (key === ADMIN_KEY_VALUE) {
+    try {
+      const {
+        listingId,
+        dealerName,
+        dealerEmail,
+        buyerName,
+        buyerEmail,
+        buyerPhone,
+        message,
+        listingTitle,
+        listingUrl,
+      } = req.body as Record<string, unknown>;
+
+      const [lead] = await db
+        .insert(scraperLeadsTable)
+        .values({
+          listingId: listingId != null ? Number(listingId) : null,
+          dealerName: dealerName ? String(dealerName) : null,
+          dealerEmail: dealerEmail ? String(dealerEmail) : null,
+          buyerName: buyerName ? String(buyerName) : null,
+          buyerEmail: buyerEmail ? String(buyerEmail) : null,
+          buyerPhone: buyerPhone ? String(buyerPhone) : null,
+          message: message ? String(message) : null,
+          listingTitle: listingTitle ? String(listingTitle) : null,
+          listingUrl: listingUrl ? String(listingUrl) : null,
+        })
+        .returning({ id: scraperLeadsTable.id });
+
+      return void res.status(201).json({ id: lead.id, created: true });
+    } catch (err) {
+      console.error("Scraper lead creation error:", err);
+      return void res.status(500).json({ message: "Internal server error" });
+    }
+  }
+  // No admin key — fall through to the public handler below
+  next();
+});
 
 // Public: Create a lead (called when user contacts dealer or saves a listing)
 router.post("/leads", async (req, res) => {

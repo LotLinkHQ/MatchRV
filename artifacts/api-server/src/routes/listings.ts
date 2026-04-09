@@ -183,6 +183,55 @@ router.get("/listings/:id", async (req, res) => {
   }
 });
 
+router.post("/listings/remove", async (req, res) => {
+  try {
+    const key = req.headers["x-admin-key"];
+    if (key !== ADMIN_KEY) {
+      return void res.status(401).json({ message: "Unauthorized" });
+    }
+
+    const { vin, dealerName, make, model, year } = req.body as Record<string, unknown>;
+
+    let existingId: number | null = null;
+
+    if (vin && typeof vin === "string" && vin.trim()) {
+      const rows = await db
+        .select({ id: listingsTable.id })
+        .from(listingsTable)
+        .where(eq(listingsTable.vin, vin.trim().toUpperCase()))
+        .limit(1);
+      if (rows.length) existingId = rows[0].id;
+    }
+
+    if (existingId === null && dealerName && make && model && year) {
+      const rows = await db
+        .select({ id: listingsTable.id })
+        .from(listingsTable)
+        .where(
+          and(
+            eq(listingsTable.dealerName, String(dealerName)),
+            eq(listingsTable.make, String(make)),
+            eq(listingsTable.model, String(model)),
+            eq(listingsTable.year, Number(year)),
+          )
+        )
+        .limit(1);
+      if (rows.length) existingId = rows[0].id;
+    }
+
+    if (existingId === null) {
+      return void res.status(200).json({ deleted: false });
+    }
+
+    await db.delete(listingsTable).where(eq(listingsTable.id, existingId));
+    return void res.status(200).json({ deleted: true, id: existingId });
+
+  } catch (err) {
+    console.error("Error removing listing:", err);
+    res.status(500).json({ message: "Internal server error" });
+  }
+});
+
 router.post("/listings", async (req, res) => {
   try {
     const key = req.headers["x-admin-key"];
