@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Layout } from "@/components/layout";
+import { SEO } from "@/components/seo";
 import { Button, Input } from "@/components/ui-elements";
 import { Truck, Check, Upload } from "lucide-react";
 
@@ -74,6 +75,11 @@ export function Sell() {
 
   return (
     <Layout>
+      <SEO
+        title="Sell Your RV — List for Free on LotLink"
+        description="List your Class A, B, C, Travel Trailer, or Fifth Wheel on LotLink for free. Reach serious buyers with AI-powered pricing and connect with dealers nationwide."
+        canonical="https://lotlink.com/sell"
+      />
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="text-center mb-10">
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-primary/10 mb-4">

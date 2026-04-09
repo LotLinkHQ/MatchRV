@@ -1,5 +1,6 @@
 import { useState, useMemo } from "react";
 import { Layout } from "@/components/layout";
+import { SEO } from "@/components/seo";
 import { Input } from "@/components/ui-elements";
 import { Calculator, DollarSign, MapPin, AlertTriangle, Info, ChevronDown, ChevronUp } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
@@ -96,6 +97,11 @@ export function Finance() {
 
   return (
     <Layout>
+      <SEO
+        title="RV Financing Calculator — Estimate Monthly Payments"
+        description="Calculate your RV loan payment in seconds. LotLink's free financing calculator factors credit score, trade-in value, local taxes, and loan terms for accurate estimates."
+        canonical="https://lotlink.com/finance"
+      />
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="text-center mb-10">
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-primary/10 mb-4">

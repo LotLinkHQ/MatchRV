@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, Component } from "react";
 import type { ReactNode } from "react";
 import { useSearch, Link } from "wouter";
+import { SEO } from "@/components/seo";
 import { Caravan, Smartphone, Ruler, RotateCcw, Info, X, ChevronDown, QrCode, ArrowLeft, Monitor } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 
@@ -299,6 +300,7 @@ export function ARDriveway() {
 
   return (
     <>
+      <SEO title="AR Driveway Fit Check" noIndex />
       {showHowTo && <HowItWorksModal onClose={() => setShowHowTo(false)} />}
 
       <div className="min-h-screen bg-[#faf9f8]">

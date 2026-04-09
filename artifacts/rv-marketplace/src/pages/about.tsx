@@ -1,4 +1,5 @@
 import { Layout } from "@/components/layout";
+import { SEO } from "@/components/seo";
 import { Link } from "wouter";
 import { Compass, TrendingDown, Shield, Users, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui-elements";
@@ -6,6 +7,11 @@ import { Button } from "@/components/ui-elements";
 export function About() {
   return (
     <Layout>
+      <SEO
+        title="About LotLink — AI-Powered RV Marketplace"
+        description="LotLink is built by adventurers for adventurers. Learn how our AI-powered deal scoring, tow matching, and real inventory data help you buy and sell RVs with confidence."
+        canonical="https://lotlink.com/about"
+      />
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="text-center mb-12">
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-primary/10 mb-4">

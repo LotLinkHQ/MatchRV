@@ -1,4 +1,5 @@
 import { Layout } from "@/components/layout";
+import { SEO } from "@/components/seo";
 import { Link } from "wouter";
 import { Truck, ShieldCheck, AlertTriangle, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui-elements";
@@ -19,6 +20,11 @@ const TRUCK_CAPACITIES = [
 export function TowGuide() {
   return (
     <Layout>
+      <SEO
+        title="RV Towing Guide — Safe Tow Capacity by Truck & RV Type"
+        description="Find out exactly what your truck can tow. LotLink's free RV towing guide covers popular trucks, GVWR ratings, and safe tow capacity for all RV types."
+        canonical="https://lotlink.com/tow-guide"
+      />
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="text-center mb-12">
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-primary/10 mb-4">

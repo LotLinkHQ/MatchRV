@@ -1,4 +1,5 @@
 import { Layout } from "@/components/layout";
+import { SEO } from "@/components/seo";
 import { ListingCard } from "@/components/listing-card";
 import { useAppAuth } from "@/contexts/auth-context";
 import { Heart } from "lucide-react";
@@ -40,6 +41,7 @@ export function Saved() {
 
   return (
     <Layout>
+      <SEO title="Saved Listings" noIndex />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <h1 className="text-3xl font-display font-bold mb-6">Saved Listings</h1>
         {isLoading ? (

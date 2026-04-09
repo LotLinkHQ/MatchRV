@@ -1,8 +1,14 @@
 import { Layout } from "@/components/layout";
+import { SEO } from "@/components/seo";
 
 export function Privacy() {
   return (
     <Layout>
+      <SEO
+        title="Privacy Policy"
+        description="Learn how LotLink collects, uses, and protects your personal data when you use our AI-powered RV marketplace."
+        canonical="https://lotlink.com/privacy"
+      />
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <h1 className="text-4xl font-display font-bold mb-2">Privacy Policy</h1>
         <p className="text-sm text-muted-foreground mb-10">Last updated: March 24, 2026</p>

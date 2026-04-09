@@ -1,5 +1,6 @@
 import { useRoute } from "wouter";
 import { Layout } from "@/components/layout";
+import { SEO } from "@/components/seo";
 import { useGetListing, useTowMatch } from "@workspace/api-client-react";
 import type { TowMatchResponse } from "@workspace/api-client-react";
 import { Input } from "@/components/ui-elements";
@@ -262,6 +263,69 @@ export function ListingDetail() {
     price: p.price,
   })) ?? [];
 
+  const listingUrl = typeof window !== "undefined"
+    ? `${window.location.origin}${import.meta.env.BASE_URL}listing/${listing.id}`
+    : `https://lotlink.com/listing/${listing.id}`;
+
+  const siteOrigin = typeof window !== "undefined"
+    ? `${window.location.origin}${import.meta.env.BASE_URL}`
+    : "https://lotlink.com/";
+
+  const vehicleSchema = {
+    "@context": "https://schema.org",
+    "@type": "Vehicle",
+    "name": listing.title,
+    "description": listing.description || `${listing.year} ${listing.make} ${listing.model} — ${formatRvType(listing.type)} for sale on LotLink.`,
+    "image": photos[0],
+    "brand": {
+      "@type": "Brand",
+      "name": listing.make
+    },
+    "model": listing.model,
+    "modelDate": String(listing.year),
+    "vehicleCondition": listing.condition === "new"
+      ? "https://schema.org/NewCondition"
+      : "https://schema.org/UsedCondition",
+    "offers": {
+      "@type": "Offer",
+      "price": listing.price,
+      "priceCurrency": "USD",
+      "itemCondition": listing.condition === "new"
+        ? "https://schema.org/NewCondition"
+        : "https://schema.org/UsedCondition",
+      "availability": "https://schema.org/InStock",
+      "url": listingUrl,
+      "seller": listing.dealer
+        ? { "@type": "AutoDealer", "name": listing.dealer.name }
+        : undefined
+    }
+  };
+
+  const breadcrumbSchema = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      {
+        "@type": "ListItem",
+        "position": 1,
+        "name": "Home",
+        "item": siteOrigin
+      },
+      {
+        "@type": "ListItem",
+        "position": 2,
+        "name": "Browse RVs",
+        "item": `${siteOrigin}browse`
+      },
+      {
+        "@type": "ListItem",
+        "position": 3,
+        "name": listing.title,
+        "item": listingUrl
+      }
+    ]
+  };
+
   const handleTowCheck = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!towForm.make || !towForm.model || !towForm.year) return;
@@ -283,8 +347,17 @@ export function ListingDetail() {
     ? Math.round((listing.dealSavings / listing.marketValue) * 100)
     : 0;
 
+  const listingDescription = `${listing.condition === "new" ? "New" : "Used"} ${listing.year} ${listing.make} ${listing.model} ${formatRvType(listing.type)} for sale${listing.location ? ` in ${listing.location}` : ""}. ${listing.price ? `Priced at $${listing.price.toLocaleString()}.` : ""} ${listing.description ? listing.description.slice(0, 100) + "…" : "View photos, specs, and deal score on LotLink."}`.slice(0, 160);
+
   return (
     <Layout>
+      <SEO
+        title={`${listing.year} ${listing.make} ${listing.model} for Sale`}
+        description={listingDescription}
+        canonical={listingUrl}
+        ogImage={photos[0]}
+        jsonLd={[vehicleSchema, breadcrumbSchema]}
+      />
       {/* Header breadcrumb */}
       <div className="bg-[#faf9f8] border-b border-[#e3e2e2]">
         <div className="max-w-7xl mx-auto px-4 sm:px-8 py-5 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">

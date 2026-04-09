@@ -1,4 +1,5 @@
 import { Layout } from "@/components/layout";
+import { SEO } from "@/components/seo";
 import { useAppAuth } from "@/contexts/auth-context";
 import { Bookmark, Trash2, Search } from "lucide-react";
 import { Button } from "@/components/ui-elements";
@@ -56,6 +57,7 @@ export function Searches() {
 
   return (
     <Layout>
+      <SEO title="Saved Searches" noIndex />
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <h1 className="text-3xl font-display font-bold mb-6">Saved Searches</h1>
         {isLoading ? (

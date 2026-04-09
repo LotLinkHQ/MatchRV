@@ -1,4 +1,5 @@
 import { Layout } from "@/components/layout";
+import { SEO } from "@/components/seo";
 import { useAppAuth } from "@/contexts/auth-context";
 import { Button } from "@/components/ui-elements";
 import { Link } from "wouter";
@@ -64,6 +65,7 @@ const SAMPLE_STOPS = [
 function LoggedOutPreview({ login }: { login: () => void }) {
   return (
     <Layout>
+      <SEO title="My Trips — Trip Planner" noIndex />
       {/* Hero */}
       <div className="bg-[#004329] text-white px-4 sm:px-8 py-16">
         <div className="max-w-4xl mx-auto text-center">

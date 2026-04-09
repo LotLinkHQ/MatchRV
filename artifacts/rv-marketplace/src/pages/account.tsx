@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link } from "wouter";
 import { Layout } from "@/components/layout";
+import { SEO } from "@/components/seo";
 import { Button } from "@/components/ui-elements";
 import { ListingCard } from "@/components/listing-card";
 import { useAppAuth } from "@/contexts/auth-context";
@@ -191,6 +192,7 @@ export function Account() {
 
   return (
     <Layout>
+      <SEO title="My Account" noIndex />
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
 
         {/* Profile Card */}

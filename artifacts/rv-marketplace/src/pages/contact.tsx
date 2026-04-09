@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Layout } from "@/components/layout";
+import { SEO } from "@/components/seo";
 import { Button, Input } from "@/components/ui-elements";
 import { Mail, Check } from "lucide-react";
 
@@ -47,6 +48,11 @@ export function Contact() {
 
   return (
     <Layout>
+      <SEO
+        title="Contact Us — Get Help with Your RV Search"
+        description="Have a question about LotLink or an RV listing? Reach out to our team. We're here to help you find, buy, or sell the perfect RV."
+        canonical="https://lotlink.com/contact"
+      />
       <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="text-center mb-10">
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-primary/10 mb-4">

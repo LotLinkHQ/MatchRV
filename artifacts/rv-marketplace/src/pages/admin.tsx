@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { SEO } from "@/components/seo";
 import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import {
   Lock, Eye, Search, MessageSquare, Truck, Activity, TrendingUp, Users, RefreshCw,
@@ -215,6 +216,7 @@ export function Admin() {
 
   return (
     <div className="min-h-screen bg-gray-950 text-white">
+      <SEO title="Admin Dashboard" noIndex />
       <header className="border-b border-gray-800 bg-gray-950/80 backdrop-blur sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between">
           <div>

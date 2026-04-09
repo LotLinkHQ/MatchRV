@@ -1,11 +1,13 @@
 import { Link } from "wouter";
 import { Layout } from "@/components/layout";
+import { SEO } from "@/components/seo";
 import { Button } from "@/components/ui-elements";
 import { Map } from "lucide-react";
 
 export default function NotFound() {
   return (
     <Layout>
+      <SEO title="Page Not Found" noIndex />
       <div className="flex-1 flex flex-col items-center justify-center p-8 text-center bg-background min-h-[60vh]">
         <div className="w-24 h-24 bg-muted rounded-full flex items-center justify-center mb-6 border-4 border-background shadow-xl">
           <Map className="w-12 h-12 text-muted-foreground" />

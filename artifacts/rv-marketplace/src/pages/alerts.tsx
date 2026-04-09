@@ -1,4 +1,5 @@
 import { Layout } from "@/components/layout";
+import { SEO } from "@/components/seo";
 import { useAppAuth } from "@/contexts/auth-context";
 import { Bell, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui-elements";
@@ -57,6 +58,7 @@ export function Alerts() {
 
   return (
     <Layout>
+      <SEO title="Price Alerts" noIndex />
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <h1 className="text-3xl font-display font-bold mb-6">Price Alerts</h1>
         {isLoading ? (

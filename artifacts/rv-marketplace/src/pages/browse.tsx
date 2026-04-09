@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { Layout } from "@/components/layout";
+import { SEO } from "@/components/seo";
 import { ListingCard } from "@/components/listing-card";
 import { useGetListings, useGetSearchFilters } from "@workspace/api-client-react";
 import { SlidersHorizontal, Search, X, Bookmark, ChevronDown, Loader2, Mail, Check } from "lucide-react";
@@ -239,8 +240,61 @@ export function Browse() {
     </div>
   );
 
+  const activeType = filters.type as string | undefined;
+  const activeCondition = filters.condition as string | undefined;
+  const typeLabel = activeType ? formatRvType(activeType) : null;
+  const conditionLabel = activeCondition
+    ? activeCondition.charAt(0).toUpperCase() + activeCondition.slice(1)
+    : null;
+
+  let browseTitle = "Browse RVs for Sale";
+  if (typeLabel && conditionLabel) {
+    browseTitle = `${conditionLabel} ${typeLabel} RVs for Sale`;
+  } else if (typeLabel) {
+    browseTitle = `${typeLabel} RVs for Sale`;
+  } else if (conditionLabel) {
+    browseTitle = `${conditionLabel} RVs for Sale`;
+  } else if (filters.search) {
+    browseTitle = `"${filters.search}" RVs for Sale`;
+  }
+
+  let browseDescription = "Browse thousands of RVs for sale on LotLink — filter by type, condition, price, and deal rating. AI-powered deal scoring helps you find the best value every time.";
+  if (typeLabel) {
+    browseDescription = `Shop ${typeLabel} RVs for sale on LotLink. Compare prices, view deal scores, and connect with dealers. Filter by condition, location, and more.`;
+  }
+
+  const hasNoFilters = !activeType && !activeCondition && !filters.search && !filters.state && !filters.dealScore;
+  const siteOrigin = typeof window !== "undefined"
+    ? `${window.location.origin}${import.meta.env.BASE_URL}`
+    : "https://lotlink.com/";
+
+  const browseBreadcrumb = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      {
+        "@type": "ListItem",
+        "position": 1,
+        "name": "Home",
+        "item": siteOrigin
+      },
+      {
+        "@type": "ListItem",
+        "position": 2,
+        "name": browseTitle,
+        "item": `${siteOrigin}browse`
+      }
+    ]
+  };
+
   return (
     <Layout>
+      <SEO
+        title={browseTitle}
+        description={browseDescription}
+        canonical={hasNoFilters ? "https://lotlink.com/browse" : undefined}
+        jsonLd={browseBreadcrumb}
+      />
       <div className="bg-white border-b border-[#e3e2e2] sticky top-16 md:top-20 z-40 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 md:py-4 flex flex-col sm:flex-row gap-3 items-center">
           <div className="relative w-full sm:max-w-lg">

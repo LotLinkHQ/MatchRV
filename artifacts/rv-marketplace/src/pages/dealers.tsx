@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { Layout } from "@/components/layout";
+import { SEO } from "@/components/seo";
 import { LayoutDashboard, Users, BarChart2, Settings, Sparkles, MessageSquare, FileText } from "lucide-react";
 import { trackEvent } from "@/lib/analytics";
 
@@ -87,6 +88,11 @@ export function Dealers() {
 
   return (
     <Layout>
+      <SEO
+        title="Dealer Portal — RV Lead Management Dashboard"
+        description="LotLink's AI-powered dealer portal gives RV dealerships real-time buyer insights, lead scores, and inventory analytics to close more deals faster."
+        canonical="https://lotlink.com/dealers"
+      />
       <div className="flex min-h-[calc(100vh-80px)] bg-[#faf9f8]">
         {/* Sidebar */}
         <aside className="hidden md:flex flex-col w-56 lg:w-64 border-r border-[#e3e2e2] bg-white pt-8 pb-6 px-4 shrink-0">

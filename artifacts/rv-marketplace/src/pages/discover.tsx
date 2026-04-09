@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { Link } from "wouter";
 import { Layout } from "@/components/layout";
+import { SEO } from "@/components/seo";
 import { useGetListings } from "@workspace/api-client-react";
 import type { Listing } from "@workspace/api-client-react/src/generated/api.schemas";
 import { X, Zap, Heart, SlidersHorizontal, MapPin, RefreshCw, ArrowRight } from "lucide-react";
@@ -138,6 +139,11 @@ export function Discover() {
 
   return (
     <Layout>
+      <SEO
+        title="Discover RVs — Swipe-Style RV Matching"
+        description="Swipe through curated RV listings matched to your adventure vibe on LotLink. Filter by terrain, lifestyle, and budget — and find your perfect rig fast."
+        canonical="https://lotlink.com/discover"
+      />
       <div className="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
         <div className="absolute inset-0 bg-gradient-to-br from-[#004329]/5 via-[#faf9f8] to-[#924c00]/5" />
         <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-[#004329]/10 rounded-full blur-[120px]" style={{ animation: "float 3s ease-in-out infinite" }} />

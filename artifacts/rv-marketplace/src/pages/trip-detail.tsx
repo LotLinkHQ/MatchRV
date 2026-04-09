@@ -1,4 +1,5 @@
 import { Layout } from "@/components/layout";
+import { SEO } from "@/components/seo";
 import { useAppAuth } from "@/contexts/auth-context";
 import { Button } from "@/components/ui-elements";
 import { Link, useParams } from "wouter";
@@ -475,6 +476,7 @@ export function TripDetail() {
 
   return (
     <Layout>
+      <SEO title="Trip Detail" noIndex />
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <Link href="/trips">
           <button className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-6 transition-colors">

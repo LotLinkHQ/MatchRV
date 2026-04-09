@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link } from "wouter";
 import { Layout } from "@/components/layout";
+import { SEO } from "@/components/seo";
 import { useGetListings } from "@workspace/api-client-react";
 import { trackEvent } from "@/lib/analytics";
 import { ArrowRight, Sparkles } from "lucide-react";
@@ -17,8 +18,70 @@ export function Home() {
   const listings = featuredData?.listings ?? [];
   const inventoryCount = totalData?.total ?? null;
 
+  const organizationSchema = {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "name": "LotLink",
+    "url": "https://lotlink.com",
+    "logo": "https://lotlink.com/opengraph.jpg",
+    "description": "LotLink is the AI-powered RV marketplace connecting buyers with dealers through intelligent deal scoring and tow matching.",
+    "sameAs": []
+  };
+
+  const websiteSchema = {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "LotLink",
+    "url": "https://lotlink.com",
+    "potentialAction": {
+      "@type": "SearchAction",
+      "target": {
+        "@type": "EntryPoint",
+        "urlTemplate": "https://lotlink.com/browse?q={search_term_string}"
+      },
+      "query-input": "required name=search_term_string"
+    }
+  };
+
+  const faqSchema = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "How does LotLink's AI deal scoring work?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "LotLink analyzes real-time market data to compare each RV listing against similar vehicles, giving every listing a deal score from Great Deal to Overpriced so you know exactly how a price stacks up."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Can I list my RV for sale on LotLink?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. Sellers can list any RV — Class A, Travel Trailer, Overlander, and more — and reach serious buyers with AI-powered pricing recommendations."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "What is the tow matching feature?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Tow matching lets you enter your tow vehicle's make, model, and year to instantly verify whether your vehicle can safely tow a specific RV listing based on weight ratings."
+        }
+      }
+    ]
+  };
+
   return (
     <Layout>
+      <SEO
+        title="Buy & Sell RVs with AI Deal Scoring"
+        description="Find your perfect RV on LotLink — the AI-powered marketplace with real-time deal scoring, tow matching, and thousands of Class A, B, C, and trailer listings nationwide."
+        canonical="https://lotlink.com/"
+        jsonLd={[organizationSchema, websiteSchema, faqSchema]}
+      />
       {/* Hero Section */}
       <section className="relative min-h-[calc(100vh-80px)] flex items-center overflow-hidden">
         <div className="absolute inset-0 z-0">
