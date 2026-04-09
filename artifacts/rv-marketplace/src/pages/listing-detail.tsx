@@ -7,7 +7,8 @@ import { formatCurrency, formatNumber, getDealScoreInfo, formatRvType } from "@/
 import {
   MapPin, Check, AlertTriangle, ShieldCheck, Truck, ArrowLeft,
   Heart, Bell, Send, Car, ChevronLeft, ChevronRight, Maximize2,
-  BedDouble, Calendar, Layers, Smartphone, Search
+  BedDouble, Calendar, Layers, Smartphone, Search, Zap, Star,
+  BadgeCheck, Tag, X, Mail
 } from "lucide-react";
 import { DrivewayFitChecker } from "@/components/driveway-fit-checker";
 import { RvDimensionViewer } from "@/components/rv-dimension-viewer";
@@ -87,6 +88,12 @@ async function submitLead(params: {
 
 const BASE = import.meta.env.BASE_URL || "/";
 
+const QUICK_MESSAGES = [
+  "Is this still available?",
+  "What's your best price?",
+  "I'd like to schedule a viewing.",
+];
+
 export function ListingDetail() {
   const [, params] = useRoute("/listing/:id");
   const listingId = parseInt(params?.id || "0");
@@ -102,6 +109,14 @@ export function ListingDetail() {
   const [alertPrice, setAlertPrice] = useState("");
   const [alertSet, setAlertSet] = useState(false);
   const [activePhoto, setActivePhoto] = useState(0);
+  const contactFormRef = useRef<HTMLDivElement>(null);
+  const [isContactFormVisible, setIsContactFormVisible] = useState(false);
+
+  // Email capture slide-up drawer state
+  const [showEmailDrawer, setShowEmailDrawer] = useState(false);
+  const [emailInput, setEmailInput] = useState("");
+  const [emailSubmitted, setEmailSubmitted] = useState(false);
+  const emailDrawerShownRef = useRef(false);
 
   useEffect(() => {
     if (listing && !trackedView.current) {
@@ -113,6 +128,72 @@ export function ListingDetail() {
       });
     }
   }, [listing]);
+
+  // Contact form visibility observer (for hiding sticky CTA when form in view)
+  useEffect(() => {
+    const el = contactFormRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setIsContactFormVisible(entry.isIntersecting),
+      { threshold: 0.2 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [listing]);
+
+  // Email capture trigger: 12s timer or 60% scroll for logged-out users
+  useEffect(() => {
+    if (!listing || isAuthenticated) return;
+    const dismissed = localStorage.getItem("price_alert_dismissed");
+    if (dismissed || emailDrawerShownRef.current) return;
+
+    let timer: ReturnType<typeof setTimeout>;
+
+    const handleScroll = () => {
+      const scrollPct = window.scrollY / (document.body.scrollHeight - window.innerHeight);
+      if (scrollPct >= 0.6 && !emailDrawerShownRef.current) {
+        emailDrawerShownRef.current = true;
+        setShowEmailDrawer(true);
+        clearTimeout(timer);
+      }
+    };
+
+    timer = setTimeout(() => {
+      if (!emailDrawerShownRef.current) {
+        emailDrawerShownRef.current = true;
+        setShowEmailDrawer(true);
+      }
+    }, 12000);
+
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("scroll", handleScroll);
+    };
+  }, [listing, isAuthenticated]);
+
+  const dismissEmailDrawer = () => {
+    setShowEmailDrawer(false);
+    localStorage.setItem("price_alert_dismissed", "1");
+  };
+
+  const handleEmailSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!emailInput.trim()) return;
+    try {
+      const res = await fetch(`${BASE}api/price-alerts`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: emailInput, listingId: listing?.id, listingType: listing?.type }),
+      });
+      if (!res.ok) throw new Error("Failed");
+    } catch {
+      return;
+    }
+    setEmailSubmitted(true);
+    localStorage.setItem("price_alert_dismissed", "1");
+    setTimeout(() => setShowEmailDrawer(false), 2000);
+  };
 
   if (isLoading) {
     return (
@@ -198,6 +279,10 @@ export function ListingDetail() {
     } catch (e) { console.error(e); }
   };
 
+  const savingsPercent = listing.dealSavings && listing.marketValue
+    ? Math.round((listing.dealSavings / listing.marketValue) * 100)
+    : 0;
+
   return (
     <Layout>
       {/* Header breadcrumb */}
@@ -236,6 +321,28 @@ export function ListingDetail() {
               <span className={`text-xs font-black px-3 py-1 rounded-full ${chip.bg} ${chip.text}`}>
                 {dealInfo.label}
               </span>
+            </div>
+
+            {/* Trust badges row */}
+            <div className="flex flex-wrap items-center md:justify-end gap-2 mt-3">
+              <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wide bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-1 rounded-full">
+                <Zap className="w-3 h-3" /> Live Listing
+              </span>
+              <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wide bg-blue-50 text-blue-700 border border-blue-200 px-2 py-1 rounded-full">
+                <Star className="w-3 h-3" /> Deal Scored
+              </span>
+              <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wide bg-purple-50 text-purple-700 border border-purple-200 px-2 py-1 rounded-full">
+                <BadgeCheck className="w-3 h-3" /> AI Matched
+              </span>
+              {savingsPercent > 0 ? (
+                <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wide bg-amber-50 text-amber-700 border border-amber-200 px-2 py-1 rounded-full">
+                  <Tag className="w-3 h-3" /> {savingsPercent}% Below Market
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wide bg-slate-50 text-slate-600 border border-slate-200 px-2 py-1 rounded-full">
+                  <ShieldCheck className="w-3 h-3" /> No Hidden Fees
+                </span>
+              )}
             </div>
           </div>
         </div>
@@ -553,13 +660,40 @@ export function ListingDetail() {
                     </div>
                   </div>
 
-                  <div className="mt-5" id="contact-dealer-form">
+                  <div className="mt-5" id="contact-dealer-form" ref={contactFormRef}>
+                    {/* Why LotLink? objection handling */}
+                    <div className="mb-4 p-4 bg-[#f5f3f3] rounded-2xl border border-[#e3e2e2]">
+                      <div className="text-[10px] font-black uppercase tracking-widest text-[#924c00] mb-1.5">Why LotLink?</div>
+                      <p className="text-xs text-[#404942] leading-relaxed">
+                        We verify every listing is active before it's shown — no bait-and-switch, no stale photos.
+                        Dealers on LotLink respond within hours, not days.
+                      </p>
+                    </div>
+
                     {contactSent ? (
                       <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl text-emerald-800 text-sm flex items-center gap-2">
                         <Check className="w-4 h-4" /> Message sent to {listing.dealer.name}
                       </div>
                     ) : (
                       <>
+                        {/* Quick-message prompt chips */}
+                        <div className="flex flex-col gap-2 mb-3">
+                          <div className="text-[10px] font-black uppercase tracking-widest text-[#707972] mb-0.5">Quick questions:</div>
+                          {QUICK_MESSAGES.map(msg => (
+                            <button
+                              key={msg}
+                              onClick={() => setContactMsg(msg)}
+                              className={`text-left px-3 py-2 rounded-xl text-xs font-semibold border-2 transition-all ${
+                                contactMsg === msg
+                                  ? "border-[#004329] bg-[#004329]/5 text-[#004329]"
+                                  : "border-[#e3e2e2] text-[#404942] hover:border-[#2a6a4a] hover:text-[#004329]"
+                              }`}
+                            >
+                              {msg}
+                            </button>
+                          ))}
+                        </div>
+
                         <textarea
                           placeholder={`Ask ${listing.dealer.name} about this ${listing.year} ${listing.make}…`}
                           value={contactMsg}
@@ -695,6 +829,93 @@ export function ListingDetail() {
           </div>
         </div>
       </div>
+
+      {/* ── STICKY MOBILE CTA BAR ── */}
+      {!isContactFormVisible && (
+        <div className="md:hidden fixed bottom-16 left-0 right-0 z-40 px-4 pb-2">
+          <div className="bg-white border border-[#e3e2e2] rounded-2xl shadow-2xl shadow-black/20 flex gap-3 p-3">
+            <button
+              onClick={() => {
+                document.getElementById("contact-dealer-form")?.scrollIntoView({ behavior: "smooth", block: "center" });
+              }}
+              className="flex-1 py-3 rounded-xl bg-[#924c00] text-white font-black text-sm hover:bg-[#6f3800] transition-colors"
+            >
+              Contact Dealer
+            </button>
+            <button
+              onClick={() => {
+                if (!isAuthenticated) { login(); return; }
+                toggleSave(listing.id);
+                if (!isSaved(listing.id) && !savedLeadFired.current) {
+                  savedLeadFired.current = true;
+                  submitLead({ listing, leadSource: "saved_listing", outfitterSession: getOutfitterSession(), BASE });
+                }
+              }}
+              className={`px-4 py-3 rounded-xl border-2 font-bold text-sm flex items-center justify-center gap-2 transition-colors ${
+                isSaved(listing.id)
+                  ? "border-red-200 bg-red-50 text-red-600"
+                  : "border-[#e3e2e2] text-[#1b1c1c] hover:border-[#004329]"
+              }`}
+            >
+              <Heart className={`w-4 h-4 ${isSaved(listing.id) ? "fill-red-500 text-red-500" : ""}`} />
+              {isSaved(listing.id) ? "Saved" : "Save"}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ── EMAIL CAPTURE SLIDE-UP DRAWER ── */}
+      {showEmailDrawer && (
+        <div className="fixed inset-x-0 bottom-0 z-50 lg:bottom-8 lg:right-8 lg:left-auto lg:w-96">
+          <div className="bg-white border border-[#e3e2e2] rounded-t-3xl lg:rounded-3xl shadow-2xl shadow-black/25 p-6">
+            <div className="flex items-start justify-between mb-4">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-xl bg-[#004329] flex items-center justify-center">
+                  <Bell className="w-4 h-4 text-[#aff1c8]" />
+                </div>
+                <div>
+                  <div className="font-black text-[#1b1c1c] text-sm">Get price alerts</div>
+                  <div className="text-xs text-[#707972]">for similar RVs</div>
+                </div>
+              </div>
+              <button
+                onClick={dismissEmailDrawer}
+                className="p-1.5 rounded-full hover:bg-[#f5f3f3] transition-colors"
+              >
+                <X className="w-4 h-4 text-[#707972]" />
+              </button>
+            </div>
+
+            {emailSubmitted ? (
+              <div className="flex items-center gap-2 py-3 text-emerald-700">
+                <Check className="w-5 h-5" />
+                <span className="font-bold text-sm">You're on the list!</span>
+              </div>
+            ) : (
+              <form onSubmit={handleEmailSubmit} className="space-y-3">
+                <div className="relative">
+                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#707972]" />
+                  <input
+                    type="email"
+                    value={emailInput}
+                    onChange={(e) => setEmailInput(e.target.value)}
+                    placeholder="your@email.com"
+                    className="w-full pl-9 pr-4 py-3 rounded-xl border-2 border-[#e3e2e2] bg-[#faf9f8] text-sm focus:outline-none focus:border-[#2a6a4a] text-[#1b1c1c] placeholder:text-[#707972]"
+                    required
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="w-full py-3 rounded-xl bg-[#004329] text-white font-bold text-sm hover:bg-[#1a5c3d] transition-colors"
+                >
+                  Notify Me of Similar RVs
+                </button>
+                <p className="text-[10px] text-[#707972] text-center">No spam. Unsubscribe anytime.</p>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
     </Layout>
   );
 }

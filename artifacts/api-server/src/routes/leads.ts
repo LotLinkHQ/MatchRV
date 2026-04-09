@@ -98,4 +98,33 @@ router.patch("/admin/leads/:id", adminAuth, async (req, res) => {
   }
 });
 
+// Public: Email capture for price alerts (logged-out users)
+router.post("/price-alerts", async (req, res) => {
+  try {
+    const { email, listingId, listingType } = req.body;
+    if (!email || typeof email !== "string" || !email.includes("@")) {
+      return void res.status(400).json({ message: "Valid email required" });
+    }
+    // Store as a lead with leadSource "price_alert_email"
+    await db.insert(buyerLeadsTable).values({
+      sessionId: null,
+      listingId: listingId ?? null,
+      dealerId: null,
+      listingSnapshot: listingType ? { type: listingType } : {},
+      buyerProfile: {},
+      conversation: [],
+      contactName: null,
+      contactEmail: email.trim().toLowerCase(),
+      contactPhone: null,
+      message: null,
+      leadSource: "price_alert_email",
+      status: "new",
+    });
+    res.json({ ok: true });
+  } catch (err) {
+    console.error("Price alert error:", err);
+    res.status(500).json({ message: "Internal server error" });
+  }
+});
+
 export default router;

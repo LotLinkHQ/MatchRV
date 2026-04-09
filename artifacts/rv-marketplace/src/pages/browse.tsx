@@ -1,14 +1,16 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import { Layout } from "@/components/layout";
 import { ListingCard } from "@/components/listing-card";
 import { useGetListings, useGetSearchFilters } from "@workspace/api-client-react";
-import { SlidersHorizontal, Search, X, Bookmark, ChevronDown, Loader2 } from "lucide-react";
+import { SlidersHorizontal, Search, X, Bookmark, ChevronDown, Loader2, Mail, Check } from "lucide-react";
 import { formatRvType } from "@/lib/utils";
 import { trackEvent } from "@/lib/analytics";
 import { useAppAuth } from "@/contexts/auth-context";
 import { useSearch } from "wouter";
 import { LocationSearch } from "@/components/location-search";
 import type { Listing } from "@workspace/api-client-react/src/generated/api.schemas";
+
+const BASE = import.meta.env.BASE_URL || "/";
 
 const PAGE_SIZE = 24;
 
@@ -43,6 +45,10 @@ export function Browse() {
   const [allListings, setAllListings] = useState<Listing[]>([]);
   const trackedRef = useRef(false);
   const { isAuthenticated, login } = useAppAuth();
+
+  // Mid-page email capture state
+  const [captureEmail, setCaptureEmail] = useState("");
+  const [captureSubmitted, setCaptureSubmitted] = useState(false);
 
   const prevQS = useRef(queryString);
   useEffect(() => {
@@ -309,11 +315,17 @@ export function Browse() {
               <h1 className="font-display font-black text-xl md:text-2xl text-[#1b1c1c] tracking-tight">
                 <span className="text-[#004329]">{total.toLocaleString()}</span> RVs Found
               </h1>
-              {!isLoading && showing > 0 && (
-                <p className="text-xs text-[#707972] mt-0.5">
-                  Showing 1–{showing.toLocaleString()} of {total.toLocaleString()}
-                </p>
-              )}
+              <div className="flex items-center gap-2 mt-1">
+                {!isLoading && showing > 0 && (
+                  <p className="text-xs text-[#707972]">
+                    Showing 1–{showing.toLocaleString()} of {total.toLocaleString()}
+                  </p>
+                )}
+                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                  Live inventory · updated every hour
+                </span>
+              </div>
             </div>
             {hasActiveFilters && (
               <button
@@ -348,8 +360,67 @@ export function Browse() {
           ) : (
             <>
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-                {allListings.map(listing => (
-                  <ListingCard key={listing.id} listing={listing} />
+                {allListings.map((listing, idx) => (
+                  <React.Fragment key={listing.id}>
+                    <ListingCard listing={listing} />
+                    {/* Mid-page email capture after listing index 11 (between rows 12 and 13) */}
+                    {idx === 11 && !isAuthenticated && (
+                      <div className="col-span-1 md:col-span-2 xl:col-span-3 my-2">
+                        <div className="bg-gradient-to-r from-[#004329] to-[#1a5c3d] rounded-[1.5rem] p-6 md:p-8 flex flex-col md:flex-row items-center gap-6">
+                          <div className="flex-1 text-center md:text-left">
+                            <div className="text-[#aff1c8] text-xs font-black uppercase tracking-widest mb-1">Stay in the loop</div>
+                            <h3 className="text-white font-display font-black text-xl md:text-2xl leading-tight">
+                              Save your search + get new match alerts
+                            </h3>
+                            <p className="text-white/70 text-sm mt-1">New listings matching your criteria, delivered to your inbox.</p>
+                          </div>
+                          <div className="w-full md:w-auto md:min-w-[320px]">
+                            {captureSubmitted ? (
+                              <div className="flex items-center justify-center gap-2 py-3 text-[#aff1c8] font-bold">
+                                <Check className="w-5 h-5" /> You're on the list!
+                              </div>
+                            ) : (
+                              <form
+                                onSubmit={async (e) => {
+                                  e.preventDefault();
+                                  if (!captureEmail.trim()) return;
+                                  try {
+                                    const res = await fetch(`${BASE}api/price-alerts`, {
+                                      method: "POST",
+                                      headers: { "Content-Type": "application/json" },
+                                      body: JSON.stringify({ email: captureEmail }),
+                                    });
+                                    if (!res.ok) throw new Error("Failed");
+                                  } catch { return; }
+                                  setCaptureSubmitted(true);
+                                }}
+                                className="flex gap-2"
+                              >
+                                <div className="relative flex-1">
+                                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#707972]" />
+                                  <input
+                                    type="email"
+                                    value={captureEmail}
+                                    onChange={(e) => setCaptureEmail(e.target.value)}
+                                    placeholder="your@email.com"
+                                    required
+                                    className="w-full pl-9 pr-3 py-3 rounded-xl text-sm bg-white text-[#1b1c1c] placeholder:text-[#707972] focus:outline-none focus:ring-2 focus:ring-[#aff1c8]"
+                                  />
+                                </div>
+                                <button
+                                  type="submit"
+                                  className="px-5 py-3 rounded-xl bg-[#924c00] text-white font-bold text-sm hover:bg-[#6f3800] transition-colors whitespace-nowrap"
+                                >
+                                  Get Alerts
+                                </button>
+                              </form>
+                            )}
+                            <p className="text-[10px] text-white/40 mt-2 text-center">No spam. Unsubscribe anytime.</p>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </React.Fragment>
                 ))}
                 {/* Skeleton cards while loading more */}
                 {isLoading && offset > 0 && [...Array(3)].map((_, i) => (
