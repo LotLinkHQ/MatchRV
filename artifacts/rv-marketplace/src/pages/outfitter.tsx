@@ -14,6 +14,36 @@ export function Outfitter() {
     trackEvent("page_view", { metadata: { page: "outfitter" } });
   }, []);
 
+  useEffect(() => {
+    const raw = sessionStorage.getItem("swipeData");
+    if (!raw) return;
+    sessionStorage.removeItem("swipeData");
+    try {
+      const { liked, totalSwiped: swiped } = JSON.parse(raw) as {
+        liked: Array<{ type?: string; price?: number }>;
+        totalSwiped: number;
+      };
+      if (!liked || liked.length === 0) return;
+
+      const typeCounts: Record<string, number> = {};
+      let totalPrice = 0;
+      for (const l of liked) {
+        if (l.type) typeCounts[l.type] = (typeCounts[l.type] || 0) + 1;
+        if (l.price) totalPrice += l.price;
+      }
+      const dominantType = Object.entries(typeCounts).sort((a, b) => b[1] - a[1])[0]?.[0];
+      const avgPrice = liked.length > 0 ? Math.round(totalPrice / liked.length) : 0;
+      const typeLabel = dominantType ? formatRvType(dominantType) : "RV";
+      const priceLabel = avgPrice < 30000 ? "budget-friendly" : avgPrice < 70000 ? "mid-range" : "premium";
+
+      const msg = `I can see you liked ${liked.length} RV${liked.length !== 1 ? "s" : ""} while browsing — mostly ${typeLabel}s in the ${priceLabel} range (around ${formatCurrency(avgPrice)}). I swiped through ${swiped} total. Want me to help you narrow it down to the best one?`;
+
+      setTimeout(() => sendMessage(msg), 600);
+    } catch {
+      // ignore parse errors
+    }
+  }, []);
+
   const STAGES = ["greeting", "want", "use", "activities", "who", "tow_vehicle", "budget", "matching", "complete"];
   const STAGE_LABELS: Record<string, string> = {
     greeting: "Getting started",

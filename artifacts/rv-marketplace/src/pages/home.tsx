@@ -248,16 +248,15 @@ export function Home() {
               LotLink connects buyers with real, fresh inventory — scored for deal quality, matched to your tow vehicle, and filtered by how you actually camp. No stale listings, no dealer runaround.
             </p>
             <div className="flex flex-wrap gap-4 pt-2">
-              <Link href="/browse">
-                <button className="bg-[#004329] text-white px-8 py-4 rounded-full font-black text-base flex items-center gap-2 hover:bg-[#1a5c3d] transition-colors shadow-lg">
-                  Browse RVs
+              <Link href="/discover">
+                <button className="bg-[#ffe08b] text-[#241a00] px-8 py-4 rounded-full font-black text-base flex items-center gap-2 hover:bg-white transition-colors shadow-lg shadow-[#ffe08b]/30">
+                  Start Swiping
                   <ArrowRight className="w-5 h-5" />
                 </button>
               </Link>
-              <Link href="/outfitter">
-                <button className="bg-white/15 backdrop-blur text-white px-8 py-4 rounded-full font-black text-base flex items-center gap-2 border border-white/30 hover:bg-white/25 transition-colors">
-                  <Sparkles className="w-5 h-5 text-[#ffe08b]" />
-                  Try AI Outfitter
+              <Link href="/browse">
+                <button className="bg-white/15 backdrop-blur text-white px-8 py-4 rounded-full font-black text-base border border-white/30 hover:bg-white/25 transition-colors">
+                  Browse All RVs
                 </button>
               </Link>
             </div>
