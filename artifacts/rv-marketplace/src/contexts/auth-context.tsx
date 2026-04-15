@@ -1,5 +1,5 @@
-import { createContext, useContext, useState, useEffect, type ReactNode } from "react";
-import { useAuth, type AuthUser } from "@workspace/replit-auth-web";
+import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from "react";
+import { useUser, useAuth, useClerk } from "@clerk/react";
 import { useSavedListings } from "@/hooks/use-saved-listings";
 
 interface SavedSearch {
@@ -10,7 +10,13 @@ interface SavedSearch {
 }
 
 interface AuthContextType {
-  user: AuthUser | null;
+  user: {
+    id: string;
+    email: string | null;
+    firstName: string | null;
+    lastName: string | null;
+    profileImageUrl: string | null;
+  } | null;
   isLoading: boolean;
   isAuthenticated: boolean;
   login: () => void;
@@ -26,13 +32,35 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const auth = useAuth();
-  const saved = useSavedListings(auth.isAuthenticated);
+  const { user: clerkUser, isLoaded } = useUser();
+  const { isSignedIn } = useAuth();
+  const { openSignIn, signOut } = useClerk();
+
+  const isAuthenticated = !!isSignedIn;
+  const saved = useSavedListings(isAuthenticated);
   const [messageCount, setMessageCount] = useState(0);
   const [savedSearches, setSavedSearches] = useState<SavedSearch[]>([]);
 
+  const mappedUser = clerkUser
+    ? {
+        id: clerkUser.id,
+        email: clerkUser.primaryEmailAddress?.emailAddress ?? null,
+        firstName: clerkUser.firstName ?? null,
+        lastName: clerkUser.lastName ?? null,
+        profileImageUrl: clerkUser.imageUrl ?? null,
+      }
+    : null;
+
+  const login = useCallback(() => {
+    openSignIn();
+  }, [openSignIn]);
+
+  const logout = useCallback(() => {
+    signOut();
+  }, [signOut]);
+
   useEffect(() => {
-    if (!auth.isAuthenticated) {
+    if (!isAuthenticated) {
       setMessageCount(0);
       setSavedSearches([]);
       return;
@@ -53,16 +81,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       })
       .catch(() => {});
-  }, [auth.isAuthenticated]);
+  }, [isAuthenticated]);
 
   return (
     <AuthContext.Provider
       value={{
-        user: auth.user,
-        isLoading: auth.isLoading,
-        isAuthenticated: auth.isAuthenticated,
-        login: auth.login,
-        logout: auth.logout,
+        user: mappedUser,
+        isLoading: !isLoaded,
+        isAuthenticated,
+        login,
+        logout,
         savedIds: saved.savedIds,
         savedCount: saved.savedIds.size,
         isSaved: saved.isSaved,

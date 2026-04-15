@@ -85,14 +85,14 @@ The frontend Vite dev server proxies all `/api` requests to `http://localhost:80
 
 ## Authentication
 
-- **Provider**: Replit Auth (OIDC with PKCE)
-- **Session**: Server-side via `sessions` table, cookie-based (`sid`)
-- **Middleware**: `authMiddleware.ts` — resolves user from session, refreshes expired tokens
-- **Auth routes**: `/api/login`, `/api/callback`, `/api/logout`, `/api/auth/user`
-- **Frontend**: `@workspace/replit-auth-web` package provides `useAuth()` hook
-- **Context**: `AuthProvider` wraps the app; `useAppAuth()` provides user + saved listings state
+- **Provider**: Clerk (Google + Apple sign-in)
+- **Server middleware**: `@clerk/express` — `clerkMiddleware()` in app.ts; `getAuth(req)` in route handlers
+- **Proxy**: `clerkProxyMiddleware` at `/api/__clerk` for production domain support
+- **Frontend**: `@clerk/react` — `ClerkProvider` wraps app in App.tsx; `/sign-in` and `/sign-up` routes
+- **Context**: `AuthProvider` wraps the app; `useAppAuth()` provides user + saved listings state (backed by Clerk's `useUser()` and `useAuth()`)
 - **User features**: Saved listings, saved searches, price alerts, dealer messaging
 - **UI**: Sign In/Out in header, user avatar dropdown with links to /saved, /searches, /alerts, /messages
+- **Auth config**: Use the Auth pane in the workspace toolbar to enable/disable login providers, change branding, manage users
 
 ## Owner Analytics Dashboard
 

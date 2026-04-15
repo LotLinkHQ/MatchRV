@@ -4,7 +4,6 @@ import listingsRouter from "./listings";
 import outfitterRouter from "./outfitter";
 import searchRouter from "./search";
 import analyticsRouter from "./analytics";
-import authRouter from "./auth";
 import userRouter from "./user";
 import siteRouter from "./site";
 import tripsRouter from "./trips";
@@ -13,7 +12,6 @@ import leadsRouter from "./leads";
 const router: IRouter = Router();
 
 router.use(healthRouter);
-router.use(authRouter);
 router.use(userRouter);
 router.use(listingsRouter);
 router.use(outfitterRouter);

@@ -1,5 +1,4 @@
 import { pgTable, serial, varchar, integer, real, boolean, timestamp, jsonb, index, unique } from "drizzle-orm/pg-core";
-import { usersTable } from "./auth";
 
 export const campgroundsTable = pgTable("campgrounds", {
   id: serial("id").primaryKey(),
@@ -27,7 +26,7 @@ export const campgroundsTable = pgTable("campgrounds", {
 
 export const tripsTable = pgTable("trips", {
   id: serial("id").primaryKey(),
-  userId: varchar("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
+  userId: varchar("user_id").notNull(),
   name: varchar("name").notNull(),
   startDate: varchar("start_date", { length: 10 }),
   endDate: varchar("end_date", { length: 10 }),

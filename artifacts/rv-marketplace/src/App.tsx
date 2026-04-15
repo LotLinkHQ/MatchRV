@@ -1,5 +1,7 @@
-import { Switch, Route, Router as WouterRouter } from "wouter";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useEffect, useRef } from "react";
+import { Switch, Route, useLocation, Router as WouterRouter } from "wouter";
+import { ClerkProvider, SignIn, SignUp, useClerk } from "@clerk/react";
+import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { AuthProvider } from "@/contexts/auth-context";
 import { Home } from "@/pages/home";
 import { Browse } from "@/pages/browse";
@@ -40,6 +42,20 @@ import { RvFinancingGuide } from "@/pages/guides/rv-financing-guide";
 import { TowingGuide } from "@/pages/guides/towing-guide";
 import NotFound from "@/pages/not-found";
 
+const clerkPubKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
+const clerkProxyUrl = import.meta.env.VITE_CLERK_PROXY_URL;
+const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
+
+function stripBase(path: string): string {
+  return basePath && path.startsWith(basePath)
+    ? path.slice(basePath.length) || "/"
+    : path;
+}
+
+if (!clerkPubKey) {
+  throw new Error("Missing VITE_CLERK_PUBLISHABLE_KEY");
+}
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -50,7 +66,46 @@ const queryClient = new QueryClient({
   },
 });
 
-function Router() {
+function SignInPage() {
+  // To update login providers, app branding, or OAuth settings use the Auth
+  // pane in the workspace toolbar. More information can be found in the Replit docs.
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-[#faf9f8]">
+      <SignIn routing="path" path={`${basePath}/sign-in`} signUpUrl={`${basePath}/sign-up`} />
+    </div>
+  );
+}
+
+function SignUpPage() {
+  // To update login providers, app branding, or OAuth settings use the Auth
+  // pane in the workspace toolbar. More information can be found in the Replit docs.
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-[#faf9f8]">
+      <SignUp routing="path" path={`${basePath}/sign-up`} signInUrl={`${basePath}/sign-in`} />
+    </div>
+  );
+}
+
+function ClerkQueryClientCacheInvalidator() {
+  const { addListener } = useClerk();
+  const qc = useQueryClient();
+  const prevUserIdRef = useRef<string | null | undefined>(undefined);
+
+  useEffect(() => {
+    const unsubscribe = addListener(({ user }) => {
+      const userId = user?.id ?? null;
+      if (prevUserIdRef.current !== undefined && prevUserIdRef.current !== userId) {
+        qc.clear();
+      }
+      prevUserIdRef.current = userId;
+    });
+    return unsubscribe;
+  }, [addListener, qc]);
+
+  return null;
+}
+
+function AppRouter() {
   return (
     <Switch>
       <Route path="/" component={Home} />
@@ -75,7 +130,8 @@ function Router() {
       <Route path="/trips" component={Trips} />
       <Route path="/trips/:id" component={TripDetail} />
       <Route path="/ar" component={ARDriveway} />
-      {/* SEO category pages */}
+      <Route path="/sign-in/*?" component={SignInPage} />
+      <Route path="/sign-up/*?" component={SignUpPage} />
       <Route path="/rvs-for-sale" component={RvsForSale} />
       <Route path="/travel-trailers-for-sale" component={TravelTrailersForSale} />
       <Route path="/fifth-wheels-for-sale" component={FifthWheelsForSale} />
@@ -84,7 +140,6 @@ function Router() {
       <Route path="/class-c-rvs-for-sale" component={ClassCRvsForSale} />
       <Route path="/toy-haulers-for-sale" component={ToyHaulersForSale} />
       <Route path="/rv-dealers" component={RvDealers} />
-      {/* Buyer guides */}
       <Route path="/guides" component={GuidesIndex} />
       <Route path="/guides/how-to-buy-a-used-rv" component={HowToBuyAUsedRv} />
       <Route path="/guides/best-rvs-for-families" component={BestRvsForFamilies} />
@@ -97,15 +152,31 @@ function Router() {
   );
 }
 
+function ClerkProviderWithRoutes() {
+  const [, setLocation] = useLocation();
+
+  return (
+    <ClerkProvider
+      publishableKey={clerkPubKey}
+      proxyUrl={clerkProxyUrl}
+      routerPush={(to) => setLocation(stripBase(to))}
+      routerReplace={(to) => setLocation(stripBase(to), { replace: true })}
+    >
+      <QueryClientProvider client={queryClient}>
+        <ClerkQueryClientCacheInvalidator />
+        <AuthProvider>
+          <AppRouter />
+        </AuthProvider>
+      </QueryClientProvider>
+    </ClerkProvider>
+  );
+}
+
 function App() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
-        <AuthProvider>
-          <Router />
-        </AuthProvider>
-      </WouterRouter>
-    </QueryClientProvider>
+    <WouterRouter base={basePath}>
+      <ClerkProviderWithRoutes />
+    </WouterRouter>
   );
 }
 

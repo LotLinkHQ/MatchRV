@@ -1,4 +1,5 @@
 import { Router, type Request, type Response } from "express";
+import { getAuth } from "@clerk/express";
 import { eq, and, desc } from "drizzle-orm";
 import {
   db,
@@ -14,11 +15,13 @@ import {
 const router = Router();
 
 function requireAuth(req: Request, res: Response): string | null {
-  if (!req.isAuthenticated()) {
+  const auth = getAuth(req);
+  const userId = auth?.sessionClaims?.userId || auth?.userId;
+  if (!userId) {
     res.status(401).json({ error: "Unauthorized" });
     return null;
   }
-  return req.user!.id;
+  return userId as string;
 }
 
 router.get("/user/saved-ids", async (req: Request, res: Response) => {
@@ -293,7 +296,7 @@ router.put("/user/driveway", async (req: Request, res: Response) => {
   if (!userId) return;
   const { drivewayLengthFt, drivewayWidthFt } = req.body;
   if (!drivewayLengthFt || !drivewayWidthFt || drivewayLengthFt < 10 || drivewayWidthFt < 6) {
-    res.status(400).json({ error: "Invalid dimensions. Length ≥ 10 ft, width ≥ 6 ft." });
+    res.status(400).json({ error: "Invalid dimensions. Length >= 10 ft, width >= 6 ft." });
     return;
   }
   try {
