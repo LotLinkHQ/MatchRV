@@ -38,11 +38,19 @@ artifacts/
 │       ├── outfitter.ts # POST /api/outfitter/chat, /recommendations
 │       ├── search.ts    # GET /api/search/filters, POST /api/tow-match
 │       └── health.ts    # GET /api/healthz
-└── rv-marketplace/     # React + Vite SPA — proxies /api → port 8080
-    └── src/
-        ├── pages/       # home.tsx, browse.tsx, outfitter.tsx, listing-detail.tsx
-        ├── components/  # layout.tsx, listing-card.tsx, ui-elements.tsx
-        └── hooks/       # use-chat-session.ts (AI chat state)
+├── rv-marketplace/     # React + Vite SPA — proxies /api → port 8080
+│   └── src/
+│       ├── pages/       # home.tsx, browse.tsx, outfitter.tsx, listing-detail.tsx
+│       ├── components/  # layout.tsx, listing-card.tsx, ui-elements.tsx
+│       └── hooks/       # use-chat-session.ts (AI chat state)
+└── lotlink-mobile/     # Expo React Native mobile app
+    └── app/
+        ├── (tabs)/      # 5 tabs: index (Discover), browse, outfitter, saved, account
+        ├── listing/     # [id].tsx — listing detail with image gallery + dealer contact
+        └── _layout.tsx  # Root layout: fonts, QueryClient, setBaseUrl(EXPO_PUBLIC_DOMAIN)
+    └── components/
+        ├── DealBadge.tsx  # Color-coded deal score pill
+        └── ListingCard.tsx # Full listing card (image + specs + save)
 
 lib/
 ├── api-spec/           # openapi.yaml + Orval codegen config

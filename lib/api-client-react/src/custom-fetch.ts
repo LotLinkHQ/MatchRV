@@ -6,6 +6,17 @@ export type ErrorType<T = unknown> = ApiError<T>;
 
 export type BodyType<T> = T;
 
+let _baseUrl = "";
+let _authTokenGetter: (() => string | null | Promise<string | null>) | null = null;
+
+export function setBaseUrl(url: string): void {
+  _baseUrl = url.replace(/\/$/, "");
+}
+
+export function setAuthTokenGetter(getter: () => string | null | Promise<string | null>): void {
+  _authTokenGetter = getter;
+}
+
 const NO_BODY_STATUS = new Set([204, 205, 304]);
 const DEFAULT_JSON_ACCEPT = "application/json, application/problem+json";
 
@@ -283,7 +294,18 @@ export async function customFetch<T = unknown>(
     throw new TypeError(`customFetch: ${method} requests cannot have a body.`);
   }
 
+  if (_baseUrl && typeof input === "string" && input.startsWith("/")) {
+    input = _baseUrl + input;
+  }
+
   const headers = mergeHeaders(isRequest(input) ? input.headers : undefined, headersInit);
+
+  if (_authTokenGetter) {
+    const token = await _authTokenGetter();
+    if (token) {
+      headers.set("Authorization", `Bearer ${token}`);
+    }
+  }
 
   if (
     typeof init.body === "string" &&

@@ -1,0 +1,30 @@
+const colors = {
+  light: {
+    text: "#173523",
+    tint: "#216E39",
+    background: "#FAF8F5",
+    foreground: "#173523",
+    card: "#FFFFFF",
+    cardForeground: "#173523",
+    primary: "#216E39",
+    primaryForeground: "#FFFFFF",
+    secondary: "#F1E9DB",
+    secondaryForeground: "#216E39",
+    muted: "#F0ECE6",
+    mutedForeground: "#5C7165",
+    accent: "#D97706",
+    accentForeground: "#FFFFFF",
+    destructive: "#E53E3E",
+    destructiveForeground: "#FFFFFF",
+    border: "#DDD8D0",
+    input: "#DDD8D0",
+    dealGreat: "#17A34A",
+    dealGood: "#82BF29",
+    dealFair: "#E9B108",
+    dealHigh: "#F56A0A",
+    dealOverpriced: "#E53E3E",
+  },
+  radius: 12,
+};
+
+export default colors;
