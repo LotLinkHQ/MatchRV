@@ -1,43 +1,74 @@
 import { Layout } from "@/components/layout";
 import { SEO } from "@/components/seo";
 import { Link } from "wouter";
-import { Compass, TrendingDown, Shield, Users, ArrowRight } from "lucide-react";
+import { Compass, TrendingDown, Shield, Building2, ArrowRight, MapPin } from "lucide-react";
 import { Button } from "@/components/ui-elements";
 
 export function About() {
   return (
     <Layout>
       <SEO
-        title="About LotLink — AI-Powered RV Marketplace"
-        description="LotLink is built by adventurers for adventurers. Learn how our AI-powered deal scoring, tow matching, and real inventory data help you buy and sell RVs with confidence."
+        title="About LotLink — Built by Someone Who Lived It"
+        description="LotLink was founded by Jonathan Kitchel, who spent 8 years on the floor at Poulsbo RV. He saw firsthand where dealerships were losing buyers and built something better."
         canonical="https://lotlink.com/about"
       />
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+
         <div className="text-center mb-12">
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-primary/10 mb-4">
             <Compass className="w-8 h-8 text-primary" />
           </div>
-          <h1 className="text-4xl font-display font-bold mb-3">About RV Marketplace</h1>
+          <h1 className="text-4xl font-display font-bold mb-3">About LotLink</h1>
           <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-            Your honest guide to finding the perfect RV. Built by adventurers, for adventurers.
+            Built by someone who lived it.
           </p>
         </div>
 
-        <div className="space-y-10">
+        <div className="space-y-8">
+
           <section className="bg-card border border-border rounded-2xl p-6 sm:p-8">
-            <h2 className="text-2xl font-display font-bold mb-4">Our Mission</h2>
-            <p className="text-muted-foreground leading-relaxed">
-              RV shopping shouldn't feel like a gamble. We started RV Marketplace because we were frustrated by the lack of transparency in RV pricing. Too many buyers overpay, and too many great deals go unnoticed. Our mission is simple: give every RV buyer the data they need to make a confident decision.
+            <div className="flex items-start gap-5">
+              <div className="shrink-0 w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center">
+                <Building2 className="w-8 h-8 text-primary" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2 mb-1">
+                  <h2 className="text-2xl font-display font-bold">Jonathan Kitchel</h2>
+                  <span className="text-sm text-muted-foreground font-medium">· Founder</span>
+                </div>
+                <div className="flex items-center gap-1 text-sm text-muted-foreground mb-4">
+                  <MapPin className="w-3.5 h-3.5" />
+                  <span>8 years at Poulsbo RV — one of the largest RV dealerships in the country</span>
+                </div>
+                <div className="space-y-4 text-muted-foreground leading-relaxed">
+                  <p>
+                    LotLink was founded by Jonathan Kitchel — not a tech outsider who stumbled into the RV industry, but someone who spent 8 years on the floor at Poulsbo RV, one of the largest RV dealerships in the country.
+                  </p>
+                  <p>
+                    Jonathan didn't just sell RVs. He built the tools dealers actually needed — websites, apps, and SaaS solutions that solved real operational problems from the inside. He saw firsthand where dealerships were losing buyers, burning time, and leaving money on the table because the software they were using wasn't built for how dealers actually work.
+                  </p>
+                  <p className="font-medium text-foreground">
+                    So he built something better.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section className="bg-primary text-primary-foreground rounded-2xl p-6 sm:p-8">
+            <h2 className="text-2xl font-display font-bold mb-4">The Platform</h2>
+            <p className="leading-relaxed opacity-90">
+              LotLink is the dealer-first inventory and sales platform for the RV industry. Designed for multi-location dealers, white-label portals, and the way modern buyers shop — LotLink connects inventory to buyers faster, cleaner, and without the bloat of legacy platforms.
             </p>
-            <p className="text-muted-foreground leading-relaxed mt-4">
-              We focus on the Pacific Northwest — Washington, Oregon, and Idaho — because this is our backyard. We know these dealers, these roads, and these adventures. By staying focused, we can offer deeper insights than any national marketplace.
+            <p className="leading-relaxed opacity-90 mt-4">
+              This isn't a side project. It's the platform Jonathan wished existed when he was in the business — now built to scale across the industry.
             </p>
           </section>
 
           <section className="bg-card border border-border rounded-2xl p-6 sm:p-8">
             <h2 className="text-2xl font-display font-bold mb-6">How Deal Scoring Works</h2>
             <p className="text-muted-foreground leading-relaxed mb-6">
-              Every listing on RV Marketplace gets an automated deal score comparing the asking price against our estimated market value. We analyze comparable sales, market trends, and listing specifics to generate a fair estimate.
+              Every listing on LotLink gets an automated deal score comparing the asking price against our estimated market value. We analyze comparable sales, market trends, and listing specifics to generate a fair estimate.
             </p>
             <div className="grid sm:grid-cols-2 gap-4">
               <div className="bg-green-50 border border-green-200 rounded-xl p-4">
@@ -52,7 +83,7 @@ export function About() {
                   <div className="w-3 h-3 rounded-full bg-lime-500" />
                   <h4 className="font-semibold text-lime-900">Good Deal</h4>
                 </div>
-                <p className="text-sm text-lime-800">5-10% below market value. A solid price with room for further negotiation.</p>
+                <p className="text-sm text-lime-800">5–10% below market value. A solid price with room for further negotiation.</p>
               </div>
               <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-4">
                 <div className="flex items-center gap-2 mb-2">
@@ -72,62 +103,40 @@ export function About() {
           </section>
 
           <section className="bg-card border border-border rounded-2xl p-6 sm:p-8">
-            <h2 className="text-2xl font-display font-bold mb-6">Why We Built This</h2>
+            <h2 className="text-2xl font-display font-bold mb-6">Why It's Different</h2>
             <div className="grid sm:grid-cols-3 gap-6">
               <div className="text-center">
                 <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center mx-auto mb-3">
                   <TrendingDown className="w-6 h-6 text-primary" />
                 </div>
                 <h4 className="font-semibold mb-1">Price Transparency</h4>
-                <p className="text-sm text-muted-foreground">See exactly how each listing compares to market value — no hidden games.</p>
+                <p className="text-sm text-muted-foreground">See exactly how each listing compares to market value — no guesswork, no games.</p>
               </div>
               <div className="text-center">
                 <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center mx-auto mb-3">
                   <Shield className="w-6 h-6 text-primary" />
                 </div>
-                <h4 className="font-semibold mb-1">Buyer Protection</h4>
-                <p className="text-sm text-muted-foreground">AI-powered insights help you avoid overpaying or buying the wrong RV.</p>
+                <h4 className="font-semibold mb-1">Built From the Inside</h4>
+                <p className="text-sm text-muted-foreground">Not built by outsiders guessing at the industry — built by someone who worked it for 8 years.</p>
               </div>
               <div className="text-center">
                 <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center mx-auto mb-3">
-                  <Users className="w-6 h-6 text-primary" />
+                  <Building2 className="w-6 h-6 text-primary" />
                 </div>
-                <h4 className="font-semibold mb-1">Community First</h4>
-                <p className="text-sm text-muted-foreground">Built by PNW RV owners who know the lifestyle and the market.</p>
+                <h4 className="font-semibold mb-1">Dealer-First Design</h4>
+                <p className="text-sm text-muted-foreground">Designed for how dealers actually work — multi-location, fast-moving inventory, real buyers.</p>
               </div>
-            </div>
-          </section>
-
-          <section className="bg-card border border-border rounded-2xl p-6 sm:p-8">
-            <h2 className="text-2xl font-display font-bold mb-6">Our Team</h2>
-            <p className="text-muted-foreground mb-6">
-              RV Marketplace is a small, passionate team of developers, data scientists, and RV enthusiasts based in the Pacific Northwest. We combine deep market knowledge with modern technology to create the best RV buying experience.
-            </p>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-              {[
-                { name: "Alex M.", role: "Founder & CEO" },
-                { name: "Sarah K.", role: "Head of Data" },
-                { name: "Mike R.", role: "Lead Engineer" },
-                { name: "Jen L.", role: "UX Design" },
-              ].map((person) => (
-                <div key={person.name} className="text-center">
-                  <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center mx-auto mb-2">
-                    <Users className="w-6 h-6 text-muted-foreground" />
-                  </div>
-                  <p className="font-medium text-sm">{person.name}</p>
-                  <p className="text-xs text-muted-foreground">{person.role}</p>
-                </div>
-              ))}
             </div>
           </section>
 
           <div className="text-center">
             <Link href="/browse">
               <Button size="lg" className="gap-2">
-                Start Shopping <ArrowRight className="w-4 h-4" />
+                Explore Inventory <ArrowRight className="w-4 h-4" />
               </Button>
             </Link>
           </div>
+
         </div>
       </div>
     </Layout>
