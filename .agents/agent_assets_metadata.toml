@@ -23,3 +23,9 @@ id = "s4E6ZVt5j5z2Ko6NWDABh"
 uri = "file://rv-marketplace-description.md"
 type = "text"
 title = "RV Marketplace — Full Technical & Product Description"
+
+[[outputs]]
+id = "ZvBGU5KZfEd0vs1MPyxY9"
+uri = "file://ai-outfitter-bundle.md"
+type = "text"
+title = "AI Outfitter — Complete Source Bundle"
