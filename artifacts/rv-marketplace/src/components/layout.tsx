@@ -5,6 +5,7 @@ import { Button } from "./ui-elements";
 import { cn } from "@/lib/utils";
 import { useAppAuth } from "@/contexts/auth-context";
 import { SearchOverlay } from "./search-overlay";
+import logoUrl from "@assets/Logofinal_1776729071152.png";
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
@@ -49,13 +50,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <header className="sticky top-0 z-50 w-full border-b border-border/50 glass-panel">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16 md:h-20">
-            <Link href="/" className="flex items-center gap-2 group">
-              <span className="font-display font-black text-2xl tracking-tighter text-[#004329]">
-                MatchRV
-              </span>
-              <span className="hidden sm:inline-block text-[10px] font-black uppercase tracking-widest text-[#924c00] bg-[#ffe08b]/60 px-2 py-0.5 rounded-full">
-                RV
-              </span>
+            <Link href="/" className="flex items-center group" aria-label="MatchRV home">
+              <img src={logoUrl} alt="MatchRV — Match Smart. Buy Smart." className="h-12 md:h-14 w-auto rounded-md" />
             </Link>
 
             <nav className="hidden md:flex items-center gap-8">
@@ -299,10 +295,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <footer className="bg-[#f0ede8] w-full py-16 px-4 sm:px-8 mt-auto hidden md:block">
         <div className="grid grid-cols-2 md:grid-cols-6 gap-10 max-w-7xl mx-auto">
           <div className="col-span-2 space-y-5">
-            <div className="flex items-center gap-2">
-              <span className="text-xl font-display font-black text-[#004329]">MatchRV</span>
-              <span className="text-[10px] font-black uppercase tracking-widest text-[#924c00] bg-[#ffe08b]/60 px-2 py-0.5 rounded-full">RV</span>
-            </div>
+            <img src={logoUrl} alt="MatchRV" className="h-14 w-auto rounded-md" />
+
             <p className="text-zinc-600 text-sm leading-relaxed">AI-powered RV marketplace. Smarter shopping, selling, matching, and dealer tools — all in one place.</p>
           </div>
           <div>
@@ -367,10 +361,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
       {/* Mobile footer (compact) */}
       <footer className="md:hidden bg-[#f0ede8] w-full py-8 px-4 mb-16">
-        <div className="flex items-center gap-2 mb-3">
-          <span className="text-lg font-display font-black text-[#004329]">MatchRV</span>
-          <span className="text-[10px] font-black uppercase tracking-widest text-[#924c00] bg-[#ffe08b]/60 px-2 py-0.5 rounded-full">RV</span>
-        </div>
+        <img src={logoUrl} alt="MatchRV" className="h-12 w-auto rounded-md mb-3" />
         <p className="text-zinc-600 text-xs mb-4">AI-powered RV marketplace. Smarter shopping and selling.</p>
         <div className="flex gap-4 text-xs text-zinc-500">
           <Link href="/terms" className="hover:text-[#004329]">Terms</Link>
