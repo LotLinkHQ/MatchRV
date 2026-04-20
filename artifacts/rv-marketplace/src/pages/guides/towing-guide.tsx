@@ -7,7 +7,7 @@ export function TowingGuide() {
   return (
     <Layout>
       <SEO
-        title="RV Towing Guide: Match Your Tow Vehicle & Trailer | LotLink"
+        title="RV Towing Guide: Match Your Tow Vehicle & Trailer | MatchRV"
         description="How to safely match your truck or SUV to a travel trailer or fifth wheel. Understand towing capacity, GVWR, payload, tongue weight, and hitch requirements before you buy."
         canonical="/guides/towing-guide"
         breadcrumbs={[

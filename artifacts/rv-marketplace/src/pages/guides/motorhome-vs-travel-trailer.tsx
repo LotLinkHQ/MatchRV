@@ -7,7 +7,7 @@ export function MotorhomeVsTravelTrailer() {
   return (
     <Layout>
       <SEO
-        title="Motorhome vs Travel Trailer: Which Is Right for You? | LotLink"
+        title="Motorhome vs Travel Trailer: Which Is Right for You? | MatchRV"
         description="A practical comparison of motorhomes vs travel trailers. Cost, driving experience, campsite flexibility, maintenance, and long-term ownership — the real differences explained."
         canonical="/guides/motorhome-vs-travel-trailer"
         breadcrumbs={[

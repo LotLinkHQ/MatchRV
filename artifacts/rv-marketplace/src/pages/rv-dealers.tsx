@@ -37,7 +37,7 @@ const TRUST_SIGNALS = [
   {
     icon: Building2,
     title: "Multi-Location Support",
-    description: "Whether you operate one lot or twelve, LotLink supports multi-rooftop dealer groups with centralized inventory management.",
+    description: "Whether you operate one lot or twelve, MatchRV supports multi-rooftop dealer groups with centralized inventory management.",
   },
 ];
 
@@ -45,8 +45,8 @@ export function RvDealers() {
   return (
     <Layout>
       <SEO
-        title="RV Dealers Near You | Find Local RV Dealerships | LotLink"
-        description="Find RV dealers near you in Washington, Oregon, California, Texas, Florida, Colorado, and more. LotLink connects buyers with verified dealers and real inventory."
+        title="RV Dealers Near You | Find Local RV Dealerships | MatchRV"
+        description="Find RV dealers near you in Washington, Oregon, California, Texas, Florida, Colorado, and more. MatchRV connects buyers with verified dealers and real inventory."
         canonical="/rv-dealers"
         breadcrumbs={[
           { name: "Home", href: "/" },
@@ -65,7 +65,7 @@ export function RvDealers() {
             Find RV Dealers Near You
           </h1>
           <p className="text-white/80 text-base max-w-2xl mx-auto leading-relaxed">
-            LotLink partners with verified RV dealers across the country. Browse by state to find dealerships near you, or search our full inventory to see every listing from every dealer on our platform.
+            MatchRV partners with verified RV dealers across the country. Browse by state to find dealerships near you, or search our full inventory to see every listing from every dealer on our platform.
           </p>
         </div>
       </div>
@@ -89,10 +89,10 @@ export function RvDealers() {
         <div className="bg-[#f5f3f3] rounded-[2rem] p-8 md:p-12 mb-12">
           <div className="max-w-3xl">
             <h2 className="font-display font-black text-2xl md:text-3xl text-[#1b1c1c] mb-4">
-              About RV Dealer Listings on LotLink
+              About RV Dealer Listings on MatchRV
             </h2>
             <p className="text-[#404942] text-base leading-relaxed mb-4">
-              LotLink aggregates real-time inventory from RV dealerships across the United States. Our platform indexes listings from independent dealers, multi-rooftop dealer groups, and franchise networks — giving buyers the most comprehensive view of available inventory in any region.
+              MatchRV aggregates real-time inventory from RV dealerships across the United States. Our platform indexes listings from independent dealers, multi-rooftop dealer groups, and franchise networks — giving buyers the most comprehensive view of available inventory in any region.
             </p>
             <p className="text-[#404942] text-base leading-relaxed mb-6">
               Every listing is processed through our AI deal scoring engine, which compares each unit's price against recent comparable sales in the same region. This means buyers always know whether they're looking at a great deal, a fair price, or an overpriced unit — before they ever contact a dealer.
@@ -106,7 +106,7 @@ export function RvDealers() {
         </div>
 
         <div className="mb-12">
-          <h2 className="font-display font-black text-2xl text-[#1b1c1c] mb-8">Why Buyers Trust LotLink Dealers</h2>
+          <h2 className="font-display font-black text-2xl text-[#1b1c1c] mb-8">Why Buyers Trust MatchRV Dealers</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {TRUST_SIGNALS.map(({ icon: Icon, title, description }) => (
               <div key={title} className="bg-white rounded-2xl p-6 border border-[#e3e2e2] flex gap-4">
@@ -126,7 +126,7 @@ export function RvDealers() {
           <div className="max-w-2xl">
             <h2 className="font-display font-black text-2xl md:text-3xl mb-3">Are You a Dealer?</h2>
             <p className="text-white/80 text-base leading-relaxed mb-6">
-              Get your inventory in front of serious RV buyers. LotLink delivers qualified, intent-driven traffic from buyers who are actively searching — not just browsing. Join our dealer network to list your inventory, access buyer insights, and grow your leads.
+              Get your inventory in front of serious RV buyers. MatchRV delivers qualified, intent-driven traffic from buyers who are actively searching — not just browsing. Join our dealer network to list your inventory, access buyer insights, and grow your leads.
             </p>
             <div className="flex flex-col sm:flex-row gap-3">
               <Link href="/dealers">

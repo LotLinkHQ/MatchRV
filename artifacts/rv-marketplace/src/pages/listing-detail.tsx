@@ -265,17 +265,17 @@ export function ListingDetail() {
 
   const listingUrl = typeof window !== "undefined"
     ? `${window.location.origin}${import.meta.env.BASE_URL}listing/${listing.id}`
-    : `https://lotlink.com/listing/${listing.id}`;
+    : `https://matchrv.com/listing/${listing.id}`;
 
   const siteOrigin = typeof window !== "undefined"
     ? `${window.location.origin}${import.meta.env.BASE_URL}`
-    : "https://lotlink.com/";
+    : "https://matchrv.com/";
 
   const vehicleSchema = {
     "@context": "https://schema.org",
     "@type": "Vehicle",
     "name": listing.title,
-    "description": listing.description || `${listing.year} ${listing.make} ${listing.model} — ${formatRvType(listing.type)} for sale on LotLink.`,
+    "description": listing.description || `${listing.year} ${listing.make} ${listing.model} — ${formatRvType(listing.type)} for sale on MatchRV.`,
     "image": photos[0],
     "brand": {
       "@type": "Brand",
@@ -347,7 +347,7 @@ export function ListingDetail() {
     ? Math.round((listing.dealSavings / listing.marketValue) * 100)
     : 0;
 
-  const listingDescription = `${listing.condition === "new" ? "New" : "Used"} ${listing.year} ${listing.make} ${listing.model} ${formatRvType(listing.type)} for sale${listing.location ? ` in ${listing.location}` : ""}. ${listing.price ? `Priced at $${listing.price.toLocaleString()}.` : ""} ${listing.description ? listing.description.slice(0, 100) + "…" : "View photos, specs, and deal score on LotLink."}`.slice(0, 160);
+  const listingDescription = `${listing.condition === "new" ? "New" : "Used"} ${listing.year} ${listing.make} ${listing.model} ${formatRvType(listing.type)} for sale${listing.location ? ` in ${listing.location}` : ""}. ${listing.price ? `Priced at $${listing.price.toLocaleString()}.` : ""} ${listing.description ? listing.description.slice(0, 100) + "…" : "View photos, specs, and deal score on MatchRV."}`.slice(0, 160);
 
   return (
     <Layout>
@@ -734,12 +734,12 @@ export function ListingDetail() {
                   </div>
 
                   <div className="mt-5" id="contact-dealer-form" ref={contactFormRef}>
-                    {/* Why LotLink? objection handling */}
+                    {/* Why MatchRV? objection handling */}
                     <div className="mb-4 p-4 bg-[#f5f3f3] rounded-2xl border border-[#e3e2e2]">
-                      <div className="text-[10px] font-black uppercase tracking-widest text-[#924c00] mb-1.5">Why LotLink?</div>
+                      <div className="text-[10px] font-black uppercase tracking-widest text-[#924c00] mb-1.5">Why MatchRV?</div>
                       <p className="text-xs text-[#404942] leading-relaxed">
                         We verify every listing is active before it's shown — no bait-and-switch, no stale photos.
-                        Dealers on LotLink respond within hours, not days.
+                        Dealers on MatchRV respond within hours, not days.
                       </p>
                     </div>
 

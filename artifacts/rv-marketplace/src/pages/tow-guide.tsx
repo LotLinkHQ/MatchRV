@@ -22,8 +22,8 @@ export function TowGuide() {
     <Layout>
       <SEO
         title="RV Towing Guide — Safe Tow Capacity by Truck & RV Type"
-        description="Find out exactly what your truck can tow. LotLink's free RV towing guide covers popular trucks, GVWR ratings, and safe tow capacity for all RV types."
-        canonical="https://lotlink.com/tow-guide"
+        description="Find out exactly what your truck can tow. MatchRV's free RV towing guide covers popular trucks, GVWR ratings, and safe tow capacity for all RV types."
+        canonical="https://matchrv.com/tow-guide"
       />
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="text-center mb-12">

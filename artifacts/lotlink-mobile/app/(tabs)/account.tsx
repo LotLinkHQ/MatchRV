@@ -191,7 +191,7 @@ export default function AccountScreen() {
 
       <View style={[styles.about, { borderTopColor: colors.border }]}>
         <Text style={[styles.aboutText, { color: colors.mutedForeground }]}>
-          LotLink RV Marketplace
+          MatchRV RV Marketplace
         </Text>
         <Text style={[styles.aboutVersion, { color: colors.mutedForeground }]}>
           Version 1.0

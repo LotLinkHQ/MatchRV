@@ -99,8 +99,8 @@ export function Finance() {
     <Layout>
       <SEO
         title="RV Financing Calculator — Estimate Monthly Payments"
-        description="Calculate your RV loan payment in seconds. LotLink's free financing calculator factors credit score, trade-in value, local taxes, and loan terms for accurate estimates."
-        canonical="https://lotlink.com/finance"
+        description="Calculate your RV loan payment in seconds. MatchRV's free financing calculator factors credit score, trade-in value, local taxes, and loan terms for accurate estimates."
+        canonical="https://matchrv.com/finance"
       />
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="text-center mb-10">

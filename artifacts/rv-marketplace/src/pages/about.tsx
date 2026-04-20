@@ -8,9 +8,9 @@ export function About() {
   return (
     <Layout>
       <SEO
-        title="About LotLink — Built by Someone Who Lived It"
-        description="LotLink was founded by Jonathan Kitchel, who spent 8 years on the floor at Poulsbo RV. He saw firsthand where dealerships were losing buyers and built something better."
-        canonical="https://lotlink.com/about"
+        title="About MatchRV — Built by Someone Who Lived It"
+        description="MatchRV was founded by Jonathan Kitchel, who spent 8 years on the floor at Poulsbo RV. He saw firsthand where dealerships were losing buyers and built something better."
+        canonical="https://matchrv.com/about"
       />
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
 
@@ -18,7 +18,7 @@ export function About() {
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-primary/10 mb-4">
             <Compass className="w-8 h-8 text-primary" />
           </div>
-          <h1 className="text-4xl font-display font-bold mb-3">About LotLink</h1>
+          <h1 className="text-4xl font-display font-bold mb-3">About MatchRV</h1>
           <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
             Built by someone who lived it.
           </p>
@@ -42,7 +42,7 @@ export function About() {
                 </div>
                 <div className="space-y-4 text-muted-foreground leading-relaxed">
                   <p>
-                    LotLink was founded by Jonathan Kitchel — not a tech outsider who stumbled into the RV industry, but someone who spent 8 years on the floor at Poulsbo RV, one of the largest RV dealerships in the country.
+                    MatchRV was founded by Jonathan Kitchel — not a tech outsider who stumbled into the RV industry, but someone who spent 8 years on the floor at Poulsbo RV, one of the largest RV dealerships in the country.
                   </p>
                   <p>
                     Jonathan didn't just sell RVs. He built the tools dealers actually needed — websites, apps, and SaaS solutions that solved real operational problems from the inside. He saw firsthand where dealerships were losing buyers, burning time, and leaving money on the table because the software they were using wasn't built for how dealers actually work.
@@ -58,7 +58,7 @@ export function About() {
           <section className="bg-primary text-primary-foreground rounded-2xl p-6 sm:p-8">
             <h2 className="text-2xl font-display font-bold mb-4">The Platform</h2>
             <p className="leading-relaxed opacity-90">
-              LotLink is the dealer-first inventory and sales platform for the RV industry. Designed for multi-location dealers, white-label portals, and the way modern buyers shop — LotLink connects inventory to buyers faster, cleaner, and without the bloat of legacy platforms.
+              MatchRV is the dealer-first inventory and sales platform for the RV industry. Designed for multi-location dealers, white-label portals, and the way modern buyers shop — MatchRV connects inventory to buyers faster, cleaner, and without the bloat of legacy platforms.
             </p>
             <p className="leading-relaxed opacity-90 mt-4">
               This isn't a side project. It's the platform Jonathan wished existed when he was in the business — now built to scale across the industry.
@@ -68,7 +68,7 @@ export function About() {
           <section className="bg-card border border-border rounded-2xl p-6 sm:p-8">
             <h2 className="text-2xl font-display font-bold mb-6">How Deal Scoring Works</h2>
             <p className="text-muted-foreground leading-relaxed mb-6">
-              Every listing on LotLink gets an automated deal score comparing the asking price against our estimated market value. We analyze comparable sales, market trends, and listing specifics to generate a fair estimate.
+              Every listing on MatchRV gets an automated deal score comparing the asking price against our estimated market value. We analyze comparable sales, market trends, and listing specifics to generate a fair estimate.
             </p>
             <div className="grid sm:grid-cols-2 gap-4">
               <div className="bg-green-50 border border-green-200 rounded-xl p-4">

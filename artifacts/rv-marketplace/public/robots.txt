@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://lotlink.com/sitemap.xml
+Sitemap: https://matchrv.com/sitemap.xml

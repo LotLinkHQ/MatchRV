@@ -258,15 +258,15 @@ export function Browse() {
     browseTitle = `"${filters.search}" RVs for Sale`;
   }
 
-  let browseDescription = "Browse thousands of RVs for sale on LotLink — filter by type, condition, price, and deal rating. AI-powered deal scoring helps you find the best value every time.";
+  let browseDescription = "Browse thousands of RVs for sale on MatchRV — filter by type, condition, price, and deal rating. AI-powered deal scoring helps you find the best value every time.";
   if (typeLabel) {
-    browseDescription = `Shop ${typeLabel} RVs for sale on LotLink. Compare prices, view deal scores, and connect with dealers. Filter by condition, location, and more.`;
+    browseDescription = `Shop ${typeLabel} RVs for sale on MatchRV. Compare prices, view deal scores, and connect with dealers. Filter by condition, location, and more.`;
   }
 
   const hasNoFilters = !activeType && !activeCondition && !filters.search && !filters.state && !filters.dealScore;
   const siteOrigin = typeof window !== "undefined"
     ? `${window.location.origin}${import.meta.env.BASE_URL}`
-    : "https://lotlink.com/";
+    : "https://matchrv.com/";
 
   const browseBreadcrumb = {
     "@context": "https://schema.org",
@@ -292,7 +292,7 @@ export function Browse() {
       <SEO
         title={browseTitle}
         description={browseDescription}
-        canonical={hasNoFilters ? "https://lotlink.com/browse" : undefined}
+        canonical={hasNoFilters ? "https://matchrv.com/browse" : undefined}
         jsonLd={browseBreadcrumb}
       />
       <div className="bg-white border-b border-[#e3e2e2] sticky top-16 md:top-20 z-40 shadow-sm">

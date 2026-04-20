@@ -11,23 +11,23 @@ const RV_TYPE_LINKS = [
 
 const FAQS = [
   {
-    question: "What types of RVs can I find on LotLink?",
-    answer: "LotLink carries a full inventory of new and used RVs including travel trailers, fifth wheels, Class A motorhomes, Class B campervans, Class C motorhomes, and toy haulers. Listings are sourced from dealers across the country and updated every hour.",
+    question: "What types of RVs can I find on MatchRV?",
+    answer: "MatchRV carries a full inventory of new and used RVs including travel trailers, fifth wheels, Class A motorhomes, Class B campervans, Class C motorhomes, and toy haulers. Listings are sourced from dealers across the country and updated every hour.",
   },
   {
-    question: "How does LotLink's deal scoring work?",
+    question: "How does MatchRV's deal scoring work?",
     answer: "Each listing is scored by our AI engine, which compares its price against comparable units sold recently in the same region. A 'Great Deal' means the price is significantly below market rate — typically saving buyers thousands of dollars. You can filter by deal score to surface the best-value listings instantly.",
   },
   {
-    question: "Can I find RVs from private sellers on LotLink?",
-    answer: "Currently, LotLink primarily aggregates dealer inventory to give buyers verified, accurate listings. Private seller listings are in development. In the meantime, our dealer network covers all major brands and price points — from entry-level travel trailers under $15,000 to luxury diesel pushers over $500,000.",
+    question: "Can I find RVs from private sellers on MatchRV?",
+    answer: "Currently, MatchRV primarily aggregates dealer inventory to give buyers verified, accurate listings. Private seller listings are in development. In the meantime, our dealer network covers all major brands and price points — from entry-level travel trailers under $15,000 to luxury diesel pushers over $500,000.",
   },
 ];
 
 export function RvsForSale() {
   return (
     <CategoryListingsPage
-      title="RVs for Sale | Browse Listings | LotLink"
+      title="RVs for Sale | Browse Listings | MatchRV"
       h1="RVs for Sale"
       metaDescription="Browse thousands of new and used RVs for sale. Travel trailers, motorhomes, fifth wheels, toy haulers, and more. AI deal scoring helps you find the best value."
       canonical="/rvs-for-sale"

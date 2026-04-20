@@ -149,8 +149,8 @@ export function Discover() {
     <Layout>
       <SEO
         title="Discover RVs — Swipe to Match"
-        description="Swipe through curated RV listings and find your perfect rig on LotLink. Like it, skip it, or let the AI Outfitter narrow it down for you."
-        canonical="https://lotlink.com/discover"
+        description="Swipe through curated RV listings and find your perfect rig on MatchRV. Like it, skip it, or let the AI Outfitter narrow it down for you."
+        canonical="https://matchrv.com/discover"
       />
 
       {/* 5-like sticky banner */}

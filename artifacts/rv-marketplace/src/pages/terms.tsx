@@ -6,8 +6,8 @@ export function Terms() {
     <Layout>
       <SEO
         title="Terms of Service"
-        description="Read LotLink's Terms of Service to understand your rights and responsibilities when using the RV marketplace platform."
-        canonical="https://lotlink.com/terms"
+        description="Read MatchRV's Terms of Service to understand your rights and responsibilities when using the RV marketplace platform."
+        canonical="https://matchrv.com/terms"
       />
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <h1 className="text-4xl font-display font-bold mb-2">Terms of Service</h1>

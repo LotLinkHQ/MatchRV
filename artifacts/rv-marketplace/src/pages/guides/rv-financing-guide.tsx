@@ -7,7 +7,7 @@ export function RvFinancingGuide() {
   return (
     <Layout>
       <SEO
-        title="RV Financing Guide: How to Get the Best Loan Rate | LotLink"
+        title="RV Financing Guide: How to Get the Best Loan Rate | MatchRV"
         description="How RV loans work, what interest rates to expect by credit score, how loan terms affect total cost, and strategies to get the best financing deal on your next RV."
         canonical="/guides/rv-financing-guide"
         breadcrumbs={[
@@ -147,7 +147,7 @@ export function RvFinancingGuide() {
 
         <div className="mt-12 bg-gradient-to-r from-[#004329] to-[#1a5c3d] rounded-[2rem] p-8 text-white">
           <h2 className="font-display font-black text-2xl mb-3">Find an RV worth financing</h2>
-          <p className="text-white/80 mb-6">Use LotLink's AI deal scoring to find listings priced below market value — so you're financing the right amount from the start.</p>
+          <p className="text-white/80 mb-6">Use MatchRV's AI deal scoring to find listings priced below market value — so you're financing the right amount from the start.</p>
           <div className="flex flex-col sm:flex-row gap-3">
             <Link href="/browse">
               <button className="bg-white text-[#004329] px-7 py-3.5 rounded-2xl font-black text-sm hover:bg-[#f0ede8] transition-colors inline-flex items-center gap-2">

@@ -14,7 +14,7 @@ const FAQS = [
   },
   {
     question: "How much does a used Class C motorhome cost?",
-    answer: "Used Class C motorhomes are typically the most affordable motorhome option. Older, high-mileage units from the early 2010s start around $20,000–$40,000. Well-maintained 2015–2020 models from Forest River, Coachmen, or Thor average $45,000–$95,000. Luxury Class C models like the Tiffin Wayfarer or Winnebago View — which are built on Mercedes Sprinter cutaways — run $130,000–$200,000 new and hold their value well used. LotLink's deal scoring flags listings priced below comparable sales so you can spot the best values instantly.",
+    answer: "Used Class C motorhomes are typically the most affordable motorhome option. Older, high-mileage units from the early 2010s start around $20,000–$40,000. Well-maintained 2015–2020 models from Forest River, Coachmen, or Thor average $45,000–$95,000. Luxury Class C models like the Tiffin Wayfarer or Winnebago View — which are built on Mercedes Sprinter cutaways — run $130,000–$200,000 new and hold their value well used. MatchRV's deal scoring flags listings priced below comparable sales so you can spot the best values instantly.",
   },
   {
     question: "Is a Class C motorhome good for families?",
@@ -26,7 +26,7 @@ export function ClassCRvsForSale() {
   return (
     <CategoryListingsPage
       rvType="class_c"
-      title="Class C Motorhomes for Sale | New & Used | LotLink"
+      title="Class C Motorhomes for Sale | New & Used | MatchRV"
       h1="Class C Motorhomes for Sale"
       metaDescription="Browse new and used Class C motorhomes for sale. Family-friendly floorplans with cab-over bunks from Forest River, Thor, Coachmen, and more. AI deal scoring included."
       canonical="/class-c-rvs-for-sale"

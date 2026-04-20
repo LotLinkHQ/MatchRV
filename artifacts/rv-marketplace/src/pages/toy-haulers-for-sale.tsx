@@ -26,7 +26,7 @@ export function ToyHaulersForSale() {
   return (
     <CategoryListingsPage
       rvType="toy_hauler"
-      title="Toy Haulers for Sale | New & Used | LotLink"
+      title="Toy Haulers for Sale | New & Used | MatchRV"
       h1="Toy Haulers for Sale"
       metaDescription="Browse new and used toy haulers for sale. Travel trailer and fifth wheel toy haulers with garage space for ATVs, motorcycles, and side-by-sides. Find the best deal with AI pricing."
       canonical="/toy-haulers-for-sale"

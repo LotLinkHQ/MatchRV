@@ -26,7 +26,7 @@ export function FifthWheelsForSale() {
   return (
     <CategoryListingsPage
       rvType="fifth_wheel"
-      title="Fifth Wheels for Sale | New & Used | LotLink"
+      title="Fifth Wheels for Sale | New & Used | MatchRV"
       h1="Fifth Wheels for Sale"
       metaDescription="Browse new and used fifth wheels for sale. Luxury, toy hauler, and bunkhouse fifth wheel listings with AI deal scoring. Find the best fifth wheel near you."
       canonical="/fifth-wheels-for-sale"

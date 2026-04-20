@@ -90,8 +90,8 @@ export function Dealers() {
     <Layout>
       <SEO
         title="Dealer Portal — RV Lead Management Dashboard"
-        description="LotLink's AI-powered dealer portal gives RV dealerships real-time buyer insights, lead scores, and inventory analytics to close more deals faster."
-        canonical="https://lotlink.com/dealers"
+        description="MatchRV's AI-powered dealer portal gives RV dealerships real-time buyer insights, lead scores, and inventory analytics to close more deals faster."
+        canonical="https://matchrv.com/dealers"
       />
       <div className="flex min-h-[calc(100vh-80px)] bg-[#faf9f8]">
         {/* Sidebar */}

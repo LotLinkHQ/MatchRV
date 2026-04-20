@@ -26,7 +26,7 @@ export function ClassBRvsForSale() {
   return (
     <CategoryListingsPage
       rvType="class_b"
-      title="Class B Campervans for Sale | New & Used | LotLink"
+      title="Class B Campervans for Sale | New & Used | MatchRV"
       h1="Class B Campervans for Sale"
       metaDescription="Browse new and used Class B campervans and camper vans for sale. Sprinter, Transit, and ProMaster builds from top brands. Find the best deal with AI pricing analysis."
       canonical="/class-b-rvs-for-sale"

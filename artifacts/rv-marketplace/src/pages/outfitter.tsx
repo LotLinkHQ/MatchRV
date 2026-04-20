@@ -83,8 +83,8 @@ export function Outfitter() {
     <Layout>
       <SEO
         title="AI Outfitter — Find Your Perfect RV by Lifestyle"
-        description="Tell LotLink's AI Outfitter your adventure style and it will curate the ideal RV, route, and gear. Smart RV matching powered by AI — zero planning fatigue."
-        canonical="https://lotlink.com/outfitter"
+        description="Tell MatchRV's AI Outfitter your adventure style and it will curate the ideal RV, route, and gear. Smart RV matching powered by AI — zero planning fatigue."
+        canonical="https://matchrv.com/outfitter"
       />
       <div
         className="flex-1 flex flex-col min-h-[calc(100vh-80px)]"

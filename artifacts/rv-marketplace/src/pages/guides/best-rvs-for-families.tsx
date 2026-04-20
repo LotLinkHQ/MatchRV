@@ -7,7 +7,7 @@ export function BestRvsForFamilies() {
   return (
     <Layout>
       <SEO
-        title="Best RVs for Families: Floorplans, Features & Picks | LotLink"
+        title="Best RVs for Families: Floorplans, Features & Picks | MatchRV"
         description="The best family RVs by budget and family size. Bunkhouse travel trailers, fifth wheels, and Class C motorhomes with kid-friendly features and layouts explained."
         canonical="/guides/best-rvs-for-families"
         breadcrumbs={[

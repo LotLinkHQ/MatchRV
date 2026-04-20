@@ -51,7 +51,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           <div className="flex justify-between items-center h-16 md:h-20">
             <Link href="/" className="flex items-center gap-2 group">
               <span className="font-display font-black text-2xl tracking-tighter text-[#004329]">
-                LotLink
+                MatchRV
               </span>
               <span className="hidden sm:inline-block text-[10px] font-black uppercase tracking-widest text-[#924c00] bg-[#ffe08b]/60 px-2 py-0.5 rounded-full">
                 RV
@@ -254,7 +254,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   </>
                 ) : (
                   <button onClick={login} className="w-full bg-[#004329] text-white py-3.5 rounded-xl font-bold text-sm">
-                    Sign In to LotLink
+                    Sign In to MatchRV
                   </button>
                 )}
               </div>
@@ -300,7 +300,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <div className="grid grid-cols-2 md:grid-cols-6 gap-10 max-w-7xl mx-auto">
           <div className="col-span-2 space-y-5">
             <div className="flex items-center gap-2">
-              <span className="text-xl font-display font-black text-[#004329]">LotLink</span>
+              <span className="text-xl font-display font-black text-[#004329]">MatchRV</span>
               <span className="text-[10px] font-black uppercase tracking-widest text-[#924c00] bg-[#ffe08b]/60 px-2 py-0.5 rounded-full">RV</span>
             </div>
             <p className="text-zinc-600 text-sm leading-relaxed">AI-powered RV marketplace. Smarter shopping, selling, matching, and dealer tools — all in one place.</p>
@@ -357,7 +357,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </div>
         </div>
         <div className="max-w-7xl mx-auto border-t border-[#004329]/10 mt-14 pt-8 flex flex-col sm:flex-row justify-between items-center text-xs text-zinc-500 gap-4">
-          <span>&copy; {new Date().getFullYear()} LotLink. All rights reserved.</span>
+          <span>&copy; {new Date().getFullYear()} MatchRV. All rights reserved.</span>
           <div className="flex gap-6">
             <Link href="/terms" className="hover:text-[#004329]">Terms</Link>
             <Link href="/privacy" className="hover:text-[#004329]">Privacy</Link>
@@ -368,7 +368,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       {/* Mobile footer (compact) */}
       <footer className="md:hidden bg-[#f0ede8] w-full py-8 px-4 mb-16">
         <div className="flex items-center gap-2 mb-3">
-          <span className="text-lg font-display font-black text-[#004329]">LotLink</span>
+          <span className="text-lg font-display font-black text-[#004329]">MatchRV</span>
           <span className="text-[10px] font-black uppercase tracking-widest text-[#924c00] bg-[#ffe08b]/60 px-2 py-0.5 rounded-full">RV</span>
         </div>
         <p className="text-zinc-600 text-xs mb-4">AI-powered RV marketplace. Smarter shopping and selling.</p>
@@ -378,7 +378,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           <Link href="/about" className="hover:text-[#004329]">About</Link>
           <Link href="/contact" className="hover:text-[#004329]">Contact</Link>
         </div>
-        <p className="text-[10px] text-zinc-400 mt-3">&copy; {new Date().getFullYear()} LotLink</p>
+        <p className="text-[10px] text-zinc-400 mt-3">&copy; {new Date().getFullYear()} MatchRV</p>
       </footer>
     </div>
   );

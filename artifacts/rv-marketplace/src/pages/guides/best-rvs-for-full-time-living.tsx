@@ -7,7 +7,7 @@ export function BestRvsForFullTimeLiving() {
   return (
     <Layout>
       <SEO
-        title="Best RVs for Full-Time Living: What Actually Works | LotLink"
+        title="Best RVs for Full-Time Living: What Actually Works | MatchRV"
         description="Which RVs hold up for full-time living? What features matter, which floorplans work, and which brands build for long-term durability. A practical guide for prospective full-timers."
         canonical="/guides/best-rvs-for-full-time-living"
         breadcrumbs={[

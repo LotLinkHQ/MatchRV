@@ -114,36 +114,36 @@ const comparisonRows = [
 
 const faqs = [
   {
-    question: "How does LotLink find RVs?",
-    answer: "LotLink aggregates inventory from verified dealers and private sellers across the country in real time. Our system continuously refreshes listings so you never see a sold or stale unit — every listing you browse is live and available."
+    question: "How does MatchRV find RVs?",
+    answer: "MatchRV aggregates inventory from verified dealers and private sellers across the country in real time. Our system continuously refreshes listings so you never see a sold or stale unit — every listing you browse is live and available."
   },
   {
     question: "Is browsing free?",
-    answer: "Yes, browsing LotLink is completely free. You can search thousands of listings, view deal scores, check tow compatibility, and use the AI Outfitter at no cost. Creating an account is also free and unlocks saved searches, price alerts, and more."
+    answer: "Yes, browsing MatchRV is completely free. You can search thousands of listings, view deal scores, check tow compatibility, and use the AI Outfitter at no cost. Creating an account is also free and unlocks saved searches, price alerts, and more."
   },
   {
     question: "How does AI matching work?",
     answer: "Our AI Outfitter asks you a few questions about how you plan to use your RV — who's coming, what terrain you want to explore, and what your tow vehicle can handle. It then returns a ranked shortlist of specific listings that match your situation, not just your keyword search."
   },
   {
-    question: "Do listings go stale on LotLink?",
-    answer: "No. That's one of the core problems we solve. Traditional RV sites can show listings that sold weeks ago. LotLink syncs with dealer inventory systems and validates private listings regularly, so what you see is what's actually available."
+    question: "Do listings go stale on MatchRV?",
+    answer: "No. That's one of the core problems we solve. Traditional RV sites can show listings that sold weeks ago. MatchRV syncs with dealer inventory systems and validates private listings regularly, so what you see is what's actually available."
   },
   {
-    question: "Can I sell my RV on LotLink?",
+    question: "Can I sell my RV on MatchRV?",
     answer: "Yes. Private sellers can list their RV through our self-serve listing flow. We provide AI-powered pricing guidance based on market comps so you can list at the right price from day one. Dealers can also connect their inventory feed for automatic syncing."
   },
   {
-    question: "What types of RVs are listed on LotLink?",
-    answer: "LotLink carries Class A, Class B, and Class C motorhomes, fifth wheels, travel trailers, toy haulers, pop-up campers, and truck campers. We also include expandable hybrids and high-end overlanding builds."
+    question: "What types of RVs are listed on MatchRV?",
+    answer: "MatchRV carries Class A, Class B, and Class C motorhomes, fifth wheels, travel trailers, toy haulers, pop-up campers, and truck campers. We also include expandable hybrids and high-end overlanding builds."
   },
   {
     question: "What states are covered?",
-    answer: "LotLink has listings across all 50 states. Inventory density is highest in the Sun Belt, Pacific Northwest, Mountain West, and Great Lakes region — areas with strong RV culture and dealer networks."
+    answer: "MatchRV has listings across all 50 states. Inventory density is highest in the Sun Belt, Pacific Northwest, Mountain West, and Great Lakes region — areas with strong RV culture and dealer networks."
   },
   {
     question: "What is deal scoring?",
-    answer: "Every listing on LotLink gets a Deal Score — Great Deal, Good Deal, Fair Deal, or Overpriced — based on how its price compares to the estimated market value for that year, make, model, length, and condition. We surface potential savings so you can negotiate with confidence."
+    answer: "Every listing on MatchRV gets a Deal Score — Great Deal, Good Deal, Fair Deal, or Overpriced — based on how its price compares to the estimated market value for that year, make, model, length, and condition. We surface potential savings so you can negotiate with confidence."
   },
 ];
 
@@ -163,23 +163,23 @@ export function Home() {
   const organizationSchema = {
     "@context": "https://schema.org",
     "@type": "Organization",
-    "name": "LotLink",
-    "url": "https://lotlink.com",
-    "logo": "https://lotlink.com/opengraph.jpg",
-    "description": "LotLink is the AI-powered RV marketplace connecting buyers with dealers through intelligent deal scoring and tow matching.",
+    "name": "MatchRV",
+    "url": "https://matchrv.com",
+    "logo": "https://matchrv.com/opengraph.jpg",
+    "description": "MatchRV is the AI-powered RV marketplace connecting buyers with dealers through intelligent deal scoring and tow matching.",
     "sameAs": []
   };
 
   const websiteSchema = {
     "@context": "https://schema.org",
     "@type": "WebSite",
-    "name": "LotLink",
-    "url": "https://lotlink.com",
+    "name": "MatchRV",
+    "url": "https://matchrv.com",
     "potentialAction": {
       "@type": "SearchAction",
       "target": {
         "@type": "EntryPoint",
-        "urlTemplate": "https://lotlink.com/browse?q={search_term_string}"
+        "urlTemplate": "https://matchrv.com/browse?q={search_term_string}"
       },
       "query-input": "required name=search_term_string"
     }
@@ -191,15 +191,15 @@ export function Home() {
     "mainEntity": [
       {
         "@type": "Question",
-        "name": "How does LotLink's AI deal scoring work?",
+        "name": "How does MatchRV's AI deal scoring work?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "LotLink analyzes real-time market data to compare each RV listing against similar vehicles, giving every listing a deal score from Great Deal to Overpriced so you know exactly how a price stacks up."
+          "text": "MatchRV analyzes real-time market data to compare each RV listing against similar vehicles, giving every listing a deal score from Great Deal to Overpriced so you know exactly how a price stacks up."
         }
       },
       {
         "@type": "Question",
-        "name": "Can I list my RV for sale on LotLink?",
+        "name": "Can I list my RV for sale on MatchRV?",
         "acceptedAnswer": {
           "@type": "Answer",
           "text": "Yes. Sellers can list any RV — Class A, Travel Trailer, Overlander, and more — and reach serious buyers with AI-powered pricing recommendations."
@@ -220,8 +220,8 @@ export function Home() {
     <Layout>
       <SEO
         title="Buy & Sell RVs with AI Deal Scoring"
-        description="Find your perfect RV on LotLink — the AI-powered marketplace with real-time deal scoring, tow matching, and thousands of Class A, B, C, and trailer listings nationwide."
-        canonical="https://lotlink.com/"
+        description="Find your perfect RV on MatchRV — the AI-powered marketplace with real-time deal scoring, tow matching, and thousands of Class A, B, C, and trailer listings nationwide."
+        canonical="https://matchrv.com/"
         jsonLd={[organizationSchema, websiteSchema, faqSchema]}
       />
       {/* ── Hero ─────────────────────────────────────────────────── */}
@@ -245,7 +245,7 @@ export function Home() {
               <span className="text-[#aff1c8]">Skip the Guesswork.</span>
             </h1>
             <p className="text-lg text-white/85 max-w-xl leading-relaxed">
-              LotLink connects buyers with real, fresh inventory — scored for deal quality, matched to your tow vehicle, and filtered by how you actually camp. No stale listings, no dealer runaround.
+              MatchRV connects buyers with real, fresh inventory — scored for deal quality, matched to your tow vehicle, and filtered by how you actually camp. No stale listings, no dealer runaround.
             </p>
             <div className="flex flex-wrap gap-4 pt-2">
               <Link href="/discover">
@@ -285,10 +285,10 @@ export function Home() {
           <div className="text-center mb-14">
             <span className="text-sm font-black uppercase tracking-widest text-[#924c00]">Simple process</span>
             <h2 className="text-4xl md:text-5xl font-display font-black text-[#1b1c1c] mt-3 mb-4 tracking-tighter">
-              How LotLink Works
+              How MatchRV Works
             </h2>
             <p className="text-[#707972] max-w-xl mx-auto">
-              From first search to keys in hand — here's how buyers and dealers get the most out of LotLink.
+              From first search to keys in hand — here's how buyers and dealers get the most out of MatchRV.
             </p>
           </div>
 
@@ -319,7 +319,7 @@ export function Home() {
       <section className="py-20 md:py-28 px-4 sm:px-8 bg-[#f5f3f3]">
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-14">
-            <span className="text-sm font-black uppercase tracking-widest text-[#924c00]">Why buyers choose LotLink</span>
+            <span className="text-sm font-black uppercase tracking-widest text-[#924c00]">Why buyers choose MatchRV</span>
             <h2 className="text-4xl md:text-5xl font-display font-black text-[#1b1c1c] mt-3 mb-4 tracking-tighter">
               Shop Smarter, Not Harder
             </h2>
@@ -328,7 +328,7 @@ export function Home() {
             <BenefitCard
               icon={Clock}
               title="No Stale Listings"
-              description="Every listing on LotLink is live and verified. We sync with dealer inventory systems in real time so you never waste time on a unit that sold last month."
+              description="Every listing on MatchRV is live and verified. We sync with dealer inventory systems in real time so you never waste time on a unit that sold last month."
               accent="bg-[#aff1c8] text-[#004329]"
             />
             <BenefitCard
@@ -340,7 +340,7 @@ export function Home() {
             <BenefitCard
               icon={Shield}
               title="Tow, Fit & Trip Planning"
-              description="Enter your tow vehicle and LotLink flags which RVs you can actually pull. Then plan your first trip without leaving the app — campgrounds, routes, and gear all included."
+              description="Enter your tow vehicle and MatchRV flags which RVs you can actually pull. Then plan your first trip without leaving the app — campgrounds, routes, and gear all included."
               accent="bg-[#004329]/10 text-[#004329]"
             />
           </div>
@@ -425,7 +425,7 @@ export function Home() {
               <div className="w-9 h-9 rounded-full bg-[#aff1c8]/20 flex items-center justify-center">
                 <Sparkles className="w-4 h-4 text-[#aff1c8]" />
               </div>
-              <span className="text-white font-bold text-sm">LotLink AI Outfitter</span>
+              <span className="text-white font-bold text-sm">MatchRV AI Outfitter</span>
               <span className="ml-auto text-[#aff1c8] text-xs font-semibold bg-[#aff1c8]/10 px-2 py-0.5 rounded-full">Online</span>
             </div>
             <div className="bg-[#004329]/40 rounded-2xl p-4 text-sm text-white/80 leading-relaxed">
@@ -463,16 +463,16 @@ export function Home() {
           <div className="text-center mb-12">
             <span className="text-sm font-black uppercase tracking-widest text-[#924c00]">See the difference</span>
             <h2 className="text-4xl md:text-5xl font-display font-black text-[#1b1c1c] mt-3 mb-4 tracking-tighter">
-              LotLink vs. Traditional RV Shopping
+              MatchRV vs. Traditional RV Shopping
             </h2>
             <p className="text-[#707972] max-w-lg mx-auto">
-              Most RV search sites are digital classifieds with a search bar. LotLink is a marketplace built for how buyers actually make decisions.
+              Most RV search sites are digital classifieds with a search bar. MatchRV is a marketplace built for how buyers actually make decisions.
             </p>
           </div>
           <div className="bg-white rounded-3xl overflow-hidden shadow-sm border border-[#e3e2e2]">
             <div className="grid grid-cols-3 bg-[#f5f3f3] border-b border-[#e3e2e2]">
               <div className="px-6 py-4 font-bold text-[#707972] text-sm">Feature</div>
-              <div className="px-6 py-4 font-black text-[#004329] text-sm text-center">LotLink</div>
+              <div className="px-6 py-4 font-black text-[#004329] text-sm text-center">MatchRV</div>
               <div className="px-6 py-4 font-semibold text-[#707972] text-sm text-center">Traditional Sites</div>
             </div>
             {comparisonRows.map((row, i) => (
@@ -499,7 +499,7 @@ export function Home() {
                 </h2>
               </div>
               <p className="text-white/80 text-base leading-relaxed max-w-md">
-                LotLink's AI matches your listings to buyers who are ready to act — not window shoppers. Less wasted time, lower cost per lead, fresher exposure.
+                MatchRV's AI matches your listings to buyers who are ready to act — not window shoppers. Less wasted time, lower cost per lead, fresher exposure.
               </p>
               <ul className="space-y-3">
                 {[

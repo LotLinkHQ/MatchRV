@@ -7,7 +7,7 @@ export function HowToBuyAUsedRv() {
   return (
     <Layout>
       <SEO
-        title="How to Buy a Used RV: Step-by-Step Guide | LotLink"
+        title="How to Buy a Used RV: Step-by-Step Guide | MatchRV"
         description="A practical, step-by-step guide to buying a used RV. Learn how to set your budget, inspect for water damage, negotiate price, and complete the paperwork without getting burned."
         canonical="/guides/how-to-buy-a-used-rv"
         breadcrumbs={[
@@ -51,7 +51,7 @@ export function HowToBuyAUsedRv() {
               Used RV prices have a wide range. A functional older travel trailer might cost $8,000; a well-maintained used Class A diesel pusher from 2018 could run $150,000+. Be specific about what you need before you start shopping — floorplan type, sleeping capacity, length limits for your expected campsites, and any must-have features like residential fridge, solar, or slide-outs.
             </p>
             <p className="text-base leading-relaxed">
-              Use LotLink's AI deal scoring to understand whether any specific listing is priced fairly. Our engine compares each unit against recent comparable sales in the same region, flagging Great Deal, Good Deal, and Fair Deal ratings so you walk in negotiating from a position of knowledge.
+              Use MatchRV's AI deal scoring to understand whether any specific listing is priced fairly. Our engine compares each unit against recent comparable sales in the same region, flagging Great Deal, Good Deal, and Fair Deal ratings so you walk in negotiating from a position of knowledge.
             </p>
           </section>
 
@@ -115,7 +115,7 @@ export function HowToBuyAUsedRv() {
               RV prices have more room to negotiate than car prices. Dealers often have 10–20% margin on used inventory. Knowing the market value before you arrive is your biggest advantage.
             </p>
             <p className="text-base leading-relaxed mb-3">
-              Reference points for negotiation: LotLink's deal score, NADA RV values, and recent comparable sales in your region. If the inspection turned up items that need repair — a roof seal that needs resealing, a battery that needs replacing, a slide seal that's cracking — itemize the costs and deduct them from your offer. Dealers expect this.
+              Reference points for negotiation: MatchRV's deal score, NADA RV values, and recent comparable sales in your region. If the inspection turned up items that need repair — a roof seal that needs resealing, a battery that needs replacing, a slide seal that's cracking — itemize the costs and deduct them from your offer. Dealers expect this.
             </p>
             <p className="text-base leading-relaxed">
               Don't forget to negotiate the "out-the-door" price, not just the list price. Documentation fees, freight charges, and dealer prep fees can add $500–$2,500 to the final cost. Ask for an itemized breakdown before signing anything.

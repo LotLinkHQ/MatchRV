@@ -60,8 +60,8 @@ export function GuidesIndex() {
   return (
     <Layout>
       <SEO
-        title="RV Buyer Guides | Expert Advice for RV Shoppers | LotLink"
-        description="Free RV buying guides from LotLink. Learn how to buy a used RV, choose the best motorhome for families, finance your RV, and match your tow vehicle — all in one place."
+        title="RV Buyer Guides | Expert Advice for RV Shoppers | MatchRV"
+        description="Free RV buying guides from MatchRV. Learn how to buy a used RV, choose the best motorhome for families, finance your RV, and match your tow vehicle — all in one place."
         canonical="/guides"
         breadcrumbs={[
           { name: "Home", href: "/" },

@@ -26,7 +26,7 @@ export function TravelTrailersForSale() {
   return (
     <CategoryListingsPage
       rvType="travel_trailer"
-      title="Travel Trailers for Sale | New & Used | LotLink"
+      title="Travel Trailers for Sale | New & Used | MatchRV"
       h1="Travel Trailers for Sale"
       metaDescription="Browse new and used travel trailers for sale. Lightweight, bunkhouse, toy hauler, and luxury travel trailer listings with AI deal scoring. Find the best price near you."
       canonical="/travel-trailers-for-sale"

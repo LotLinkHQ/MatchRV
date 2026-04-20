@@ -14,7 +14,7 @@ const FAQS = [
   },
   {
     question: "What does a used Class A motorhome cost?",
-    answer: "Used Class A gas motorhomes can start as low as $30,000–$60,000 for older models from brands like Coachmen or Forest River. Mid-range units from Tiffin, Fleetwood, or Entegra in the 2015–2020 range typically run $80,000–$175,000. Luxury diesel pushers from Tiffin Allegro Bus, Newmar, or Prevost start around $200,000 and can exceed $1,000,000 for high-end coaches. LotLink's deal scoring identifies when any listing is priced below market, so you can find the best value regardless of budget.",
+    answer: "Used Class A gas motorhomes can start as low as $30,000–$60,000 for older models from brands like Coachmen or Forest River. Mid-range units from Tiffin, Fleetwood, or Entegra in the 2015–2020 range typically run $80,000–$175,000. Luxury diesel pushers from Tiffin Allegro Bus, Newmar, or Prevost start around $200,000 and can exceed $1,000,000 for high-end coaches. MatchRV's deal scoring identifies when any listing is priced below market, so you can find the best value regardless of budget.",
   },
   {
     question: "How hard is a Class A motorhome to drive?",
@@ -26,7 +26,7 @@ export function ClassARvsForSale() {
   return (
     <CategoryListingsPage
       rvType="class_a"
-      title="Class A Motorhomes for Sale | New & Used | LotLink"
+      title="Class A Motorhomes for Sale | New & Used | MatchRV"
       h1="Class A Motorhomes for Sale"
       metaDescription="Browse new and used Class A motorhomes for sale. Gas and diesel pusher coaches from top brands. AI deal scoring to find the best value on luxury Class A RVs."
       canonical="/class-a-rvs-for-sale"

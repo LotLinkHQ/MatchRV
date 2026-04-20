@@ -1,8 +1,8 @@
 import { Helmet } from "react-helmet-async";
 
-const SITE_NAME = "LotLink — RV Marketplace";
+const SITE_NAME = "MatchRV — RV Marketplace";
 const DEFAULT_OG_IMAGE = "/opengraph.jpg";
-const BASE_URL = "https://lotlink.com";
+const BASE_URL = "https://matchrv.com";
 
 interface BreadcrumbItem {
   name: string;

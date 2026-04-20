@@ -76,9 +76,9 @@ export function Sell() {
   return (
     <Layout>
       <SEO
-        title="Sell Your RV — List for Free on LotLink"
-        description="List your Class A, B, C, Travel Trailer, or Fifth Wheel on LotLink for free. Reach serious buyers with AI-powered pricing and connect with dealers nationwide."
-        canonical="https://lotlink.com/sell"
+        title="Sell Your RV — List for Free on MatchRV"
+        description="List your Class A, B, C, Travel Trailer, or Fifth Wheel on MatchRV for free. Reach serious buyers with AI-powered pricing and connect with dealers nationwide."
+        canonical="https://matchrv.com/sell"
       />
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="text-center mb-10">

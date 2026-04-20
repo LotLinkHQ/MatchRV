@@ -75,7 +75,7 @@ export default function ListingDetailScreen() {
   };
 
   const handleViewOnWeb = () => {
-    Linking.openURL(`https://lotlink.replit.app/listing/${id}`).catch(() => {});
+    Linking.openURL(`https://matchrv.replit.app/listing/${id}`).catch(() => {});
   };
 
   if (isLoading) {
