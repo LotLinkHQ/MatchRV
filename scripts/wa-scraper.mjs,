@@ -129,9 +129,9 @@ const type=normalizeType(unit.type);
 const images=(Array.isArray(unit.images)?unit.images:[]).filter(Boolean).slice(0,8);
 if (!images.length) return null;
 try {
-const res = await fetch(`${LOTLINK_API_URL}/api/listings`,{
+const res = await fetch(`${MATCHRV_API_URL}/api/listings`,{
 method:"POST",
-headers:{"Content-Type":"application/json","x-admin-key":LOTLINK_ADMIN_KEY},
+headers:{"Content-Type":"application/json","x-admin-key":MATCHRV_ADMIN_KEY},
 body:JSON.stringify({
 title:unit.title||`${unit.year} ${unit.make} ${unit.model}`.trim(),
 make:unit.make||"Unknown", model:unit.model||"Unknown",
@@ -203,7 +203,7 @@ const WA_DEALERS = [
 ];
 
 async function main() {
-console.log("🚐 LotLink WA Scraper — Running on Replit\n");
+console.log("🚐 MatchRV WA Scraper — Running on Replit\n");
 const state = loadState();
 const pending = WA_DEALERS.filter(d=>!state.completed.includes(d.name));
 console.log(`📋 ${pending.length} dealers pending\n`);
