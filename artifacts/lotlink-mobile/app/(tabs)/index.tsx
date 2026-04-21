@@ -221,7 +221,7 @@ export default function DiscoverScreen() {
   }, []);
 
   const progress = listings.length > 0 ? currentIndex / listings.length : 0;
-  const isDone = listings.length > 0 && currentIndex >= listings.length;
+  const isDone = listings.length === 0 || currentIndex >= listings.length;
 
   if (isLoading) {
     return (
@@ -301,13 +301,15 @@ export default function DiscoverScreen() {
           {listings[currentIndex + 1] && (
             <View style={[styles.behindCard, { backgroundColor: colors.card, borderRadius: colors.radius + 4 }]} />
           )}
-          <SwipeCard
-            key={currentIndex}
-            listing={listings[currentIndex]}
-            onLike={handleLike}
-            onPass={handlePass}
-            colors={colors}
-          />
+          {listings[currentIndex] && (
+            <SwipeCard
+              key={currentIndex}
+              listing={listings[currentIndex]}
+              onLike={handleLike}
+              onPass={handlePass}
+              colors={colors}
+            />
+          )}
         </View>
       )}
     </View>
