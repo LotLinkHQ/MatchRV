@@ -21,10 +21,8 @@ import LoginScreen from "./login";
 
 SplashScreen.preventAutoHideAsync();
 
-const domain = process.env.EXPO_PUBLIC_DOMAIN;
-if (domain) {
-  setBaseUrl(`https://${domain}`);
-}
+const domain = process.env.EXPO_PUBLIC_DOMAIN ?? "rvmarketplace.replit.app";
+setBaseUrl(`https://${domain}`);
 
 const queryClient = new QueryClient({
   defaultOptions: {
