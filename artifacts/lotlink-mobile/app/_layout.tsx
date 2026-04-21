@@ -7,7 +7,7 @@ import {
 } from "@expo-google-fonts/inter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { setBaseUrl } from "@workspace/api-client-react";
-import { useRouter, useSegments, Stack } from "expo-router";
+import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import React, { useEffect } from "react";
 import { ActivityIndicator, View } from "react-native";
@@ -17,6 +17,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
+import LoginScreen from "./login";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -34,26 +35,8 @@ const queryClient = new QueryClient({
   },
 });
 
-function AuthGate() {
-  const { user, isLoading } = useAuth();
-  const segments = useSegments();
-  const router = useRouter();
-
-  useEffect(() => {
-    if (isLoading) return;
-    const onLoginScreen = segments[0] === "login";
-    if (!user && !onLoginScreen) {
-      router.replace("/login");
-    } else if (user && onLoginScreen) {
-      router.replace("/(tabs)");
-    }
-  }, [user, isLoading, segments]);
-
-  return null;
-}
-
 function RootLayoutNav() {
-  const { isLoading } = useAuth();
+  const { user, isLoading } = useAuth();
 
   if (isLoading) {
     return (
@@ -63,15 +46,15 @@ function RootLayoutNav() {
     );
   }
 
+  if (!user) {
+    return <LoginScreen />;
+  }
+
   return (
-    <>
-      <AuthGate />
-      <Stack screenOptions={{ headerBackTitle: "Back" }}>
-        <Stack.Screen name="login" options={{ headerShown: false }} />
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="listing" options={{ headerShown: false }} />
-      </Stack>
-    </>
+    <Stack screenOptions={{ headerBackTitle: "Back" }}>
+      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen name="listing" options={{ headerShown: false }} />
+    </Stack>
   );
 }
 

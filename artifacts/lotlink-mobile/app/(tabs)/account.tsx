@@ -76,6 +76,30 @@ export default function AccountScreen() {
         <Text style={[styles.title, { color: colors.foreground }]}>Account</Text>
       </View>
 
+      {user && (
+        <View style={[styles.userCard, { backgroundColor: colors.card, borderColor: colors.border, borderRadius: colors.radius }]}>
+          <View style={[styles.userAvatar, { backgroundColor: colors.primary }]}>
+            <Text style={styles.userAvatarText}>
+              {user.name.charAt(0).toUpperCase()}
+            </Text>
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.userName, { color: colors.foreground }]}>{user.name}</Text>
+            <Text style={[styles.userEmail, { color: colors.mutedForeground }]}>{user.email}</Text>
+          </View>
+          <Pressable
+            onPress={() =>
+              Alert.alert("Sign Out", "Are you sure you want to sign out?", [
+                { text: "Cancel", style: "cancel" },
+                { text: "Sign Out", style: "destructive", onPress: signOut },
+              ])
+            }
+          >
+            <Ionicons name="log-out-outline" size={22} color={colors.mutedForeground} />
+          </Pressable>
+        </View>
+      )}
+
       <View style={styles.section}>
         <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>PROFILE</Text>
         <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, borderRadius: colors.radius }]}>
@@ -216,6 +240,36 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 28,
     fontFamily: "Inter_700Bold",
+  },
+  userCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    marginHorizontal: 16,
+    marginTop: 16,
+    padding: 16,
+    borderWidth: 1,
+  },
+  userAvatar: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  userAvatarText: {
+    fontSize: 18,
+    fontFamily: "Inter_700Bold",
+    color: "#fff",
+  },
+  userName: {
+    fontSize: 15,
+    fontFamily: "Inter_600SemiBold",
+  },
+  userEmail: {
+    fontSize: 12,
+    fontFamily: "Inter_400Regular",
+    marginTop: 2,
   },
   section: {
     paddingHorizontal: 16,

@@ -1,7 +1,4 @@
 import { Ionicons } from "@expo/vector-icons";
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import * as AppleAuthentication from "expo-apple-authentication";
-import * as AuthSession from "expo-auth-session";
 import * as Google from "expo-auth-session/providers/google";
 import * as Crypto from "expo-crypto";
 import * as WebBrowser from "expo-web-browser";
@@ -92,30 +89,11 @@ export default function LoginScreen() {
   };
 
   const handleApple = async () => {
-    try {
-      setLoading(true);
-      const credential = await AppleAuthentication.signInAsync({
-        requestedScopes: [
-          AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
-          AppleAuthentication.AppleAuthenticationScope.EMAIL,
-        ],
-      });
-      const firstName = credential.fullName?.givenName ?? "";
-      const lastName = credential.fullName?.familyName ?? "";
-      const fullName = [firstName, lastName].filter(Boolean).join(" ") || "Apple User";
-      await signIn({
-        id: credential.user,
-        name: fullName,
-        email: credential.email ?? "",
-        provider: "apple",
-      });
-    } catch (e: any) {
-      if (e?.code !== "ERR_CANCELED") {
-        Alert.alert("Apple Sign-In Error", "Something went wrong. Please try again.");
-      }
-    } finally {
-      setLoading(false);
-    }
+    Alert.alert(
+      "Apple Sign-In",
+      "Apple Sign-In is available on the native iOS app. Use email to sign in for now.",
+      [{ text: "OK", onPress: () => setScreen("email") }]
+    );
   };
 
   const handleEmailSubmit = async () => {
@@ -136,9 +114,6 @@ export default function LoginScreen() {
     });
     setLoading(false);
   };
-
-  const isIOS = Platform.OS === "ios";
-  const isWeb = Platform.OS === "web";
 
   if (screen === "email") {
     return (
@@ -243,29 +218,17 @@ export default function LoginScreen() {
             <Text style={styles.googleBtnText}>Continue with Google</Text>
           </Pressable>
 
-          {(isIOS || !isWeb) && (
-            <AppleAuthentication.AppleAuthenticationButton
-              buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
-              buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
-              cornerRadius={12}
-              style={styles.appleBtn}
-              onPress={handleApple}
-            />
-          )}
-
-          {isWeb && (
-            <Pressable
-              onPress={() => Alert.alert("Apple Sign-In", "Apple Sign-In is available on the native iOS app.")}
-              style={({ pressed }) => [
-                styles.authBtn,
-                styles.appleWebBtn,
-                pressed && { opacity: 0.85 },
-              ]}
-            >
-              <Ionicons name="logo-apple" size={20} color="#fff" />
-              <Text style={styles.appleBtnText}>Continue with Apple</Text>
-            </Pressable>
-          )}
+          <Pressable
+            onPress={handleApple}
+            style={({ pressed }) => [
+              styles.authBtn,
+              styles.appleWebBtn,
+              pressed && { opacity: 0.85 },
+            ]}
+          >
+            <Ionicons name="logo-apple" size={20} color="#fff" />
+            <Text style={styles.appleBtnText}>Continue with Apple</Text>
+          </Pressable>
 
           <View style={styles.dividerRow}>
             <View style={styles.dividerLine} />
