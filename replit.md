@@ -36,6 +36,7 @@ artifacts/
 │   └── src/routes/
 │       ├── listings.ts  # GET /api/listings, GET /api/listings/:id
 │       ├── outfitter.ts # POST /api/outfitter/chat, /recommendations
+│       ├── match-report.ts # POST /api/match-report/generate (RV Match Report)
 │       ├── search.ts    # GET /api/search/filters, POST /api/tow-match
 │       └── health.ts    # GET /api/healthz
 ├── rv-marketplace/     # React + Vite SPA — proxies /api → port 8080

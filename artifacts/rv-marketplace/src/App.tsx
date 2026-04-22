@@ -7,6 +7,8 @@ import { Home } from "@/pages/home";
 import { Browse } from "@/pages/browse";
 import { ListingDetail } from "@/pages/listing-detail";
 import { Outfitter } from "@/pages/outfitter";
+import { Match } from "@/pages/match";
+import { MatchReport } from "@/pages/match-report";
 import { Admin } from "@/pages/admin";
 import { Account } from "@/pages/account";
 import { Saved } from "@/pages/saved";
@@ -112,6 +114,8 @@ function AppRouter() {
       <Route path="/browse" component={Browse} />
       <Route path="/listing/:id" component={ListingDetail} />
       <Route path="/outfitter" component={Outfitter} />
+      <Route path="/match" component={Match} />
+      <Route path="/match-report" component={MatchReport} />
       <Route path="/admin" component={Admin} />
       <Route path="/account" component={Account} />
       <Route path="/saved" component={Saved} />

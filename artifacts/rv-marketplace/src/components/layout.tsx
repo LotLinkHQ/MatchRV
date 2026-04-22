@@ -30,17 +30,17 @@ export function Layout({ children }: { children: React.ReactNode }) {
   }, [location]);
 
   const navLinks = [
-    { href: "/browse", label: "Shop RVs" },
-    { href: "/outfitter", label: "AI Outfitter", badge: "New" },
-    { href: "/discover", label: "Discover" },
+    { href: "/match", label: "Get Match Report", badge: "Free" },
+    { href: "/outfitter", label: "AI Outfitter" },
+    { href: "/browse", label: "Browse Inventory" },
     { href: "/trips", label: "Trip Planner" },
     { href: "/sell", label: "Sell Your RV" },
   ];
 
   const bottomNavLinks = [
+    { href: "/match", label: "Match", icon: Sparkles },
     { href: "/browse", label: "Browse", icon: Home },
     { href: "/discover", label: "Discover", icon: Compass },
-    { href: "/outfitter", label: "Outfitter", icon: Sparkles },
     { href: "/trips", label: "Trips", icon: Map },
     { href: "/saved", label: "Saved", icon: Heart },
   ];
@@ -93,9 +93,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
               </Link>
               <div className="h-6 w-px bg-border mx-1" />
               {!isAuthenticated && (
-                <Link href="/browse">
+                <Link href="/match">
                   <button className="bg-gradient-to-br from-[#004329] to-[#1a5c3d] text-white px-6 py-2.5 rounded-full font-bold shadow-lg hover:scale-95 transition-transform active:scale-90 text-sm">
-                    Shop RVs
+                    Get Match Report
                   </button>
                 </Link>
               )}
