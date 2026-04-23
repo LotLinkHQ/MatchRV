@@ -66,6 +66,28 @@ export default function AccountScreen() {
     setPrefs((p) => ({ ...p, [key]: value }));
   };
 
+  if (!user) {
+    return (
+      <View style={[styles.container, { backgroundColor: colors.background, alignItems: "center", justifyContent: "center" }]}>
+        <View style={{ alignItems: "center", paddingHorizontal: 32 }}>
+          <View style={[styles.userAvatar, { backgroundColor: colors.muted, width: 72, height: 72, borderRadius: 36, marginBottom: 20 }]}>
+            <Ionicons name="person-outline" size={36} color={colors.mutedForeground} />
+          </View>
+          <Text style={[styles.title, { color: colors.foreground, marginBottom: 8 }]}>Sign In to Your Account</Text>
+          <Text style={{ color: colors.mutedForeground, fontFamily: "Inter_400Regular", fontSize: 14, textAlign: "center", marginBottom: 28, lineHeight: 22 }}>
+            Save your favorite RVs, set up deal alerts, and personalize your search experience.
+          </Text>
+          <Pressable
+            onPress={() => router.push("/login")}
+            style={[{ backgroundColor: colors.primary, borderRadius: colors.radius, paddingVertical: 14, paddingHorizontal: 32, width: "100%", alignItems: "center" }]}
+          >
+            <Text style={{ color: "#fff", fontFamily: "Inter_600SemiBold", fontSize: 16 }}>Sign In / Create Account</Text>
+          </Pressable>
+        </View>
+      </View>
+    );
+  }
+
   return (
     <ScrollView
       style={[styles.container, { backgroundColor: colors.background }]}

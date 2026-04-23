@@ -12,17 +12,17 @@ import { useColors } from "@/hooks/useColors";
 function NativeTabLayout() {
   return (
     <NativeTabs>
-      <NativeTabs.Trigger name="index">
-        <Icon sf={{ default: "flame", selected: "flame.fill" }} />
-        <Label>Discover</Label>
+      <NativeTabs.Trigger name="outfitter">
+        <Icon sf={{ default: "bubble.left", selected: "bubble.left.fill" }} />
+        <Label>Outfitter</Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="browse">
         <Icon sf={{ default: "magnifyingglass", selected: "magnifyingglass" }} />
         <Label>Browse</Label>
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="outfitter">
-        <Icon sf={{ default: "bubble.left", selected: "bubble.left.fill" }} />
-        <Label>Outfitter</Label>
+      <NativeTabs.Trigger name="index">
+        <Icon sf={{ default: "flame", selected: "flame.fill" }} />
+        <Label>Discover</Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="saved">
         <Icon sf={{ default: "heart", selected: "heart.fill" }} />
@@ -79,14 +79,14 @@ function ClassicTabLayout() {
       }}
     >
       <Tabs.Screen
-        name="index"
+        name="outfitter"
         options={{
-          title: "Discover",
+          title: "Outfitter",
           tabBarIcon: ({ color }) =>
             isIOS ? (
-              <SymbolView name="flame.fill" tintColor={color} size={22} />
+              <SymbolView name="bubble.left.fill" tintColor={color} size={22} />
             ) : (
-              <Ionicons name="flame" size={22} color={color} />
+              <Ionicons name="compass" size={22} color={color} />
             ),
         }}
       />
@@ -103,14 +103,14 @@ function ClassicTabLayout() {
         }}
       />
       <Tabs.Screen
-        name="outfitter"
+        name="index"
         options={{
-          title: "Outfitter",
+          title: "Discover",
           tabBarIcon: ({ color }) =>
             isIOS ? (
-              <SymbolView name="bubble.left.fill" tintColor={color} size={22} />
+              <SymbolView name="flame.fill" tintColor={color} size={22} />
             ) : (
-              <Ionicons name="compass" size={22} color={color} />
+              <Ionicons name="flame" size={22} color={color} />
             ),
         }}
       />

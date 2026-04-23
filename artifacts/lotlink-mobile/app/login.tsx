@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import * as Google from "expo-auth-session/providers/google";
 import * as Crypto from "expo-crypto";
 import * as WebBrowser from "expo-web-browser";
+import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -69,6 +70,7 @@ export default function LoginScreen() {
         provider: "google",
         avatar: data.picture,
       });
+      if (router.canGoBack()) router.back();
     } catch {
       Alert.alert("Error", "Could not retrieve Google profile. Please try again.");
     } finally {
@@ -113,6 +115,7 @@ export default function LoginScreen() {
       provider: "email",
     });
     setLoading(false);
+    if (router.canGoBack()) router.back();
   };
 
   if (screen === "email") {

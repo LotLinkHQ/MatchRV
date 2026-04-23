@@ -17,7 +17,6 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
-import LoginScreen from "./login";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -34,7 +33,7 @@ const queryClient = new QueryClient({
 });
 
 function RootLayoutNav() {
-  const { user, isLoading } = useAuth();
+  const { isLoading } = useAuth();
 
   if (isLoading) {
     return (
@@ -44,14 +43,11 @@ function RootLayoutNav() {
     );
   }
 
-  if (!user) {
-    return <LoginScreen />;
-  }
-
   return (
     <Stack screenOptions={{ headerBackTitle: "Back" }}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="listing" options={{ headerShown: false }} />
+      <Stack.Screen name="login" options={{ headerShown: false, presentation: "modal" }} />
     </Stack>
   );
 }
