@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { Switch, Route, useLocation, Router as WouterRouter, Redirect } from "wouter";
+import { trackPageView } from "@/lib/analytics";
 import { ClerkProvider, SignIn, SignUp, useClerk } from "@clerk/react";
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { AuthProvider } from "@/contexts/auth-context";
@@ -107,9 +108,19 @@ function ClerkQueryClientCacheInvalidator() {
   return null;
 }
 
+function PageViewTracker() {
+  const [location] = useLocation();
+  useEffect(() => {
+    trackPageView(location, document.title);
+  }, [location]);
+  return null;
+}
+
 function AppRouter() {
   return (
-    <Switch>
+    <>
+      <PageViewTracker />
+      <Switch>
       <Route path="/" component={Home} />
       <Route path="/browse" component={Browse} />
       <Route path="/listing/:id" component={ListingDetail} />
@@ -165,6 +176,7 @@ function AppRouter() {
 
       <Route component={NotFound} />
     </Switch>
+    </>
   );
 }
 

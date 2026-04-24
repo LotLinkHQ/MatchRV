@@ -41,6 +41,12 @@ type Report = {
   expertSummary: string;
   picks: Pick[];
   totalConsidered: number;
+  quiz?: {
+    budgetMax?: number;
+    driveType?: string;
+    useCase?: string;
+    [key: string]: unknown;
+  };
 };
 
 const TIER_META = {
@@ -86,7 +92,20 @@ export function MatchReport() {
     try {
       const r = JSON.parse(raw) as Report;
       setReport(r);
-      trackEvent("page_view", { metadata: { page: "match_report", reportId: r.reportId } });
+      // Fire quiz_complete to GA4 with useful dimensions
+      const bestOverall = r.picks.find((p) => p.tier === "best_overall");
+      trackEvent("quiz_complete", {
+        metadata: {
+          report_id: r.reportId,
+          picks_count: r.picks.length,
+          top_pick_type: bestOverall?.listing?.type ?? null,
+          top_pick_price: bestOverall?.listing?.price ?? null,
+          budget_max: r.quiz?.budgetMax ?? null,
+          drive_type: r.quiz?.driveType ?? null,
+          use_case: r.quiz?.useCase ?? null,
+          total_considered: r.totalConsidered ?? null,
+        },
+      });
     } catch {
       navigate("/match");
     }
