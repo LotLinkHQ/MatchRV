@@ -23,15 +23,17 @@ if (Number.isNaN(port) || port <= 0) {
 }
 
 async function start() {
-  try {
-    await bootstrapSeedData();
-    await bootstrapPoulsboRV();
-    await bootstrapFifeRV();
-    await bootstrapTacomaRV();
-    await bootstrapRVCountry();
-    await bootstrapTruckCityRV();
-  } catch (err) {
-    console.error("[bootstrap] Error during seed bootstrap:", err);
+  if (process.env.NODE_ENV !== "production") {
+    try {
+      await bootstrapSeedData();
+      await bootstrapPoulsboRV();
+      await bootstrapFifeRV();
+      await bootstrapTacomaRV();
+      await bootstrapRVCountry();
+      await bootstrapTruckCityRV();
+    } catch (err) {
+      console.error("[bootstrap] Error during seed bootstrap:", err);
+    }
   }
 
   app.listen(port, () => {
