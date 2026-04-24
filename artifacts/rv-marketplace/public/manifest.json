@@ -3,8 +3,24 @@
   "short_name": "MatchRV",
   "description": "Get a personalized RV Match Report based on your lifestyle, budget, and tow vehicle.",
   "icons": [
-    { "src": "/matchrv-logo.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/matchrv-logo.png", "sizes": "512x512", "type": "image/png" }
+    {
+      "src": "/web-app-manifest-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/web-app-manifest-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/favicon-96x96.png",
+      "sizes": "96x96",
+      "type": "image/png",
+      "purpose": "any"
+    }
   ],
   "theme_color": "#004329",
   "background_color": "#faf9f8",
