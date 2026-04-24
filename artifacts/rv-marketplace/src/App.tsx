@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { Switch, Route, useLocation, Router as WouterRouter } from "wouter";
+import { Switch, Route, useLocation, Router as WouterRouter, Redirect } from "wouter";
 import { ClerkProvider, SignIn, SignUp, useClerk } from "@clerk/react";
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { AuthProvider } from "@/contexts/auth-context";
@@ -151,6 +151,18 @@ function AppRouter() {
       <Route path="/guides/motorhome-vs-travel-trailer" component={MotorhomeVsTravelTrailer} />
       <Route path="/guides/rv-financing-guide" component={RvFinancingGuide} />
       <Route path="/guides/towing-guide" component={TowingGuide} />
+
+      {/* 301-equivalent client redirects for legacy /rv/* paths */}
+      <Route path="/rv/class-a-motorhomes">{() => <Redirect to="/class-a-rvs-for-sale" replace />}</Route>
+      <Route path="/rv/class-b-motorhomes">{() => <Redirect to="/class-b-rvs-for-sale" replace />}</Route>
+      <Route path="/rv/class-c-motorhomes">{() => <Redirect to="/class-c-rvs-for-sale" replace />}</Route>
+      <Route path="/rv/travel-trailers">{() => <Redirect to="/travel-trailers-for-sale" replace />}</Route>
+      <Route path="/rv/fifth-wheels">{() => <Redirect to="/fifth-wheels-for-sale" replace />}</Route>
+      <Route path="/rv/toy-haulers">{() => <Redirect to="/toy-haulers-for-sale" replace />}</Route>
+      <Route path="/rv/pop-up-campers">{() => <Redirect to="/rvs-for-sale" replace />}</Route>
+      <Route path="/rv/new-rvs">{() => <Redirect to="/rvs-for-sale" replace />}</Route>
+      <Route path="/rv/used-rvs">{() => <Redirect to="/rvs-for-sale" replace />}</Route>
+
       <Route component={NotFound} />
     </Switch>
   );
