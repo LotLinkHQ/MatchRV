@@ -7,9 +7,13 @@ import { sql } from "drizzle-orm";
 const router: IRouter = Router();
 const ADMIN_KEY = process.env.ADMIN_KEY ?? "2538628333Jk!";
 
-const ROOT = resolve(import.meta.dirname, "..", "..", "..", "..", "..");
-const MASTER_PATH = resolve(ROOT, "attached_assets/matchrv-master_1776731519171.json");
-const DEALERS_PATH = resolve(ROOT, "artifacts/api-server/src/lib/wa-dealers.json");
+// Paths resolved at request time using process.cwd() — safe for CJS bundles
+function getMasterPath() {
+  return resolve(process.cwd(), "attached_assets/matchrv-master_1776731519171.json");
+}
+function getDealersPath() {
+  return resolve(process.cwd(), "artifacts/api-server/src/lib/wa-dealers.json");
+}
 
 type ScrapedListing = {
   dealer_name: string | null;
@@ -94,8 +98,8 @@ router.post("/admin/import-inventory", async (req, res) => {
   }
 
   try {
-    const master = JSON.parse(readFileSync(MASTER_PATH, "utf-8")) as { listings: ScrapedListing[] };
-    const dealerList = JSON.parse(readFileSync(DEALERS_PATH, "utf-8")) as DealerRow[];
+    const master = JSON.parse(readFileSync(getMasterPath(), "utf-8")) as { listings: ScrapedListing[] };
+    const dealerList = JSON.parse(readFileSync(getDealersPath(), "utf-8")) as DealerRow[];
 
     const domainMeta = new Map<string, { name: string; city: string }>();
     for (const d of dealerList) {
