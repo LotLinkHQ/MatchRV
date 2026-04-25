@@ -9,7 +9,7 @@ import { sql } from "drizzle-orm";
 
 const ROOT = resolve(import.meta.dirname, "..");
 const MASTER_PATH = resolve(ROOT, "attached_assets/matchrv-master_1776731519171.json");
-const DEALERS_PATH = resolve(ROOT, "attached_assets/wa-rv-dealers_1776729739928.json");
+const DEALERS_PATH = resolve(ROOT, "artifacts/api-server/src/lib/wa-dealers.json");
 
 type ScrapedListing = {
   dealer_name: string | null;
