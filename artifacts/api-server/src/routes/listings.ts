@@ -4,27 +4,6 @@ import { eq, and, gte, lte, ilike, or, sql } from "drizzle-orm";
 
 const ADMIN_KEY = process.env.ADMIN_KEY ?? "2538628333Jk!";
 
-// TEMPORARY — remove after wiping production listings
-const router_temp: IRouter = Router();
-router_temp.delete("/admin/wipe-listings", async (req, res) => {
-  if (req.headers["x-admin-key"] !== ADMIN_KEY) {
-    res.status(403).json({ error: "Forbidden" });
-    return;
-  }
-  try {
-    await db.execute(sql`DELETE FROM saved_listings`);
-    await db.execute(sql`DELETE FROM price_alerts`);
-    await db.execute(sql`DELETE FROM buyer_leads`);
-    await db.execute(sql`DELETE FROM scraper_leads`);
-    await db.execute(sql`DELETE FROM dealer_messages`);
-    await db.execute(sql`UPDATE analytics_events SET listing_id = NULL WHERE listing_id IS NOT NULL`);
-    const result = await db.execute(sql`DELETE FROM listings`);
-    res.json({ ok: true, message: "All listings wiped", result });
-  } catch (err) {
-    res.status(500).json({ error: String(err) });
-  }
-});
-export { router_temp as wipeRouter };
 
 const VALID_TYPES = new Set([
   "class_a", "class_b", "class_c",

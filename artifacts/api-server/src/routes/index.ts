@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import healthRouter from "./health";
-import listingsRouter, { wipeRouter } from "./listings";
+import listingsRouter from "./listings";
 import outfitterRouter from "./outfitter";
 import matchReportRouter from "./match-report";
 import searchRouter from "./search";
@@ -14,7 +14,6 @@ const router: IRouter = Router();
 
 router.use(healthRouter);
 router.use(userRouter);
-router.use(wipeRouter);
 router.use(listingsRouter);
 router.use(outfitterRouter);
 router.use(matchReportRouter);
