@@ -1,85 +1,225 @@
-import { useState, useEffect } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useLocation } from "wouter";
 import { Layout } from "@/components/layout";
 import { SEO } from "@/components/seo";
 import { trackEvent } from "@/lib/analytics";
-import { ArrowRight, ArrowLeft, Check, Loader2, Sparkles } from "lucide-react";
+import { Send, Loader2, Sparkles, ArrowRight } from "lucide-react";
 
 type QuizAnswers = {
+  driveType?: string;
   useCase?: string;
-  travelers?: string;
-  hasKids?: boolean;
-  hasPets?: boolean;
-  driveType?: "towable" | "drivable" | "either";
-  rvType?: string | null;
+  who?: string;
+  hasTrade?: string;
   towVehicle?: string;
-  towCapacity?: number;
-  budgetMin?: number;
-  budgetMax?: number;
-  campingStyle?: string;
-  mustHaves?: string[];
-  experience?: string;
+  size?: string;
+  budgetStyle?: string;
+  budget?: string;
 };
 
-const TOW_VEHICLES: { label: string; capacity: number }[] = [
-  { label: "Compact SUV (RAV4, CR-V, etc.)", capacity: 3500 },
-  { label: "Mid-size SUV (Highlander, Pilot, Explorer)", capacity: 5000 },
-  { label: "Full-size SUV (Tahoe, Expedition, Suburban)", capacity: 8000 },
-  { label: "Half-ton truck (F-150, Silverado 1500, RAM 1500)", capacity: 9000 },
-  { label: "3/4-ton truck (F-250, Silverado 2500, RAM 2500)", capacity: 14000 },
-  { label: "1-ton truck (F-350, Silverado 3500, RAM 3500)", capacity: 20000 },
-  { label: "I'll buy a tow vehicle later / not sure", capacity: 7500 },
+type ChatMsg = {
+  role: "assistant" | "user";
+  text: string;
+};
+
+const GOLDEN_TICKET: { key: keyof QuizAnswers; question: string; skip?: (a: QuizAnswers) => boolean }[] = [
+  {
+    key: "driveType",
+    question: "Are you looking for a motorhome you can drive, or something to tow behind your vehicle?",
+  },
+  {
+    key: "useCase",
+    question: "How do you plan to use it? Weekend trips, extended vacations, seasonal living, or full-time?",
+  },
+  {
+    key: "who",
+    question: "Who's coming with you? Tell me about your crew — solo, couple, kids, pets?",
+  },
+  {
+    key: "hasTrade",
+    question: "Do you have an RV you'd want to trade in toward this one?",
+  },
+  {
+    key: "towVehicle",
+    question: "What vehicle are you driving? Year, make, and model if you have it — this lets us make sure everything you look at can be safely towed.",
+    skip: (a) => {
+      const v = (a.driveType ?? "").toLowerCase();
+      return v.includes("motor") || v.includes("drive") || v.includes("class");
+    },
+  },
+  {
+    key: "size",
+    question: "Any preference on length or size? Or are you open to whatever fits best?",
+  },
+  {
+    key: "budgetStyle",
+    question: "Do you plan to finance or pay cash?",
+  },
+  {
+    key: "budget",
+    question: "Great — and what range are you working with? If financing, a comfortable monthly payment works too.",
+  },
 ];
 
-const STEPS = [
-  "use",
-  "travelers",
-  "drive",
-  "tow",
-  "budget",
-  "style",
-  "musts",
-] as const;
+function buildSummary(answers: QuizAnswers): string {
+  const parts: string[] = [];
+  if (answers.driveType) parts.push(`RV type: ${answers.driveType}`);
+  if (answers.useCase) parts.push(`Use: ${answers.useCase}`);
+  if (answers.who) parts.push(`Travelers: ${answers.who}`);
+  if (answers.hasTrade) parts.push(`Trade-in: ${answers.hasTrade}`);
+  if (answers.towVehicle) parts.push(`Tow vehicle: ${answers.towVehicle}`);
+  if (answers.size) parts.push(`Size preference: ${answers.size}`);
+  if (answers.budgetStyle) parts.push(`Financing: ${answers.budgetStyle}`);
+  if (answers.budget) parts.push(`Budget: ${answers.budget}`);
+  return parts.join(" | ");
+}
+
+function parseAnswersForApi(answers: QuizAnswers) {
+  const raw = JSON.stringify(answers).toLowerCase();
+  const driveV = (answers.driveType ?? "").toLowerCase();
+  const driveType: "towable" | "drivable" | "either" =
+    driveV.includes("tow") || driveV.includes("trail") || driveV.includes("fifth") || driveV.includes("pull")
+      ? "towable"
+      : driveV.includes("motor") || driveV.includes("drive") || driveV.includes("class")
+      ? "drivable"
+      : "either";
+
+  const useCaseV = (answers.useCase ?? "").toLowerCase();
+  const useCase =
+    useCaseV.includes("full") ? "full_time"
+    : useCaseV.includes("season") ? "seasonal"
+    : useCaseV.includes("extend") || useCaseV.includes("vacation") ? "extended"
+    : "weekends";
+
+  const hasKids = raw.includes("kid") || raw.includes("child") || raw.includes("son") || raw.includes("daughter");
+  const hasPets = raw.includes("pet") || raw.includes("dog") || raw.includes("cat");
+
+  const travelers =
+    raw.includes("solo") || raw.includes("just me") || raw.includes("myself") ? "solo"
+    : hasKids ? (hasPets ? "family_pets" : "family")
+    : hasPets ? "couple_pets"
+    : "couple";
+
+  const budgetV = (answers.budget ?? "").replace(/[^0-9kKmM.]/g, "");
+  const parseNum = (s: string) => {
+    const n = parseFloat(s.replace(/[kK]/, "")) * (s.toLowerCase().includes("k") ? 1000 : 1);
+    return isNaN(n) ? null : n;
+  };
+  const budgetNum = parseNum(budgetV);
+
+  return {
+    driveType,
+    useCase,
+    travelers,
+    hasKids,
+    hasPets,
+    towVehicle: answers.towVehicle ?? undefined,
+    budgetMin: budgetNum ? Math.round(budgetNum * 0.7) : undefined,
+    budgetMax: budgetNum || undefined,
+    campingStyle: "mixed" as const,
+  };
+}
 
 export function Match() {
   const [, navigate] = useLocation();
-  const [stepIdx, setStepIdx] = useState(0);
+  const [messages, setMessages] = useState<ChatMsg[]>([
+    { role: "assistant", text: "Hey! I'm going to help you find your perfect RV. I'll ask a few short questions — just answer in your own words, no pressure. Ready?" },
+  ]);
   const [answers, setAnswers] = useState<QuizAnswers>({});
+  const [questionIdx, setQuestionIdx] = useState(-1); // -1 = intro, waiting for "ready"
+  const [input, setInput] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState(false);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const hasInteracted = useRef(false);
 
   useEffect(() => {
-    trackEvent("page_view", { metadata: { page: "match_quiz" } });
+    trackEvent("page_view", { metadata: { page: "match_quiz_chat" } });
   }, []);
 
   useEffect(() => {
-    trackEvent("match_quiz_step", { metadata: { step: STEPS[stepIdx] } });
-  }, [stepIdx]);
+    if (hasInteracted.current) {
+      messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [messages]);
 
-  const step = STEPS[stepIdx];
-  const progress = ((stepIdx + 1) / STEPS.length) * 100;
-
-  function next() {
-    if (stepIdx < STEPS.length - 1) setStepIdx(stepIdx + 1);
-    else submit();
+  function getNextQuestion(idx: number, currentAnswers: QuizAnswers): number {
+    let next = idx + 1;
+    while (next < GOLDEN_TICKET.length) {
+      const q = GOLDEN_TICKET[next];
+      if (!q.skip || !q.skip(currentAnswers)) return next;
+      next++;
+    }
+    return next;
   }
-  function back() {
-    if (stepIdx > 0) setStepIdx(stepIdx - 1);
+
+  function handleSend(e?: React.FormEvent) {
+    if (e) e.preventDefault();
+    const text = input.trim();
+    if (!text || submitting || done) return;
+    setInput("");
+    hasInteracted.current = true;
+
+    const userMsg: ChatMsg = { role: "user", text };
+    const newMessages = [...messages, userMsg];
+    setMessages(newMessages);
+
+    if (questionIdx === -1) {
+      // Intro response — jump to first question
+      const first = getNextQuestion(-1, answers);
+      if (first < GOLDEN_TICKET.length) {
+        const q = GOLDEN_TICKET[first];
+        setTimeout(() => {
+          setMessages(prev => [...prev, { role: "assistant", text: q.question }]);
+          setQuestionIdx(first);
+        }, 400);
+      }
+      return;
+    }
+
+    // Record the answer
+    const current = GOLDEN_TICKET[questionIdx];
+    const newAnswers = { ...answers, [current.key]: text };
+    setAnswers(newAnswers);
+
+    const nextIdx = getNextQuestion(questionIdx, newAnswers);
+    if (nextIdx < GOLDEN_TICKET.length) {
+      const q = GOLDEN_TICKET[nextIdx];
+      const bridgePhrases = [
+        "Got it.", "Perfect.", "Makes sense.", "Noted.", "Good to know.", "Appreciate that.",
+      ];
+      const bridge = bridgePhrases[nextIdx % bridgePhrases.length];
+      setTimeout(() => {
+        setMessages(prev => [...prev, { role: "assistant", text: `${bridge} ${q.question}` }]);
+        setQuestionIdx(nextIdx);
+      }, 400);
+    } else {
+      // All questions answered
+      setDone(true);
+      setTimeout(() => {
+        setMessages(prev => [...prev, {
+          role: "assistant",
+          text: "That's everything I need. Building your personalized RV Match Report now — this takes about 15-20 seconds while I score the live inventory against your profile.",
+        }]);
+        submitReport(newAnswers);
+      }, 400);
+    }
   }
 
-  async function submit() {
+  async function submitReport(finalAnswers: QuizAnswers) {
     setSubmitting(true);
     setError(null);
     try {
+      const quiz = parseAnswersForApi(finalAnswers);
       const base = import.meta.env.BASE_URL.replace(/\/$/, "");
       const res = await fetch(`${base}/api/match-report/generate`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ quiz: answers }),
+        body: JSON.stringify({ quiz, rawAnswers: buildSummary(finalAnswers) }),
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        throw new Error(data.message || "Could not generate report");
+        throw new Error((data as { message?: string }).message || "Could not generate report");
       }
       const report = await res.json();
       sessionStorage.setItem("matchrv_report", JSON.stringify(report));
@@ -88,315 +228,145 @@ export function Match() {
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong");
       setSubmitting(false);
+      setDone(false);
+      setMessages(prev => [...prev, {
+        role: "assistant",
+        text: "Sorry, something went wrong generating your report. Want to try again?",
+      }]);
     }
   }
 
-  function canAdvance(): boolean {
-    switch (step) {
-      case "use": return !!answers.useCase;
-      case "travelers": return !!answers.travelers;
-      case "drive": return !!answers.driveType;
-      case "tow": return answers.driveType === "drivable" || !!answers.towVehicle;
-      case "budget": return !!answers.budgetMax;
-      case "style": return !!answers.campingStyle;
-      case "musts": return true; // optional
-      default: return false;
-    }
-  }
-
-  if (submitting) {
-    return (
-      <Layout>
-        <div className="min-h-[60vh] flex flex-col items-center justify-center px-4">
-          <div className="w-16 h-16 rounded-2xl bg-[#004329] flex items-center justify-center mb-6 animate-pulse">
-            <Sparkles className="w-7 h-7 text-[#aff1c8]" />
-          </div>
-          <h2 className="text-2xl font-display font-black text-[#1b1c1c] mb-2">Building your RV Match Report…</h2>
-          <p className="text-[#707972] text-center max-w-md">Scoring hundreds of live listings against your profile. This takes about 10-20 seconds.</p>
-          <Loader2 className="w-6 h-6 text-[#004329] animate-spin mt-6" />
-        </div>
-      </Layout>
-    );
-  }
+  const totalVisible = GOLDEN_TICKET.filter((q) => !q.skip || !q.skip(answers)).length;
+  const answeredCount = Object.keys(answers).length;
+  const progress = questionIdx === -1 ? 0 : Math.round(Math.min(95, (answeredCount / totalVisible) * 100));
 
   return (
     <Layout>
       <SEO
         title="Get Your Free RV Match Report"
-        description="Answer 7 quick questions and we'll build a personalized RV Match Report — Best Overall, Best Value, and Upgrade Option, with honest tradeoffs."
+        description="Answer a few questions in your own words and we'll build a personalized RV Match Report — Best Overall, Best Value, and an Upgrade Option."
         canonical="https://matchrv.com/match"
       />
       <div className="bg-[#faf9f8] min-h-[80vh] py-10 px-4">
-        <div className="max-w-2xl mx-auto">
+        <div className="max-w-2xl mx-auto flex flex-col gap-6">
+
+          {/* Header */}
+          <div className="text-center">
+            <div className="inline-flex items-center gap-2 bg-[#004329] text-[#aff1c8] px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-widest mb-4">
+              <Sparkles className="w-3.5 h-3.5" />
+              Free RV Match Report
+            </div>
+            <h1 className="text-3xl sm:text-4xl font-display font-black text-[#1b1c1c] tracking-tight mb-2">
+              Find the Right RV the First Time
+            </h1>
+            <p className="text-[#707972] text-sm">Just answer in your own words — no checkboxes, no dropdowns.</p>
+          </div>
+
           {/* Progress */}
-          <div className="mb-8">
-            <div className="flex justify-between text-xs font-bold text-[#707972] uppercase tracking-widest mb-2">
-              <span>Step {stepIdx + 1} of {STEPS.length}</span>
-              <span>{Math.round(progress)}%</span>
+          {questionIdx >= 0 && (
+            <div>
+              <div className="flex justify-between text-xs font-bold text-[#707972] uppercase tracking-widest mb-2">
+                <span>{done ? "All done!" : `Question ${Math.min(answeredCount + 1, totalVisible)} of ${totalVisible}`}</span>
+                <span>{progress}%</span>
+              </div>
+              <div className="h-1.5 bg-[#e3e2e2] rounded-full overflow-hidden">
+                <div className="h-full bg-[#004329] transition-all duration-500" style={{ width: `${progress}%` }} />
+              </div>
             </div>
-            <div className="h-2 bg-[#e3e2e2] rounded-full overflow-hidden">
-              <div className="h-full bg-[#004329] transition-all duration-300" style={{ width: `${progress}%` }} />
+          )}
+
+          {/* Chat window */}
+          <div className="bg-white rounded-3xl border border-[#e3e2e2] shadow-sm overflow-hidden flex flex-col">
+            <div className="flex-1 p-6 space-y-5 overflow-y-auto" style={{ maxHeight: "420px" }}>
+              {messages.map((msg, i) => (
+                <div key={i} className={`flex items-start gap-3 ${msg.role === "user" ? "flex-row-reverse" : ""}`}>
+                  {msg.role === "assistant" ? (
+                    <div className="w-9 h-9 rounded-full bg-[#004329] flex items-center justify-center flex-shrink-0">
+                      <Sparkles className="w-4 h-4 text-[#aff1c8]" />
+                    </div>
+                  ) : (
+                    <div className="w-9 h-9 rounded-full bg-[#fe9b49] flex items-center justify-center flex-shrink-0">
+                      <span className="text-xs font-black text-white">You</span>
+                    </div>
+                  )}
+                  <div
+                    className={`px-4 py-3 rounded-2xl text-sm leading-relaxed max-w-[80%] ${
+                      msg.role === "assistant"
+                        ? "bg-[#f5f3f3] text-[#1b1c1c] rounded-tl-none"
+                        : "bg-[#004329] text-white rounded-tr-none"
+                    }`}
+                  >
+                    {msg.text}
+                  </div>
+                </div>
+              ))}
+
+              {submitting && (
+                <div className="flex items-center gap-3 animate-pulse">
+                  <div className="w-9 h-9 rounded-full bg-[#004329]/20 flex items-center justify-center flex-shrink-0">
+                    <Sparkles className="w-4 h-4 text-[#004329]" />
+                  </div>
+                  <div className="bg-[#e3e2e2]/60 px-4 py-2.5 rounded-full italic text-xs text-[#004329] font-medium">
+                    Scoring live inventory against your profile…
+                  </div>
+                </div>
+              )}
+
+              <div ref={messagesEndRef} />
             </div>
+
+            {/* Input */}
+            {!done && (
+              <form onSubmit={handleSend} className="border-t border-[#e3e2e2] p-4 flex gap-3 items-end">
+                <textarea
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey) {
+                      e.preventDefault();
+                      handleSend();
+                    }
+                  }}
+                  disabled={submitting}
+                  placeholder={questionIdx === -1 ? "Type 'ready' or just say yes to start…" : "Type your answer here…"}
+                  className="flex-1 bg-[#faf9f8] border border-[#e3e2e2] rounded-2xl px-4 py-3 text-sm text-[#1b1c1c] placeholder-[#9c9b9a] resize-none outline-none focus:border-[#004329] transition-colors"
+                  rows={2}
+                />
+                <button
+                  type="submit"
+                  disabled={!input.trim() || submitting}
+                  className="bg-[#004329] hover:bg-[#1a5c3d] text-white w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0 transition-colors disabled:opacity-30 disabled:cursor-not-allowed active:scale-95"
+                >
+                  {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+                </button>
+              </form>
+            )}
+
+            {done && !submitting && !error && (
+              <div className="border-t border-[#e3e2e2] p-4 flex items-center gap-2 text-[#004329]">
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span className="text-sm font-medium">Building your report…</span>
+              </div>
+            )}
           </div>
 
-          <div className="bg-white rounded-3xl border border-[#e3e2e2] shadow-sm p-6 sm:p-10">
-            {step === "use" && <StepUse answers={answers} setAnswers={setAnswers} />}
-            {step === "travelers" && <StepTravelers answers={answers} setAnswers={setAnswers} />}
-            {step === "drive" && <StepDrive answers={answers} setAnswers={setAnswers} />}
-            {step === "tow" && <StepTow answers={answers} setAnswers={setAnswers} />}
-            {step === "budget" && <StepBudget answers={answers} setAnswers={setAnswers} />}
-            {step === "style" && <StepStyle answers={answers} setAnswers={setAnswers} />}
-            {step === "musts" && <StepMusts answers={answers} setAnswers={setAnswers} />}
-
-            {error && <p className="mt-4 text-sm text-red-600">{error}</p>}
-
-            <div className="flex justify-between items-center mt-10 pt-6 border-t border-[#e3e2e2]">
+          {error && (
+            <div className="text-center">
+              <p className="text-red-600 text-sm mb-3">{error}</p>
               <button
-                onClick={back}
-                disabled={stepIdx === 0}
-                className="flex items-center gap-2 text-sm font-bold text-[#707972] disabled:opacity-30 hover:text-[#1b1c1c] transition-colors"
+                onClick={() => submitReport(answers)}
+                className="flex items-center gap-2 mx-auto bg-[#004329] text-white px-6 py-3 rounded-full font-bold text-sm"
               >
-                <ArrowLeft className="w-4 h-4" /> Back
-              </button>
-              <button
-                onClick={next}
-                disabled={!canAdvance()}
-                className="flex items-center gap-2 bg-[#004329] text-white px-7 py-3 rounded-full font-black text-sm shadow-lg hover:bg-[#1a5c3d] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-              >
-                {stepIdx === STEPS.length - 1 ? "Get My Match Report" : "Next"}
-                <ArrowRight className="w-4 h-4" />
+                Try again <ArrowRight className="w-4 h-4" />
               </button>
             </div>
-          </div>
+          )}
 
-          <p className="text-center text-xs text-[#707972] mt-6">
-            Free • No signup required to see your report • Takes ~90 seconds
+          <p className="text-center text-xs text-[#707972]">
+            Free · No signup required · Takes about 2 minutes
           </p>
         </div>
       </div>
     </Layout>
-  );
-}
-
-type StepProps = { answers: QuizAnswers; setAnswers: (a: QuizAnswers) => void };
-
-function Heading({ title, sub }: { title: string; sub?: string }) {
-  return (
-    <div className="mb-6">
-      <h2 className="text-2xl sm:text-3xl font-display font-black text-[#1b1c1c] tracking-tight">{title}</h2>
-      {sub && <p className="text-[#707972] mt-2">{sub}</p>}
-    </div>
-  );
-}
-
-function ChoiceButton({ active, onClick, title, desc }: { active: boolean; onClick: () => void; title: string; desc?: string }) {
-  return (
-    <button
-      onClick={onClick}
-      className={`w-full text-left px-5 py-4 rounded-2xl border-2 transition-all flex items-start gap-4 ${
-        active
-          ? "border-[#004329] bg-[#aff1c8]/20"
-          : "border-[#e3e2e2] hover:border-[#707972] bg-white"
-      }`}
-    >
-      <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center flex-shrink-0 mt-0.5 ${active ? "border-[#004329] bg-[#004329]" : "border-[#c9c8c8]"}`}>
-        {active && <Check className="w-4 h-4 text-white" />}
-      </div>
-      <div>
-        <div className="font-bold text-[#1b1c1c]">{title}</div>
-        {desc && <div className="text-sm text-[#707972] mt-0.5">{desc}</div>}
-      </div>
-    </button>
-  );
-}
-
-function StepUse({ answers, setAnswers }: StepProps) {
-  const opts = [
-    { v: "weekends", title: "Weekend trips", desc: "A few times a month, mostly Fri-Sun" },
-    { v: "extended", title: "Extended vacations", desc: "Week+ trips, summer escapes, road trips" },
-    { v: "seasonal", title: "Seasonal living", desc: "Snowbird, summer-long parked, 3-6 months/yr" },
-    { v: "full_time", title: "Full-time living", desc: "This will be home" },
-  ];
-  return (
-    <>
-      <Heading title="How will you use your RV?" sub="Pick what fits best — we'll match accordingly." />
-      <div className="space-y-3">
-        {opts.map((o) => (
-          <ChoiceButton
-            key={o.v}
-            active={answers.useCase === o.v}
-            onClick={() => setAnswers({ ...answers, useCase: o.v })}
-            title={o.title}
-            desc={o.desc}
-          />
-        ))}
-      </div>
-    </>
-  );
-}
-
-function StepTravelers({ answers, setAnswers }: StepProps) {
-  const opts = [
-    { v: "solo", title: "Just me", k: false },
-    { v: "couple", title: "Me + partner", k: false },
-    { v: "couple_pets", title: "Couple + pets", k: false, p: true },
-    { v: "family", title: "Family with kids", k: true },
-    { v: "family_pets", title: "Family with kids + pets", k: true, p: true },
-    { v: "grandkids", title: "Couple with grandkids visiting", k: true },
-  ];
-  return (
-    <>
-      <Heading title="Who's coming with you?" sub="This drives sleeping capacity and layout." />
-      <div className="space-y-3">
-        {opts.map((o) => (
-          <ChoiceButton
-            key={o.v}
-            active={answers.travelers === o.v}
-            onClick={() => setAnswers({ ...answers, travelers: o.v, hasKids: !!o.k, hasPets: !!o.p })}
-            title={o.title}
-          />
-        ))}
-      </div>
-    </>
-  );
-}
-
-function StepDrive({ answers, setAnswers }: StepProps) {
-  const opts = [
-    { v: "towable", title: "Towable", desc: "Travel trailer, fifth wheel, toy hauler — pulled by your truck/SUV" },
-    { v: "drivable", title: "Motorhome", desc: "Class A, B, or C — drives itself" },
-    { v: "either", title: "I'm open to either", desc: "Show me both and explain the tradeoffs" },
-  ];
-  return (
-    <>
-      <Heading title="Towable or motorhome?" sub="If you're not sure, pick 'open to either' and we'll guide you." />
-      <div className="space-y-3">
-        {opts.map((o) => (
-          <ChoiceButton
-            key={o.v}
-            active={answers.driveType === o.v}
-            onClick={() => setAnswers({ ...answers, driveType: o.v as "towable" | "drivable" | "either" })}
-            title={o.title}
-            desc={o.desc}
-          />
-        ))}
-      </div>
-    </>
-  );
-}
-
-function StepTow({ answers, setAnswers }: StepProps) {
-  if (answers.driveType === "drivable") {
-    return (
-      <>
-        <Heading title="No tow vehicle needed" sub="Since you're going with a motorhome, we'll skip this. Click Next." />
-      </>
-    );
-  }
-  return (
-    <>
-      <Heading title="What will you tow with?" sub="We'll filter to RVs your vehicle can safely pull (with a 15% safety buffer)." />
-      <div className="space-y-3">
-        {TOW_VEHICLES.map((tv) => (
-          <ChoiceButton
-            key={tv.label}
-            active={answers.towVehicle === tv.label}
-            onClick={() => setAnswers({ ...answers, towVehicle: tv.label, towCapacity: tv.capacity })}
-            title={tv.label}
-            desc={`~${tv.capacity.toLocaleString()} lb tow capacity`}
-          />
-        ))}
-      </div>
-    </>
-  );
-}
-
-function StepBudget({ answers, setAnswers }: StepProps) {
-  const ranges = [
-    { min: 10000, max: 30000, label: "$10k – $30k", desc: "Entry-level used" },
-    { min: 25000, max: 60000, label: "$25k – $60k", desc: "Sweet spot for travel trailers & smaller class C" },
-    { min: 50000, max: 100000, label: "$50k – $100k", desc: "Bigger trailers, mid-range fifth wheels, used motorhomes" },
-    { min: 90000, max: 180000, label: "$90k – $180k", desc: "New fifth wheels, solid class A/C, premium toy haulers" },
-    { min: 150000, max: 350000, label: "$150k – $350k", desc: "High-end class A, luxury fifth wheels" },
-    { min: 250000, max: 700000, label: "$250k+", desc: "Top-tier diesel pushers, custom builds" },
-  ];
-  return (
-    <>
-      <Heading title="What's your budget?" sub="Total purchase price. We'll show you the best value within range plus one upgrade pick worth considering." />
-      <div className="space-y-3">
-        {ranges.map((r) => (
-          <ChoiceButton
-            key={r.label}
-            active={answers.budgetMax === r.max}
-            onClick={() => setAnswers({ ...answers, budgetMin: r.min, budgetMax: r.max })}
-            title={r.label}
-            desc={r.desc}
-          />
-        ))}
-      </div>
-    </>
-  );
-}
-
-function StepStyle({ answers, setAnswers }: StepProps) {
-  const opts = [
-    { v: "full_hookup", title: "RV parks with full hookups", desc: "Power, water, sewer at every site" },
-    { v: "boondocking", title: "Boondocking / off-grid", desc: "Dispersed camping, dry camping, BLM land" },
-    { v: "mixed", title: "Mix of both", desc: "Sometimes parks, sometimes off-grid" },
-  ];
-  return (
-    <>
-      <Heading title="Where will you camp most?" sub="This affects what features actually matter." />
-      <div className="space-y-3">
-        {opts.map((o) => (
-          <ChoiceButton
-            key={o.v}
-            active={answers.campingStyle === o.v}
-            onClick={() => setAnswers({ ...answers, campingStyle: o.v })}
-            title={o.title}
-            desc={o.desc}
-          />
-        ))}
-      </div>
-    </>
-  );
-}
-
-function StepMusts({ answers, setAnswers }: StepProps) {
-  const opts = [
-    { v: "outdoor_kitchen", label: "Outdoor kitchen" },
-    { v: "washer_dryer", label: "Washer / dryer" },
-    { v: "generator", label: "Generator" },
-    { v: "solar", label: "Solar power" },
-    { v: "bunkhouse", label: "Bunkhouse / kids' room" },
-    { v: "big_slides", label: "Multiple slides" },
-  ];
-  const selected = answers.mustHaves ?? [];
-  function toggle(v: string) {
-    const next = selected.includes(v) ? selected.filter((x) => x !== v) : [...selected, v];
-    setAnswers({ ...answers, mustHaves: next });
-  }
-  return (
-    <>
-      <Heading title="Any must-haves?" sub="Optional. Pick anything that's non-negotiable. Skip if you're flexible." />
-      <div className="grid grid-cols-2 gap-3">
-        {opts.map((o) => {
-          const active = selected.includes(o.v);
-          return (
-            <button
-              key={o.v}
-              onClick={() => toggle(o.v)}
-              className={`px-4 py-3.5 rounded-2xl border-2 text-sm font-bold transition-all ${
-                active
-                  ? "border-[#004329] bg-[#aff1c8]/30 text-[#004329]"
-                  : "border-[#e3e2e2] hover:border-[#707972] text-[#1b1c1c]"
-              }`}
-            >
-              {o.label}
-            </button>
-          );
-        })}
-      </div>
-    </>
   );
 }
