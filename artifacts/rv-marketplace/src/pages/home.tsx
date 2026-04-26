@@ -124,8 +124,8 @@ export function Home() {
               <Sparkles className="w-3.5 h-3.5" /> Free RV Match Report
             </span>
             <h1 className="text-5xl sm:text-6xl md:text-7xl font-display font-black text-white leading-[1.0] tracking-tighter">
-              Find the Right RV<br />
-              <span className="text-[#aff1c8]">the First Time.</span>
+              BETTER RV DEALS.<br />
+              <span className="text-[#aff1c8]">SMARTER DECISIONS.</span>
             </h1>
             <p className="text-lg sm:text-xl text-white/85 max-w-2xl leading-relaxed">
               Get a personalized RV Match Report based on your lifestyle, budget, and tow vehicle. We narrow {inventoryCount ? `${inventoryCount.toLocaleString()}+` : "thousands of"} listings down to the three RVs that actually fit you — Best Overall, Best Value, and one Upgrade pick worth considering.
