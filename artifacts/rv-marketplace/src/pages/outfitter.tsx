@@ -2,13 +2,26 @@ import { useState, useEffect } from "react";
 import { Layout } from "@/components/layout";
 import { SEO } from "@/components/seo";
 import { useChatSession } from "@/hooks/use-chat-session";
-import { Send, Loader2, Sparkles, Mic, Paperclip, ChevronRight } from "lucide-react";
+import { Send, Loader2, Sparkles, Mic, Paperclip, ChevronRight, Heart, Share2, ExternalLink, Search } from "lucide-react";
 import { formatCurrency, formatRvType } from "@/lib/utils";
 import { trackEvent } from "@/lib/analytics";
+import { useAppAuth } from "@/contexts/auth-context";
 
 export function Outfitter() {
   const { messages, sendMessage, isTyping, recommendations, stage, messagesEndRef } = useChatSession();
+  const { isAuthenticated, login, isSaved, toggleSave } = useAppAuth();
   const [input, setInput] = useState("");
+
+  // ── Budget widget state ──────────────────────────────────
+  const [budgetType, setBudgetType] = useState<"finance" | "cash">("finance");
+  const [downPayment, setDownPayment] = useState("");
+  const [monthlyPayment, setMonthlyPayment] = useState("");
+  const [loanTerm, setLoanTerm] = useState(180);
+  const [cashBudget, setCashBudget] = useState("");
+  const [budgetSubmitted, setBudgetSubmitted] = useState(false);
+
+  // ── Post-match fork state ────────────────────────────────
+  const [forkChoice, setForkChoice] = useState<"deeper" | "matches" | null>(null);
 
   useEffect(() => {
     trackEvent("page_view", { metadata: { page: "outfitter" } });
@@ -44,20 +57,67 @@ export function Outfitter() {
     }
   }, []);
 
-  const STAGES = ["greeting", "want", "use", "activities", "who", "tow_vehicle", "budget", "matching", "complete"];
+  const STAGES = ["greeting", "want", "use", "activities", "who", "tow_vehicle", "budget", "matching", "deep_dive", "complete"];
   const STAGE_LABELS: Record<string, string> = {
-    greeting: "Getting started",
-    want:     "What you want",
-    use:      "How you'll use it",
+    greeting:   "Getting started",
+    want:       "What you want",
+    use:        "How you'll use it",
     activities: "Activities",
-    who:      "Who's coming",
-    tow_vehicle: "Tow vehicle",
-    budget:   "Your budget",
-    matching: "Finding matches",
-    complete: "Profile complete",
+    who:        "Who's coming",
+    tow_vehicle:"Tow vehicle",
+    budget:     "Your budget",
+    matching:   "Finding matches",
+    deep_dive:  "Dialing it in",
+    complete:   "Profile complete",
   };
   const userMessageCount = messages.filter(m => m.role === "user").length;
   const stageIdx = STAGES.indexOf(stage);
+
+  // ── Budget widget visibility ─────────────────────────────
+  const lastAssistantMsg = [...messages].reverse().find(m => m.role === "assistant")?.content ?? "";
+  const budgetKeywords = /payments or cash|how much|monthly payment|down payment|finance|cash or finance|plan to finance|pay cash/i;
+  const showBudgetWidget =
+    !budgetSubmitted &&
+    !isTyping &&
+    !["matching", "complete", "deep_dive"].includes(stage) &&
+    (stage === "budget" || budgetKeywords.test(lastAssistantMsg));
+
+  // ── Match fork visibility ────────────────────────────────
+  const showMatchFork =
+    !forkChoice &&
+    !isTyping &&
+    recommendations.length > 0 &&
+    (stage === "matching" || stage === "complete");
+
+  // ── Budget submit handler ────────────────────────────────
+  function handleBudgetSubmit() {
+    let msg = "";
+    if (budgetType === "finance") {
+      const dp = parseFloat(downPayment.replace(/,/g, "")) || 0;
+      const mp = parseFloat(monthlyPayment.replace(/,/g, "")) || 0;
+      if (mp <= 0) return;
+      const monthlyRate = 0.0699 / 12;
+      const loanAmount = mp * ((1 - Math.pow(1 + monthlyRate, -loanTerm)) / monthlyRate);
+      const maxBudget = Math.round(dp + loanAmount);
+      msg = `I want to finance. Down payment: $${dp.toLocaleString()}, monthly payment: $${mp.toLocaleString()}/month for ${loanTerm} months — so about $${maxBudget.toLocaleString()} total purchase price.`;
+    } else {
+      const budget = parseFloat(cashBudget.replace(/,/g, "")) || 0;
+      if (budget <= 0) return;
+      msg = `I'm paying cash. My total budget is $${budget.toLocaleString()}.`;
+    }
+    setBudgetSubmitted(true);
+    sendMessage(msg);
+  }
+
+  // ── Fork handlers ────────────────────────────────────────
+  function handleGoDeeper() {
+    setForkChoice("deeper");
+    sendMessage("Let's go deeper — I want to make sure you find the absolute perfect match. Ask me your refinement questions.");
+  }
+
+  function handleSeeMatches() {
+    setForkChoice("matches");
+  }
 
   const getStageProgress = () => {
     if (userMessageCount === 0) return 0;
@@ -155,6 +215,217 @@ export function Outfitter() {
                     <div className="bg-[#e3e2e2]/60 px-5 py-2.5 rounded-full italic text-sm text-[#004329] font-medium">
                       AI Outfitter is analyzing terrain and inventory data...
                     </div>
+                  </div>
+                )}
+
+                {/* ── Budget Widget ───────────────────────────────── */}
+                {showBudgetWidget && (
+                  <div className="flex items-start gap-4">
+                    <div className="w-10 h-10 rounded-full bg-[#004329] flex items-center justify-center text-white flex-shrink-0">
+                      <Sparkles className="w-5 h-5" />
+                    </div>
+                    <div className="bg-white border border-[#bfc9c0]/20 rounded-2xl rounded-tl-none p-5 shadow-sm w-full max-w-sm">
+                      <p className="text-sm font-semibold text-[#1b1c1c] mb-4">How would you like to pay?</p>
+
+                      {/* Finance / Cash toggle */}
+                      <div className="flex gap-2 mb-4">
+                        {(["finance", "cash"] as const).map((type) => (
+                          <button
+                            key={type}
+                            onClick={() => setBudgetType(type)}
+                            className={`flex-1 py-2 rounded-full text-sm font-bold transition-colors capitalize ${
+                              budgetType === type ? "bg-[#004329] text-white" : "bg-[#f0ede8] text-[#404942] hover:bg-[#e3e2e2]"
+                            }`}
+                          >
+                            {type}
+                          </button>
+                        ))}
+                      </div>
+
+                      {budgetType === "finance" ? (
+                        <div className="space-y-3">
+                          <div>
+                            <label className="text-xs font-bold text-[#404942] uppercase tracking-wide block mb-1">Down Payment</label>
+                            <div className="relative">
+                              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[#707972] text-sm">$</span>
+                              <input
+                                type="number"
+                                value={downPayment}
+                                onChange={e => setDownPayment(e.target.value)}
+                                placeholder="10,000"
+                                className="w-full pl-7 pr-4 py-2.5 rounded-xl border border-[#bfc9c0]/40 text-sm bg-[#faf9f8] focus:outline-none focus:border-[#004329]"
+                              />
+                            </div>
+                          </div>
+                          <div>
+                            <label className="text-xs font-bold text-[#404942] uppercase tracking-wide block mb-1">Monthly Payment</label>
+                            <div className="relative">
+                              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[#707972] text-sm">$</span>
+                              <input
+                                type="number"
+                                value={monthlyPayment}
+                                onChange={e => setMonthlyPayment(e.target.value)}
+                                placeholder="600"
+                                className="w-full pl-7 pr-4 py-2.5 rounded-xl border border-[#bfc9c0]/40 text-sm bg-[#faf9f8] focus:outline-none focus:border-[#004329]"
+                              />
+                            </div>
+                          </div>
+                          <div>
+                            <label className="text-xs font-bold text-[#404942] uppercase tracking-wide block mb-1">Loan Term</label>
+                            <select
+                              value={loanTerm}
+                              onChange={e => setLoanTerm(Number(e.target.value))}
+                              className="w-full px-4 py-2.5 rounded-xl border border-[#bfc9c0]/40 text-sm bg-[#faf9f8] focus:outline-none focus:border-[#004329]"
+                            >
+                              <option value={60}>60 months (5 years)</option>
+                              <option value={84}>84 months (7 years)</option>
+                              <option value={120}>120 months (10 years)</option>
+                              <option value={144}>144 months (12 years)</option>
+                              <option value={180}>180 months (15 years) — most common</option>
+                              <option value={240}>240 months (20 years)</option>
+                            </select>
+                          </div>
+                        </div>
+                      ) : (
+                        <div>
+                          <label className="text-xs font-bold text-[#404942] uppercase tracking-wide block mb-1">Total Budget</label>
+                          <div className="relative">
+                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[#707972] text-sm">$</span>
+                            <input
+                              type="number"
+                              value={cashBudget}
+                              onChange={e => setCashBudget(e.target.value)}
+                              placeholder="75,000"
+                              className="w-full pl-7 pr-4 py-2.5 rounded-xl border border-[#bfc9c0]/40 text-sm bg-[#faf9f8] focus:outline-none focus:border-[#004329]"
+                            />
+                          </div>
+                        </div>
+                      )}
+
+                      <button
+                        onClick={handleBudgetSubmit}
+                        disabled={isTyping}
+                        className="mt-4 w-full bg-[#004329] text-white py-3 rounded-full font-bold text-sm hover:bg-[#1a5c3d] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        Continue →
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* ── Match Fork ──────────────────────────────────── */}
+                {showMatchFork && (
+                  <div className="flex items-start gap-4">
+                    <div className="w-10 h-10 rounded-full bg-[#004329] flex items-center justify-center text-white flex-shrink-0">
+                      <Sparkles className="w-5 h-5" />
+                    </div>
+                    <div className="flex flex-col gap-3 w-full max-w-sm">
+                      <div className="bg-white border border-[#bfc9c0]/20 rounded-2xl rounded-tl-none p-4 shadow-sm">
+                        <p className="text-sm text-[#1b1c1c]">I've found some great matches for you. What would you like to do next?</p>
+                      </div>
+                      <div className="grid grid-cols-2 gap-3">
+                        <button
+                          onClick={handleGoDeeper}
+                          className="bg-white border border-[#bfc9c0]/30 rounded-2xl p-4 text-left hover:border-[#004329] hover:shadow-md transition-all group"
+                        >
+                          <Search className="w-5 h-5 text-[#004329] mb-2" />
+                          <p className="font-bold text-sm text-[#1b1c1c]">Perfect My Match</p>
+                          <p className="text-xs text-[#707972] mt-1 leading-snug">Answer a few more questions to dial in the exact RV for you</p>
+                        </button>
+                        <button
+                          onClick={handleSeeMatches}
+                          className="bg-[#004329] rounded-2xl p-4 text-left hover:bg-[#1a5c3d] transition-all"
+                        >
+                          <Sparkles className="w-5 h-5 text-[#aff1c8] mb-2" />
+                          <p className="font-bold text-sm text-white">Show My Top Picks</p>
+                          <p className="text-xs text-[#aff1c8]/80 mt-1 leading-snug">See your personalized RV recommendations now</p>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* ── Inline Recommendations (after "See My Matches") ── */}
+                {forkChoice === "matches" && recommendations.length > 0 && (
+                  <div className="space-y-4 w-full">
+                    {!isAuthenticated && (
+                      <div className="flex items-center gap-3 bg-[#fffbeb] border border-[#ffe08b] rounded-xl p-3">
+                        <span className="text-base">🔔</span>
+                        <p className="text-xs text-[#924c00] flex-1">Sign in to save your matches and get notified of price drops</p>
+                        <button onClick={login} className="text-xs font-bold text-[#924c00] underline whitespace-nowrap">Sign In</button>
+                      </div>
+                    )}
+
+                    {recommendations.map((listing, idx) => {
+                      const rec = listing as typeof listing & { whyMatch?: string; matchScore?: number };
+                      const BADGES = ["Best Match", "Runner Up", "Great Option"];
+                      const BADGE_STYLES = ["bg-[#ffe08b] text-[#241a00]", "bg-[#aff1c8] text-[#002111]", "bg-white/90 text-[#1b1c1c]"];
+                      const saved = listing.id ? isSaved(listing.id as number) : false;
+
+                      return (
+                        <div key={listing.id} className="bg-white border border-[#bfc9c0]/20 rounded-2xl overflow-hidden shadow-sm">
+                          <div className="relative aspect-[16/9] bg-[#bfc9c0]">
+                            {listing.images?.[0] && (
+                              <img src={listing.images[0]} alt={listing.title ?? ""} className="w-full h-full object-cover" />
+                            )}
+                            <div className={`absolute top-3 left-3 px-3 py-1 text-[10px] font-bold rounded-full uppercase tracking-widest ${BADGE_STYLES[idx] ?? BADGE_STYLES[2]}`}>
+                              {BADGES[idx] ?? "Match"}
+                            </div>
+                            {rec.matchScore != null && (
+                              <div className="absolute top-3 right-3 bg-[#004329]/85 text-[#aff1c8] text-[10px] font-black px-2 py-1 rounded-full">
+                                {rec.matchScore}% match
+                              </div>
+                            )}
+                          </div>
+                          <div className="p-4">
+                            <h4 className="font-bold text-[#1b1c1c] leading-tight mb-1">{listing.title}</h4>
+                            {rec.whyMatch && (
+                              <p className="text-xs text-[#707972] leading-relaxed mb-3">{rec.whyMatch}</p>
+                            )}
+                            <div className="flex items-center gap-3 text-xs text-[#707972] mb-3">
+                              {listing.sleeps != null && listing.sleeps > 0 && <span>Sleeps {listing.sleeps}</span>}
+                              {listing.length != null && <span>{Number(listing.length).toFixed(0)}ft</span>}
+                              <span className="font-bold text-[#004329] ml-auto">{formatRvType(listing.type ?? "")}</span>
+                            </div>
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-bold text-[#924c00]">{formatCurrency(listing.price ?? 0)}</span>
+                              <div className="flex items-center gap-1.5">
+                                <button
+                                  onClick={() => {
+                                    if (!isAuthenticated) { login(); return; }
+                                    if (listing.id) toggleSave(listing.id as number);
+                                  }}
+                                  className="p-2 rounded-full hover:bg-[#faf9f8] transition-colors"
+                                  title={saved ? "Saved" : "Save"}
+                                >
+                                  <Heart className={`w-4 h-4 ${saved ? "fill-red-500 text-red-500" : "text-[#707972]"}`} />
+                                </button>
+                                <button
+                                  onClick={() => navigator.clipboard?.writeText(`${window.location.origin}/listing/${listing.id}`).then(() => {})}
+                                  className="p-2 rounded-full hover:bg-[#faf9f8] transition-colors"
+                                  title="Copy link"
+                                >
+                                  <Share2 className="w-4 h-4 text-[#707972]" />
+                                </button>
+                                <a
+                                  href={`/listing/${listing.id}`}
+                                  className="bg-[#004329] text-white text-xs font-bold px-3 py-2 rounded-full hover:bg-[#1a5c3d] transition-colors flex items-center gap-1"
+                                >
+                                  Details <ExternalLink className="w-3 h-3" />
+                                </a>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+
+                    <button
+                      onClick={() => navigator.clipboard?.writeText(window.location.href).then(() => {})}
+                      className="w-full py-3 rounded-xl border border-[#bfc9c0]/40 text-sm font-bold text-[#404942] hover:bg-[#f5f3f3] transition-colors flex items-center justify-center gap-2"
+                    >
+                      <Share2 className="w-4 h-4" /> Share All Results
+                    </button>
                   </div>
                 )}
 

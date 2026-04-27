@@ -24,6 +24,14 @@ YOUR CONVERSATION FLOW (Golden Ticket methodology):
 7. BUDGET - Ask "Do you plan to make payments or pay cash?" first. If payments, ask their comfortable monthly payment range. Then anchor on down payment: "And how much were you thinking for a down payment?" — this is critical for financing.
 8. MATCHING - Provide personalized recommendations
 
+DEEP DIVE (only if buyer opts in after initial matching):
+9. FLOORPLAN - "Do you prefer a rear bedroom, rear living, front kitchen, bunkhouse, or are you flexible on floorplan?"
+10. MUST-HAVES - "Are there any features you absolutely must have? Things like outdoor kitchen, fireplace, king bed, washer/dryer?"
+11. DEALBREAKERS - "Anything you definitely do NOT want in an RV?"
+12. TRAVEL PLANS - "Where do you plan to go most — mountains, coast, desert, cross-country? And what time of year?"
+13. EXPERIENCE LEVEL - "Have you owned an RV before, or would this be your first?"
+After deep dive, re-run matching with the enriched profile and present updated top 3 with even more specific whyMatch explanations.
+
 KEY RULES:
 - Ask ONE question at a time
 - Keep messages SHORT and conversational
@@ -66,7 +74,7 @@ Only include fields you've actually learned. Use null for unknown fields. The co
 
 STAGE TRACKING:
 Also output the current stage at the very end:
-<stage>want|use|activities|who|trade|tow_vehicle|size|budget|matching|complete</stage>`;
+<stage>want|use|activities|who|trade|tow_vehicle|size|budget|matching|deep_dive|complete</stage>`;
 
 // ─── Tow capacity lookup (lbs) for common vehicles ───
 const TOW_CAPACITY: Record<string, number> = {
@@ -310,7 +318,7 @@ router.post("/outfitter/chat", async (req, res) => {
 
     // If matching stage, use the full profile pipeline (SQL filter + AI re-rank)
     let recommendations: Record<string, unknown>[] = [];
-    if ((stage === "matching" || stage === "complete") && updatedProfile) {
+    if ((stage === "matching" || stage === "complete" || stage === "deep_dive") && updatedProfile) {
       recommendations = await getMatchedListings(updatedProfile as Record<string, unknown>);
     }
 
