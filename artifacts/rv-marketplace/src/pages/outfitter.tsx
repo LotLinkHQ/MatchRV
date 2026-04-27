@@ -238,7 +238,6 @@ export function Outfitter() {
               
               {recommendations.length === 0 ? (
                 <div className="space-y-4">
-                  {/* Placeholder card */}
                   <div className="group cursor-pointer">
                     <div className="relative rounded-xl overflow-hidden mb-3 aspect-[16/10] bg-[#bfc9c0]/30 flex items-center justify-center">
                       <p className="text-xs text-[#404942] text-center px-4">
@@ -266,41 +265,65 @@ export function Outfitter() {
                   </div>
                 </div>
               ) : (
-                <div className="space-y-4">
-                  {recommendations.map((listing) => (
-                    <div key={listing.id} className="group cursor-pointer">
-                      <div className="relative rounded-xl overflow-hidden mb-3 aspect-[16/10] bg-[#bfc9c0]">
-                        {listing.images?.[0] && (
-                          <img
-                            src={listing.images[0]}
-                            alt={listing.title}
-                            className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
-                          />
+                <div className="space-y-5">
+                  {recommendations.map((listing, idx) => {
+                    const rec = listing as typeof listing & { whyMatch?: string; matchScore?: number };
+                    const BADGES = ["Best Match", "Runner Up", "Great Option"];
+                    const BADGE_STYLES = [
+                      "bg-[#ffe08b] text-[#241a00]",
+                      "bg-[#aff1c8] text-[#002111]",
+                      "bg-white/90 text-[#1b1c1c]",
+                    ];
+                    const badge = BADGES[idx] ?? "Match";
+                    const badgeStyle = BADGE_STYLES[idx] ?? BADGE_STYLES[2];
+
+                    return (
+                      <div key={listing.id} className="group cursor-pointer">
+                        <div className="relative rounded-xl overflow-hidden mb-3 aspect-[16/10] bg-[#bfc9c0]">
+                          {listing.images?.[0] && (
+                            <img
+                              src={listing.images[0]}
+                              alt={listing.title}
+                              className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
+                            />
+                          )}
+                          <div className={`absolute top-3 left-3 px-3 py-1 font-bold text-[10px] rounded-full uppercase tracking-widest ${badgeStyle}`}>
+                            {badge}
+                          </div>
+                          {rec.matchScore != null && (
+                            <div className="absolute top-3 right-3 bg-[#004329]/85 text-[#aff1c8] text-[10px] font-black px-2 py-1 rounded-full">
+                              {rec.matchScore}% match
+                            </div>
+                          )}
+                        </div>
+                        <h4 className="font-display font-bold text-base text-[#1b1c1c] leading-tight">
+                          {listing.title}
+                        </h4>
+                        {rec.whyMatch && (
+                          <p className="text-xs text-[#404942] leading-relaxed mt-1 mb-2">
+                            {rec.whyMatch}
+                          </p>
                         )}
-                        <div className="absolute top-3 left-3 px-3 py-1 bg-[#ffe08b] text-[#241a00] font-bold text-[10px] rounded-full uppercase tracking-widest">
-                          Perfect Match
+                        <div className="flex items-center gap-3 text-xs text-[#707972] mt-1 mb-1">
+                          {listing.sleeps != null && listing.sleeps > 0 && (
+                            <span>Sleeps {listing.sleeps}</span>
+                          )}
+                          {listing.length != null && (
+                            <span>{Number(listing.length).toFixed(0)}ft</span>
+                          )}
+                          <span className="ml-auto font-bold text-[#004329]">{formatRvType(listing.type)}</span>
+                        </div>
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm font-bold text-[#924c00]">
+                            {formatCurrency(listing.price)}
+                            <span className="text-[#404942] font-normal ml-1 text-xs">asking</span>
+                          </span>
+                          <ChevronRight className="w-4 h-4 text-[#404942] group-hover:translate-x-0.5 transition-transform" />
                         </div>
                       </div>
-                      <h4 className="font-display font-bold text-lg text-[#1b1c1c] leading-tight">
-                        {listing.title}
-                      </h4>
-                      <div className="flex items-center justify-between mt-2">
-                        <span className="text-sm font-medium text-[#924c00]">
-                          {formatCurrency(listing.price)}
-                          <span className="text-[#404942] font-normal ml-1 text-xs">asking</span>
-                        </span>
-                        <span className="text-xs font-bold text-[#404942]">
-                          {formatRvType(listing.type)}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-1 text-xs mt-1 text-[#404942]">
-                        <span className="text-[#ffe08b]">★</span>
-                        <span className="font-bold">4.9</span>
-                        <ChevronRight className="w-3 h-3 ml-auto group-hover:translate-x-0.5 transition-transform" />
-                      </div>
-                    </div>
-                  ))}
-                  
+                    );
+                  })}
+
                   <button className="w-full mt-2 py-4 rounded-full bg-[#004329] text-white font-bold shadow-lg hover:shadow-[#004329]/20 transition-all active:scale-95">
                     View All {recommendations.length} Matches
                   </button>
