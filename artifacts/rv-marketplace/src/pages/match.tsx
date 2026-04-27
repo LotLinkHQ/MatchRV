@@ -130,7 +130,7 @@ export function Match() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const chatContainerRef = useRef<HTMLDivElement>(null);
   const hasInteracted = useRef(false);
 
   useEffect(() => {
@@ -138,8 +138,8 @@ export function Match() {
   }, []);
 
   useEffect(() => {
-    if (hasInteracted.current) {
-      messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    if (hasInteracted.current && chatContainerRef.current) {
+      chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
     }
   }, [messages]);
 
@@ -277,7 +277,7 @@ export function Match() {
 
           {/* Chat window */}
           <div className="bg-white rounded-3xl border border-[#e3e2e2] shadow-sm overflow-hidden flex flex-col">
-            <div className="flex-1 p-6 space-y-5 overflow-y-auto" style={{ maxHeight: "420px" }}>
+            <div ref={chatContainerRef} className="flex-1 p-6 space-y-5 overflow-y-auto" style={{ maxHeight: "420px" }}>
               {messages.map((msg, i) => (
                 <div key={i} className={`flex items-start gap-3 ${msg.role === "user" ? "flex-row-reverse" : ""}`}>
                   {msg.role === "assistant" ? (
@@ -312,7 +312,6 @@ export function Match() {
                 </div>
               )}
 
-              <div ref={messagesEndRef} />
             </div>
 
             {/* Input */}
