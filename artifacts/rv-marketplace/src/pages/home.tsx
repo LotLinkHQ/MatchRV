@@ -124,11 +124,10 @@ export function Home() {
               <Sparkles className="w-3.5 h-3.5" /> Free RV Match Report
             </span>
             <h1 className="text-5xl sm:text-6xl md:text-7xl font-display font-black text-white leading-[1.0] tracking-tighter">
-              BETTER RV DEALS.<br />
-              <span className="text-[#aff1c8]">SMARTER DECISIONS.</span>
+              Buy Your 3rd RV First.
             </h1>
             <p className="text-lg sm:text-xl text-white/85 max-w-2xl leading-relaxed">
-              Get a personalized RV Match Report based on your lifestyle, budget, and tow vehicle. We narrow {inventoryCount ? `${inventoryCount.toLocaleString()}+` : "thousands of"} listings down to the three RVs that actually fit you — Best Overall, Best Value, and one Upgrade pick worth considering.
+              Skip the costly mistakes. Get your personalized RV Match Report and discover what actually fits your lifestyle, budget, tow vehicle, and travel plans — not just what looks cool on the lot.
             </p>
             <div className="flex flex-wrap gap-4 pt-2">
               <Link href="/match">
@@ -136,7 +135,7 @@ export function Home() {
                   onClick={() => trackEvent("hero_cta_click", { metadata: { cta: "get_match_report" } })}
                   className="bg-[#ffe08b] text-[#241a00] px-8 py-4 rounded-full font-black text-base flex items-center gap-2 hover:bg-white transition-colors shadow-lg shadow-[#ffe08b]/30"
                 >
-                  Get My Free RV Match Report
+                  Get My RV Match Report
                   <ArrowRight className="w-5 h-5" />
                 </button>
               </Link>
