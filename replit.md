@@ -28,6 +28,15 @@ pnpm workspace monorepo using TypeScript. All services run concurrently.
 4. **Listing detail** — Price history chart (recharts), tow match checker, dealer info
 5. **Tow Match** — User enters vehicle; API checks against listing weight
 
+## Production Inventory Auto-Import
+
+Every new deployment creates a fresh production database. The server auto-imports 957 WA listings on startup whenever the `listings` table is empty — no manual step needed after publishing.
+
+- Logic: `artifacts/api-server/src/lib/auto-import.ts` — shared by admin route + startup
+- Source file: `attached_assets/matchrv-master_1776731519171.json` (108MB, bundled with app)
+- Admin key: `ADMIN_KEY` env var (default `2538628333Jk!`) — manual re-import: `POST /api/admin/import-inventory`
+- Takes ~4 seconds; happens before server starts accepting traffic
+
 ## Structure
 
 ```text

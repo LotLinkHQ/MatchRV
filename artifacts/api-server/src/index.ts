@@ -1,12 +1,5 @@
 import app from "./app";
-import {
-  bootstrapSeedData,
-  bootstrapPoulsboRV,
-  bootstrapFifeRV,
-  bootstrapTacomaRV,
-  bootstrapRVCountry,
-  bootstrapTruckCityRV,
-} from "./lib/seed";
+import { autoImportIfEmpty } from "./lib/auto-import";
 
 const rawPort = process.env["PORT"];
 
@@ -23,18 +16,7 @@ if (Number.isNaN(port) || port <= 0) {
 }
 
 async function start() {
-  if (process.env.NODE_ENV !== "production") {
-    try {
-      await bootstrapSeedData();
-      await bootstrapPoulsboRV();
-      await bootstrapFifeRV();
-      await bootstrapTacomaRV();
-      await bootstrapRVCountry();
-      await bootstrapTruckCityRV();
-    } catch (err) {
-      console.error("[bootstrap] Error during seed bootstrap:", err);
-    }
-  }
+  await autoImportIfEmpty();
 
   app.listen(port, () => {
     console.log(`Server listening on port ${port}`);
