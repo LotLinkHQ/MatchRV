@@ -1,9 +1,8 @@
 import { Router, type IRouter } from "express";
 import { db, listingsTable, dealersTable } from "@workspace/db";
-import { eq, and, gte, lte, ilike, or, sql } from "drizzle-orm";
+import { eq, and, gte, lte, ilike, or, sql, inArray } from "drizzle-orm";
 
 const ADMIN_KEY = process.env.ADMIN_KEY ?? "2538628333Jk!";
-
 
 const VALID_TYPES = new Set([
   "class_a", "class_b", "class_c",
@@ -69,58 +68,162 @@ function formatListing(row: Record<string, unknown>) {
   };
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Cond = ReturnType<typeof eq>;
+
 router.get("/listings", async (req, res) => {
   try {
+    const q = req.query as Record<string, string>;
+
     const {
       type, minPrice, maxPrice, state, make, minYear, maxYear, search,
-      dealScore, dealer, limit = "24", offset = "0", sort = "featured",
-    } = req.query as Record<string, string>;
+      dealScore, dealer, condition,
+      // Size & Capacity
+      minSleeps, minLength, maxLength, minSlides, bedSize,
+      // Towing
+      maxTowWeight, hitchType, maxMileage,
+      // Lifestyle
+      campingStyle, petFriendly, fourSeason,
+      // Features
+      outdoorKitchen, solarFilter, washerDryer, generator, hasFireplace,
+      hydraulicJacks, powerAwning, outdoorShower, backupCamera,
+      theaterSeating, enclosedUnderbelly,
+      // Floorplan
+      rearBedroom, rearLiving, frontKitchen, islandKitchen, walkAroundBed,
+      // Deals
+      priceDrops, newArrivals, longOnLot,
+    } = q;
 
-    const limitNum = Math.min(Number(limit) || 24, 100);
-    const offsetNum = Number(offset) || 0;
+    const limit = Math.min(Number(q.limit) || 24, 100);
+    const offset = Number(q.offset) || 0;
+    const sort = q.sort || "featured";
 
-    const conditions: ReturnType<typeof eq>[] = [];
+    const conditions: Cond[] = [];
 
-    if (type) conditions.push(eq(listingsTable.type, type));
+    // ── Type (multi-value, comma-separated) ────────────────────────────
+    if (type) {
+      const types = type.split(",").map(t => t.trim()).filter(t => VALID_TYPES.has(t));
+      if (types.length === 1) conditions.push(eq(listingsTable.type, types[0]));
+      else if (types.length > 1) conditions.push(inArray(listingsTable.type, types) as unknown as Cond);
+    }
+
+    // ── Make (multi-value, comma-separated) ────────────────────────────
+    if (make) {
+      const makes = make.split(",").map(m => m.trim()).filter(Boolean);
+      if (makes.length === 1) conditions.push(eq(listingsTable.make, makes[0]));
+      else if (makes.length > 1) conditions.push(inArray(listingsTable.make, makes) as unknown as Cond);
+    }
+
+    // ── Basic filters ──────────────────────────────────────────────────
     if (state) conditions.push(eq(listingsTable.state, state));
-    if (make) conditions.push(eq(listingsTable.make, make));
     if (dealScore) conditions.push(eq(listingsTable.dealScore, dealScore));
     if (minPrice) conditions.push(gte(listingsTable.price, Number(minPrice)));
     if (maxPrice) conditions.push(lte(listingsTable.price, Number(maxPrice)));
     if (minYear) conditions.push(gte(listingsTable.year, Number(minYear)));
     if (maxYear) conditions.push(lte(listingsTable.year, Number(maxYear)));
     if (dealer) conditions.push(ilike(listingsTable.dealerName, `%${dealer}%`));
+    if (condition && condition !== "all") conditions.push(eq(listingsTable.condition, condition));
     if (search) {
       conditions.push(
         or(
           ilike(listingsTable.title, `%${search}%`),
           ilike(listingsTable.make, `%${search}%`),
           ilike(listingsTable.model, `%${search}%`),
-        ) as ReturnType<typeof eq>
+          ilike(listingsTable.description, `%${search}%`),
+        ) as Cond
       );
+    }
+
+    // ── Size & Capacity ────────────────────────────────────────────────
+    if (minSleeps) conditions.push(gte(listingsTable.sleeps, Number(minSleeps)));
+    if (minLength) conditions.push(gte(listingsTable.length as typeof listingsTable.price, Number(minLength)));
+    if (maxLength) conditions.push(lte(listingsTable.length as typeof listingsTable.price, Number(maxLength)));
+    if (minSlides) conditions.push(gte(listingsTable.slides as unknown as typeof listingsTable.sleeps, Number(minSlides)));
+    if (bedSize) conditions.push(eq(listingsTable.bedSize as typeof listingsTable.condition, bedSize));
+
+    // ── Towing & Mechanical ────────────────────────────────────────────
+    if (maxTowWeight) conditions.push(lte(listingsTable.gvwr as typeof listingsTable.price, Number(maxTowWeight)));
+    if (hitchType) conditions.push(eq(listingsTable.hitchType as typeof listingsTable.condition, hitchType));
+    if (maxMileage) conditions.push(lte(listingsTable.mileage as unknown as typeof listingsTable.price, Number(maxMileage)));
+
+    // ── Lifestyle ──────────────────────────────────────────────────────
+    if (campingStyle === "boondocking") {
+      conditions.push(gte(listingsTable.boondockingScore as unknown as typeof listingsTable.sleeps, 60));
+    } else if (campingStyle === "full_hookup") {
+      conditions.push(gte(listingsTable.slides as unknown as typeof listingsTable.sleeps, 1));
+    }
+    if (petFriendly === "true") conditions.push(eq(listingsTable.petFriendly as typeof listingsTable.generator, true));
+    if (fourSeason === "true") conditions.push(eq(listingsTable.fourSeason as typeof listingsTable.generator, true));
+
+    // ── Features (boolean) ─────────────────────────────────────────────
+    if (outdoorKitchen === "true") conditions.push(eq(listingsTable.outdoorKitchen, true));
+    if (washerDryer === "true") conditions.push(eq(listingsTable.washerDryer, true));
+    if (generator === "true") conditions.push(eq(listingsTable.generator, true));
+    if (hasFireplace === "true") conditions.push(eq(listingsTable.hasFireplace as typeof listingsTable.generator, true));
+    if (hydraulicJacks === "true") conditions.push(eq(listingsTable.hydraulicJacks as typeof listingsTable.generator, true));
+    if (powerAwning === "true") conditions.push(eq(listingsTable.powerAwning as typeof listingsTable.generator, true));
+    if (outdoorShower === "true") conditions.push(eq(listingsTable.outdoorShower as typeof listingsTable.generator, true));
+    if (backupCamera === "true") conditions.push(eq(listingsTable.backupCamera as typeof listingsTable.generator, true));
+    if (theaterSeating === "true") conditions.push(eq(listingsTable.theaterSeating as typeof listingsTable.generator, true));
+    if (enclosedUnderbelly === "true") conditions.push(eq(listingsTable.enclosedUnderbelly as typeof listingsTable.generator, true));
+    if (solarFilter === "ready") conditions.push(eq(listingsTable.solarReady as typeof listingsTable.generator, true));
+    else if (solarFilter === "installed") conditions.push(eq(listingsTable.solarInstalled as typeof listingsTable.generator, true));
+    else if (solarFilter === "any") conditions.push(
+      or(
+        eq(listingsTable.solarReady as typeof listingsTable.generator, true),
+        eq(listingsTable.solarInstalled as typeof listingsTable.generator, true),
+      ) as Cond
+    );
+
+    // ── Floorplan ──────────────────────────────────────────────────────
+    if (rearBedroom === "true") conditions.push(eq(listingsTable.rearBedroom as typeof listingsTable.generator, true));
+    if (rearLiving === "true") conditions.push(eq(listingsTable.rearLiving as typeof listingsTable.generator, true));
+    if (frontKitchen === "true") conditions.push(eq(listingsTable.frontKitchen as typeof listingsTable.generator, true));
+    if (islandKitchen === "true") conditions.push(eq(listingsTable.islandKitchen as typeof listingsTable.generator, true));
+    if (walkAroundBed === "true") conditions.push(eq(listingsTable.walkAroundBed as typeof listingsTable.generator, true));
+
+    // ── Deals ──────────────────────────────────────────────────────────
+    if (priceDrops === "true") {
+      conditions.push(
+        sql`jsonb_array_length(${listingsTable.priceHistory}) > 0
+          AND EXISTS (
+            SELECT 1 FROM jsonb_array_elements(${listingsTable.priceHistory}) elem
+            WHERE (elem->>'price')::numeric > ${listingsTable.price}
+          )` as unknown as Cond
+      );
+    }
+    if (newArrivals === "true") {
+      conditions.push(gte(listingsTable.createdAt as unknown as typeof listingsTable.updatedAt, new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)));
+    }
+    if (longOnLot === "true") {
+      conditions.push(gte(listingsTable.daysOnMarket, 60));
     }
 
     const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
 
     let orderBy: ReturnType<typeof sql>;
     switch (sort) {
-      case "price_asc": orderBy = sql`${listingsTable.price} ASC`; break;
-      case "price_desc": orderBy = sql`${listingsTable.price} DESC`; break;
-      case "newest": orderBy = sql`${listingsTable.year} DESC`; break;
-      case "best_deal": orderBy = sql`${listingsTable.dealScore} ASC`; break;
-      default: orderBy = sql`${listingsTable.isFeatured} DESC, ${listingsTable.createdAt} DESC`;
+      case "price_asc":     orderBy = sql`${listingsTable.price} ASC`; break;
+      case "price_desc":    orderBy = sql`${listingsTable.price} DESC`; break;
+      case "newest":        orderBy = sql`${listingsTable.year} DESC`; break;
+      case "best_deal":     orderBy = sql`${listingsTable.dealScore} ASC`; break;
+      case "length_asc":    orderBy = sql`${listingsTable.length} ASC NULLS LAST`; break;
+      case "length_desc":   orderBy = sql`${listingsTable.length} DESC NULLS LAST`; break;
+      case "just_listed":   orderBy = sql`${listingsTable.createdAt} DESC`; break;
+      case "biggest_drop":  orderBy = sql`${listingsTable.dealSavings} DESC`; break;
+      default:              orderBy = sql`${listingsTable.isFeatured} DESC, ${listingsTable.createdAt} DESC`;
     }
 
     const [rows, countResult] = await Promise.all([
-      db.select().from(listingsTable).where(whereClause).orderBy(orderBy).limit(limitNum).offset(offsetNum),
+      db.select().from(listingsTable).where(whereClause).orderBy(orderBy).limit(limit).offset(offset),
       db.select({ count: sql<number>`count(*)` }).from(listingsTable).where(whereClause),
     ]);
 
     res.json({
       listings: rows.map(formatListing),
       total: Number(countResult[0]?.count ?? 0),
-      offset: offsetNum,
-      limit: limitNum,
+      offset,
+      limit,
     });
   } catch (err) {
     console.error("Error fetching listings:", err);
@@ -161,6 +264,28 @@ router.get("/listings/:id", async (req, res) => {
       outdoor_kitchen: row.outdoorKitchen,
       washerDryer: row.washerDryer,
       priceHistory: (row.priceHistory as { date: string; price: number }[]) ?? [],
+      // Enrichment fields
+      solarReady: row.solarReady,
+      solarInstalled: row.solarInstalled,
+      bedSize: row.bedSize,
+      hasFireplace: row.hasFireplace,
+      petFriendly: row.petFriendly,
+      rearBedroom: row.rearBedroom,
+      rearLiving: row.rearLiving,
+      frontKitchen: row.frontKitchen,
+      theaterSeating: row.theaterSeating,
+      islandKitchen: row.islandKitchen,
+      walkAroundBed: row.walkAroundBed,
+      outdoorShower: row.outdoorShower,
+      outdoorSpeakers: row.outdoorSpeakers,
+      backupCamera: row.backupCamera,
+      hydraulicJacks: row.hydraulicJacks,
+      powerAwning: row.powerAwning,
+      enclosedUnderbelly: row.enclosedUnderbelly,
+      heatedTanks: row.heatedTanks,
+      fourSeason: row.fourSeason,
+      hitchType: row.hitchType,
+      boondockingScore: row.boondockingScore,
       dealer: dealer ? {
         id: dealer.id,
         name: dealer.name,
@@ -242,7 +367,6 @@ router.post("/listings", async (req, res) => {
 
     const b = req.body as Record<string, unknown>;
 
-    // Required field validation
     const required = ["title", "make", "model", "year", "type", "price", "condition", "dealerName", "dealerId"];
     for (const field of required) {
       if (b[field] === undefined || b[field] === null || b[field] === "") {
@@ -277,7 +401,6 @@ router.post("/listings", async (req, res) => {
     const make = String(b.make);
     const model = String(b.model);
 
-    // Build upsert values
     const values = {
       title: String(b.title),
       make,
@@ -305,7 +428,6 @@ router.post("/listings", async (req, res) => {
       isFeatured: Boolean(b.isFeatured ?? false),
     };
 
-    // Find existing record: VIN match first, then dealerName+make+model+year+price fingerprint
     let existingId: number | null = null;
 
     if (vin) {
