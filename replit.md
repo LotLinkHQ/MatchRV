@@ -71,7 +71,12 @@ artifacts/
 └── lotlink-mobile/     # Expo React Native mobile app
     └── app/
         ├── (tabs)/      # 5 tabs: index (Discover), browse, outfitter, saved, account
-        ├── listing/     # [id].tsx — listing detail with image gallery + dealer contact
+        │   ├── browse.tsx     # Full inventory (all 958 listings), pagination (load-more 24/page), comprehensive filter sheet (condition, price, year, sleeps, slides, lifestyle), sort, search
+        │   ├── outfitter.tsx  # AI chat + match % badges on recommendation cards + Match Report modal (full ranked list with whyMatch)
+        │   ├── index.tsx      # Discover (swipe cards)
+        │   ├── saved.tsx      # Saved listings
+        │   └── account.tsx    # Account/profile
+        ├── listing/     # [id].tsx — full detail: image gallery, specs, Tow Match tool, Contact Dealer form (POST /api/leads), dealer card
         └── _layout.tsx  # Root layout: fonts, QueryClient, setBaseUrl(EXPO_PUBLIC_DOMAIN)
     └── components/
         ├── DealBadge.tsx  # Color-coded deal score pill
