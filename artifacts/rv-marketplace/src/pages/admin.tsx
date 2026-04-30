@@ -171,6 +171,7 @@ export function Admin() {
   const [keyInput, setKeyInput] = useState("");
   const [days, setDays] = useState(30);
   const [activeTab, setActiveTab] = useState<"leads" | "analytics" | "scraper">("leads");
+  const [hasScraperData, setHasScraperData] = useState<boolean | null>(null);
 
   const { data, loading: analyticsLoading, refresh: refreshAnalytics } = useAdminData(authenticated ? adminKey : "", days);
   const { leads, total, newCount, loading: leadsLoading, statusFilter, setStatusFilter, refresh: refreshLeads, updateLeadStatus } =
@@ -180,6 +181,11 @@ export function Admin() {
     e.preventDefault();
     setAdminKey(keyInput);
     setAuthenticated(true);
+    // check scraper status right after login
+    fetch(`${BASE}api/admin/scrape-status`, { headers: { "x-admin-key": keyInput } })
+      .then(r => r.json())
+      .then(d => setHasScraperData((d.data_files ?? 0) > 0))
+      .catch(() => setHasScraperData(false));
   };
 
   if (!authenticated) {
@@ -284,12 +290,33 @@ export function Admin() {
             }`}
           >
             <Database className="w-4 h-4" />
-            Scraper
+            Run Scraper
+            {hasScraperData === false && (
+              <span className="flex h-2 w-2">
+                <span className="animate-ping absolute inline-flex h-2 w-2 rounded-full bg-orange-400 opacity-75" />
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-orange-500" />
+              </span>
+            )}
           </button>
         </div>
       </header>
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {hasScraperData === false && activeTab !== "scraper" && (
+          <button
+            onClick={() => setActiveTab("scraper")}
+            className="w-full mb-6 flex items-center gap-4 px-5 py-4 rounded-2xl border border-orange-500/40 bg-orange-500/5 hover:bg-orange-500/10 transition text-left group"
+          >
+            <div className="flex-shrink-0 w-10 h-10 rounded-xl bg-orange-500/15 flex items-center justify-center">
+              <Database className="w-5 h-5 text-orange-400" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="font-semibold text-orange-300 text-sm">No live inventory fetched yet</div>
+              <div className="text-xs text-gray-500 mt-0.5">Click here — or the <strong className="text-gray-400">Run Scraper</strong> tab — to pull live inventory from all 62 WA dealers.</div>
+            </div>
+            <div className="text-orange-500 text-xs font-semibold group-hover:translate-x-0.5 transition-transform">Go →</div>
+          </button>
+        )}
         {activeTab === "leads" && (
           <LeadsTab
             leads={leads}
@@ -305,7 +332,7 @@ export function Admin() {
           <AnalyticsTab data={data} days={days} />
         )}
         {activeTab === "scraper" && (
-          <ScraperTab adminKey={adminKey} />
+          <ScraperTab adminKey={adminKey} onDataChange={setHasScraperData} />
         )}
       </main>
     </div>
@@ -614,7 +641,7 @@ interface ScrapeStatusData {
   dealer_stats: DealerStat[];
 }
 
-function ScraperTab({ adminKey }: { adminKey: string }) {
+function ScraperTab({ adminKey, onDataChange }: { adminKey: string; onDataChange?: (has: boolean) => void }) {
   const [status, setStatus] = useState<ScrapeStatusData | null>(null);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
@@ -625,7 +652,11 @@ function ScraperTab({ adminKey }: { adminKey: string }) {
     setLoading(true);
     try {
       const r = await fetch(`${BASE}api/admin/scrape-status`, { headers });
-      if (r.ok) setStatus(await r.json());
+      if (r.ok) {
+        const d: ScrapeStatusData = await r.json();
+        setStatus(d);
+        onDataChange?.((d.data_files ?? 0) > 0);
+      }
     } catch { /* ignore */ }
     setLoading(false);
   }, [adminKey]);
@@ -653,7 +684,7 @@ function ScraperTab({ adminKey }: { adminKey: string }) {
     setActionLoading(null);
   };
 
-  const fmt = (iso: string | null) =>
+  const fmt = (iso: string | null | undefined) =>
     iso ? new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "—";
 
   if (loading) return (
