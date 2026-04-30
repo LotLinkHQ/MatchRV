@@ -39,6 +39,15 @@ Every new deployment creates a fresh production database. The server auto-import
 - Admin key: `ADMIN_KEY` env var (default `2538628333Jk!`) — manual re-import: `POST /api/admin/import-inventory`
 - Takes ~4 seconds; happens before server starts accepting traffic
 
+## Live Inventory Scraper (Playwright)
+Located at `MatchRV-scraper/` — Playwright-based scraper for 62 WA dealers. Runs headless Chromium.
+- `MatchRV-scraper/dealers.json` — list of 62 dealers with adapter configs
+- `MatchRV-scraper/data/*.json` — keyed JSON output per dealer (written by scraper)
+- `artifacts/api-server/src/lib/sync-from-scraper.ts` — reads data/ JSON, normalizes fields, upserts to DB
+- Scraper auto-runs every **6 hours** via `startScraperCron()` in `index.ts`
+- Admin endpoints: `POST /api/admin/scrape` (trigger full run), `POST /api/admin/sync` (sync data/ to DB), `GET /api/admin/scrape-status` (status + dealer counts)
+- Admin UI: `admin.tsx` → **Scraper tab** — shows status, trigger buttons, dealer listing counts
+
 ## Structure
 
 ```text

@@ -4,7 +4,7 @@ import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, R
 import {
   Lock, Eye, Search, MessageSquare, Truck, Activity, TrendingUp, Users, RefreshCw,
   Target, ChevronDown, ChevronUp, Phone, User, Home, DollarSign, Calendar,
-  CheckCircle, Clock, XCircle, type LucideIcon
+  CheckCircle, Clock, XCircle, Database, Play, Zap, AlertTriangle, type LucideIcon
 } from "lucide-react";
 
 const BASE = import.meta.env.BASE_URL || "/";
@@ -170,7 +170,7 @@ export function Admin() {
   const [authenticated, setAuthenticated] = useState(false);
   const [keyInput, setKeyInput] = useState("");
   const [days, setDays] = useState(30);
-  const [activeTab, setActiveTab] = useState<"leads" | "analytics">("leads");
+  const [activeTab, setActiveTab] = useState<"leads" | "analytics" | "scraper">("leads");
 
   const { data, loading: analyticsLoading, refresh: refreshAnalytics } = useAdminData(authenticated ? adminKey : "", days);
   const { leads, total, newCount, loading: leadsLoading, statusFilter, setStatusFilter, refresh: refreshLeads, updateLeadStatus } =
@@ -275,6 +275,17 @@ export function Admin() {
             <Activity className="w-4 h-4" />
             Analytics
           </button>
+          <button
+            onClick={() => setActiveTab("scraper")}
+            className={`flex items-center gap-2 px-5 py-3 text-sm font-semibold border-b-2 transition ${
+              activeTab === "scraper"
+                ? "border-emerald-400 text-emerald-400"
+                : "border-transparent text-gray-500 hover:text-gray-300"
+            }`}
+          >
+            <Database className="w-4 h-4" />
+            Scraper
+          </button>
         </div>
       </header>
 
@@ -292,6 +303,9 @@ export function Admin() {
         )}
         {activeTab === "analytics" && data && (
           <AnalyticsTab data={data} days={days} />
+        )}
+        {activeTab === "scraper" && (
+          <ScraperTab adminKey={adminKey} />
         )}
       </main>
     </div>
@@ -579,6 +593,229 @@ function StatusButton({
     >
       <Icon className="w-3.5 h-3.5" />
       {label}
+    </button>
+  );
+}
+
+// ─── Scraper Tab ───────────────────────────────────────────────────────────
+
+interface DealerStat { name: string; city: string; listing_count: number; }
+interface ScrapeStatusData {
+  is_scraping: boolean;
+  scrape_started_at: string | null;
+  scrape_completed_at: string | null;
+  scrape_error: string | null;
+  last_sync_at: string | null;
+  last_sync_inserted: number | null;
+  last_sync_updated: number | null;
+  last_sync_skipped: number | null;
+  data_files: number;
+  total_listings_in_db: number;
+  dealer_stats: DealerStat[];
+}
+
+function ScraperTab({ adminKey }: { adminKey: string }) {
+  const [status, setStatus] = useState<ScrapeStatusData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [actionLoading, setActionLoading] = useState<string | null>(null);
+  const [actionMsg, setActionMsg] = useState<string | null>(null);
+  const headers = { "x-admin-key": adminKey };
+
+  const fetchStatus = useCallback(async () => {
+    setLoading(true);
+    try {
+      const r = await fetch(`${BASE}api/admin/scrape-status`, { headers });
+      if (r.ok) setStatus(await r.json());
+    } catch { /* ignore */ }
+    setLoading(false);
+  }, [adminKey]);
+
+  useEffect(() => { fetchStatus(); }, [fetchStatus]);
+
+  // Poll every 10s while scraping
+  useEffect(() => {
+    if (!status?.is_scraping) return;
+    const t = setInterval(fetchStatus, 10000);
+    return () => clearInterval(t);
+  }, [status?.is_scraping, fetchStatus]);
+
+  const doAction = async (endpoint: string, label: string) => {
+    setActionLoading(label);
+    setActionMsg(null);
+    try {
+      const r = await fetch(`${BASE}api/admin/${endpoint}`, { method: "POST", headers });
+      const d = await r.json();
+      setActionMsg(d.message ?? (d.ok ? "Done" : d.error ?? "Error"));
+      fetchStatus();
+    } catch (e) {
+      setActionMsg("Request failed");
+    }
+    setActionLoading(null);
+  };
+
+  const fmt = (iso: string | null) =>
+    iso ? new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "—";
+
+  if (loading) return (
+    <div className="flex items-center justify-center py-20">
+      <div className="w-8 h-8 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
+    </div>
+  );
+
+  return (
+    <div className="space-y-6">
+      {/* Status bar */}
+      <div className={`rounded-2xl border p-5 flex items-center gap-4 ${
+        status?.is_scraping
+          ? "border-amber-500/40 bg-amber-500/5"
+          : status?.scrape_error
+          ? "border-red-500/40 bg-red-500/5"
+          : "border-emerald-500/30 bg-emerald-500/5"
+      }`}>
+        {status?.is_scraping ? (
+          <div className="w-3 h-3 rounded-full bg-amber-400 animate-pulse" />
+        ) : status?.scrape_error ? (
+          <AlertTriangle className="w-5 h-5 text-red-400 flex-shrink-0" />
+        ) : (
+          <CheckCircle className="w-5 h-5 text-emerald-400 flex-shrink-0" />
+        )}
+        <div className="flex-1 min-w-0">
+          <div className="font-semibold text-white">
+            {status?.is_scraping
+              ? "Scraper running…"
+              : status?.scrape_error
+              ? `Last run failed: ${status.scrape_error}`
+              : "Scraper idle"}
+          </div>
+          <div className="text-xs text-gray-500 mt-0.5">
+            {status?.is_scraping
+              ? `Started ${fmt(status.scrape_started_at)}`
+              : `Last completed: ${fmt(status?.scrape_completed_at)}`}
+          </div>
+        </div>
+        <button
+          onClick={fetchStatus}
+          className="p-2 text-gray-400 hover:text-white rounded-lg hover:bg-white/5 transition"
+        >
+          <RefreshCw className="w-4 h-4" />
+        </button>
+      </div>
+
+      {/* Action feedback */}
+      {actionMsg && (
+        <div className="px-4 py-3 rounded-xl bg-indigo-500/10 border border-indigo-500/30 text-indigo-300 text-sm">
+          {actionMsg}
+        </div>
+      )}
+
+      {/* Stat cards */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="bg-gray-900 border border-gray-800 rounded-xl p-4">
+          <div className="text-2xl font-bold text-white">{status?.total_listings_in_db?.toLocaleString() ?? "—"}</div>
+          <div className="text-xs text-gray-500 uppercase tracking-wider mt-1">Listings in DB</div>
+        </div>
+        <div className="bg-gray-900 border border-gray-800 rounded-xl p-4">
+          <div className="text-2xl font-bold text-emerald-400">{status?.data_files ?? "—"}</div>
+          <div className="text-xs text-gray-500 uppercase tracking-wider mt-1">Dealer Files (data/)</div>
+        </div>
+        <div className="bg-gray-900 border border-gray-800 rounded-xl p-4">
+          <div className="text-2xl font-bold text-indigo-400">{status?.last_sync_inserted ?? "—"}</div>
+          <div className="text-xs text-gray-500 uppercase tracking-wider mt-1">Last Sync: Added</div>
+        </div>
+        <div className="bg-gray-900 border border-gray-800 rounded-xl p-4">
+          <div className="text-2xl font-bold text-violet-400">{status?.last_sync_updated ?? "—"}</div>
+          <div className="text-xs text-gray-500 uppercase tracking-wider mt-1">Last Sync: Updated</div>
+        </div>
+      </div>
+
+      {/* Action buttons */}
+      <div className="bg-gray-900 border border-gray-800 rounded-2xl p-6 space-y-4">
+        <h3 className="font-bold text-white text-sm uppercase tracking-wider">Manual Controls</h3>
+        <div className="text-xs text-gray-500">Scraper runs automatically every 6 hours. Use these for manual runs.</div>
+
+        <div className="flex flex-wrap gap-3">
+          <ActionBtn
+            icon={Play}
+            label="Run Full Scrape"
+            sublabel="All 62 dealers (~30-60 min)"
+            color="emerald"
+            loading={actionLoading === "Run Full Scrape"}
+            disabled={!!status?.is_scraping}
+            onClick={() => doAction("scrape", "Run Full Scrape")}
+          />
+          <ActionBtn
+            icon={Zap}
+            label="Sync to DB Only"
+            sublabel="No scraping, uses existing data/"
+            color="indigo"
+            loading={actionLoading === "Sync to DB Only"}
+            disabled={!!status?.is_scraping || (status?.data_files ?? 0) === 0}
+            onClick={() => doAction("sync", "Sync to DB Only")}
+          />
+        </div>
+
+        <div className="text-xs text-gray-600 flex items-center gap-2 pt-1">
+          <Clock className="w-3.5 h-3.5" />
+          Last sync: {fmt(status?.last_sync_at)} ·
+          Skipped: {status?.last_sync_skipped ?? "—"}
+        </div>
+      </div>
+
+      {/* Dealer breakdown */}
+      {(status?.dealer_stats ?? []).length > 0 && (
+        <div className="bg-gray-900 border border-gray-800 rounded-2xl overflow-hidden">
+          <div className="px-6 py-4 border-b border-gray-800">
+            <h3 className="font-bold text-white">Listings by Dealer</h3>
+            <p className="text-xs text-gray-500 mt-0.5">Current inventory counts from the DB</p>
+          </div>
+          <div className="divide-y divide-gray-800 max-h-[400px] overflow-y-auto">
+            {(status?.dealer_stats ?? []).map((d, i) => (
+              <div key={i} className="flex items-center justify-between px-6 py-3">
+                <div>
+                  <div className="text-sm font-medium text-gray-200">{d.name}</div>
+                  <div className="text-xs text-gray-600">{d.city}</div>
+                </div>
+                <div className="text-sm font-bold text-emerald-400">{d.listing_count.toLocaleString()}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {(status?.data_files ?? 0) === 0 && (
+        <div className="bg-gray-900 border border-gray-800 rounded-2xl p-12 text-center">
+          <Database className="w-12 h-12 text-gray-700 mx-auto mb-3" />
+          <p className="text-gray-400 font-semibold mb-1">No scraper data yet</p>
+          <p className="text-gray-600 text-sm">Click "Run Full Scrape" to fetch live inventory from all 62 WA dealers.</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ActionBtn({
+  icon: Icon, label, sublabel, color, loading, disabled, onClick
+}: {
+  icon: LucideIcon; label: string; sublabel: string; color: string;
+  loading: boolean; disabled: boolean; onClick: () => void;
+}) {
+  const colors: Record<string, string> = {
+    emerald: "bg-emerald-600 hover:bg-emerald-500 disabled:bg-emerald-900/30",
+    indigo: "bg-indigo-600 hover:bg-indigo-500 disabled:bg-indigo-900/30",
+  };
+  return (
+    <button
+      onClick={onClick}
+      disabled={disabled || loading}
+      className={`flex items-center gap-3 px-5 py-3 rounded-xl text-white font-semibold text-sm transition disabled:opacity-50 disabled:cursor-not-allowed ${colors[color]}`}
+    >
+      {loading
+        ? <div className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
+        : <Icon className="w-4 h-4" />}
+      <div className="text-left">
+        <div>{label}</div>
+        <div className="text-xs opacity-70 font-normal">{sublabel}</div>
+      </div>
     </button>
   );
 }
