@@ -72,6 +72,13 @@ After each message, extract any buyer profile data you've learned. Output a JSON
 
 Only include fields you've actually learned. Use null for unknown fields. The conversational text comes BEFORE the profile block.
 
+BUDGET MATH — CRITICAL:
+When a buyer gives you monthly payment + down payment, ALWAYS compute and fill maxBudget.
+Standard RV loan: 6.99% APR, 15-year term (180 months), monthly rate = 0.005825.
+Formula: maxBudget = downPayment + (monthlyPayment × 111.4)
+Example: $300/mo + $2,000 down → maxBudget = 2000 + (300 × 111.4) = $35,420
+NEVER leave maxBudget null when you have payment information. Always populate it.
+
 STAGE TRACKING:
 Also output the current stage at the very end:
 <stage>want|use|activities|who|trade|tow_vehicle|size|budget|matching|deep_dive|complete</stage>`;
@@ -97,6 +104,27 @@ function estimateTowCapacity(vehicle: string | null | undefined): number | null 
   return null;
 }
 
+// ─── Budget Calculation Helper ───
+// Derives a hard maximum purchase price from financing inputs.
+// Uses standard RV loan parameters: 6.99% APR, 15-year term (180 months).
+// This is the server-side backstop — the AI prompt also computes maxBudget,
+// but this ensures the SQL filter fires even if Claude forgets.
+function computeEffectiveMaxBudget(profile: Record<string, unknown>): number | null {
+  const explicit = Number(profile.maxBudget);
+  if (profile.maxBudget && !isNaN(explicit) && explicit > 0) return explicit;
+
+  const monthly = Number(profile.monthlyPayment);
+  if (!profile.monthlyPayment || isNaN(monthly) || monthly <= 0) return null;
+
+  // Loan amount from monthly payment: P = PMT × ((1 − (1+r)^−n) / r)
+  const monthlyRate = 0.0699 / 12; // 6.99% APR
+  const termMonths = 180;          // 15-year term
+  const loanAmount = monthly * ((1 - Math.pow(1 + monthlyRate, -termMonths)) / monthlyRate);
+
+  const down = profile.downPayment && !isNaN(Number(profile.downPayment)) ? Number(profile.downPayment) : 0;
+  return Math.round(loanAmount + down);
+}
+
 // ─── Step 1: Build SQL filters from the full buyer profile ───
 function buildListingFilters(profile: Record<string, unknown>): string[] {
   const conditions: string[] = [];
@@ -109,12 +137,14 @@ function buildListingFilters(profile: Record<string, unknown>): string[] {
     conditions.push(`type = '${String(profile.rvType).replace(/'/g, "''")}'`);
   }
 
-  // Budget — use COALESCE(sale_price, price) so sale-priced RVs are caught correctly
-  if (profile.maxBudget && !isNaN(Number(profile.maxBudget))) {
-    conditions.push(`COALESCE(sale_price, price) <= ${Number(profile.maxBudget)}`);
+  // Budget — hard ceiling derived from explicit maxBudget OR computed from financing inputs.
+  // This prevents recommending a $177k RV when the buyer said "$300/mo + $2k down" (~$35k).
+  const effectiveMax = computeEffectiveMaxBudget(profile);
+  if (effectiveMax && effectiveMax > 0) {
+    conditions.push(`price <= ${effectiveMax}`);
   }
   if (profile.minBudget && !isNaN(Number(profile.minBudget))) {
-    conditions.push(`COALESCE(sale_price, price) >= ${Number(profile.minBudget)}`);
+    conditions.push(`price >= ${Number(profile.minBudget)}`);
   }
 
   // Sleeps — must accommodate the travel party
@@ -262,7 +292,15 @@ async function rerankWithAI(
 async function getMatchedListings(
   profile: Record<string, unknown>
 ): Promise<Record<string, unknown>[]> {
-  const conditions = buildListingFilters(profile);
+  // Enrich profile with server-computed maxBudget so the AI re-ranker also
+  // has an accurate ceiling when the buyer stated financing terms.
+  const effectiveMax = computeEffectiveMaxBudget(profile);
+  const enrichedProfile: Record<string, unknown> = {
+    ...profile,
+    ...(effectiveMax && !profile.maxBudget ? { maxBudget: effectiveMax } : {}),
+  };
+
+  const conditions = buildListingFilters(enrichedProfile);
   const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
 
   // Pull 15 candidates so the AI has good options to choose from
@@ -275,7 +313,7 @@ async function getMatchedListings(
   if (candidates.length === 0) return [];
 
   // AI re-ranks and picks the best 3 with personalized descriptions
-  return rerankWithAI(profile, candidates);
+  return rerankWithAI(enrichedProfile, candidates);
 }
 
 // ─── Routes ───

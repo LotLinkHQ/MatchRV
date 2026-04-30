@@ -4,10 +4,11 @@ import { db, listingsTable, dealersTable } from "@workspace/db";
 import { sql } from "drizzle-orm";
 
 function getMasterPath() {
-  return resolve(process.cwd(), "attached_assets/matchrv-master_1776731519171.json");
+  // Walk up from src/lib → src → api-server → artifacts → workspace root
+  return resolve(import.meta.dirname, "../../../../attached_assets/matchrv-master_1776731519171.json");
 }
 function getDealersPath() {
-  return resolve(process.cwd(), "artifacts/api-server/src/lib/wa-dealers.json");
+  return resolve(import.meta.dirname, "wa-dealers.json");
 }
 
 type ScrapedListing = {
@@ -65,9 +66,25 @@ function normalizeType(t: string | null): string | null {
   if (x.includes("toy hauler")) return "toy_hauler";
   if (x.includes("fifth wheel") || x.includes("destination trailer")) return "fifth_wheel";
   if (x.includes("travel trailer") || x === "destination") return "travel_trailer";
+  if (x.includes("class a") || x.includes("motor home class a")) return "class_a";
+  if (x.includes("class b") || x.includes("motor home class b")) return "class_b";
+  if (x.includes("class c") || x.includes("super c") || x.includes("motor home class c")) return "class_c";
+  if (x.includes("popup") || x.includes("pop-up") || x.includes("pop up") || x.includes("folding")) return "popup_camper";
+  if (x.includes("truck camper")) return "truck_camper";
+  return null;
+}
+
+function inferTypeFromTitle(title: string | null): string | null {
+  if (!title) return null;
+  const x = title.toLowerCase();
+  if (x.includes("toy hauler")) return "toy_hauler";
+  if (x.includes("fifth wheel") || x.includes("5th wheel")) return "fifth_wheel";
+  if (x.includes("travel trailer")) return "travel_trailer";
   if (x.includes("class a")) return "class_a";
   if (x.includes("class b")) return "class_b";
-  if (x.includes("class c") || x.includes("super c")) return "class_c";
+  if (x.includes("class c")) return "class_c";
+  if (x.includes("popup") || x.includes("pop-up") || x.includes("pop up")) return "popup_camper";
+  if (x.includes("truck camper")) return "truck_camper";
   return null;
 }
 
@@ -142,9 +159,9 @@ export async function runImport(): Promise<{ inserted: number; skipped: number; 
   let skipped = 0;
 
   for (const l of master.listings) {
-    const type = normalizeType(l.rv_type);
+    const type = normalizeType(l.rv_type) ?? inferTypeFromTitle(l.title);
     if (!type) { skipped++; continue; }
-    if (!l.make || !l.model || !l.year || !l.price) { skipped++; continue; }
+    if (!l.make || !l.year || !l.price) { skipped++; continue; }
     if (l.price < 1000 || l.price > 2_000_000) { skipped++; continue; }
 
     const dealerId = dealerIdByDomain.get((l.dealer_domain || "").toLowerCase());
@@ -167,10 +184,11 @@ export async function runImport(): Promise<{ inserted: number; skipped: number; 
     else if (pctSavings >= 0.05) dealScore = "good_deal";
     else if (l.price > marketValue * 1.05) dealScore = "high_price";
 
+    const model = l.model || (l.title ? l.title.replace(/^\d{4}\s+/, "").split(" ").slice(1).join(" ") : "");
     rows.push({
-      title: l.title || `${l.year} ${l.make} ${l.model}`,
+      title: l.title || `${l.year} ${l.make} ${model}`,
       make: l.make,
-      model: l.model,
+      model,
       year: l.year,
       type,
       price: l.price,

@@ -5,7 +5,7 @@ import { Button } from "./ui-elements";
 import { cn } from "@/lib/utils";
 import { useAppAuth } from "@/contexts/auth-context";
 import { SearchOverlay } from "./search-overlay";
-import logoUrl from "@assets/Logofinal_1776729071152.png";
+import logoUrl from "@assets/matchrv-logo-new.png";
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
