@@ -22,11 +22,13 @@ pnpm workspace monorepo using TypeScript. All services run concurrently.
 
 ## Key Features
 
-1. **AI Outfitter chat** — Golden Ticket methodology, structured profile extraction via `<profile>` XML tags, live recommendations sidebar
-2. **Deal scoring** — CarGurus-style: `great_deal`, `good_deal`, `fair_deal`, `high_price`, `overpriced`
-3. **Browse marketplace** — Filter by RV type, deal score, price range, state
-4. **Listing detail** — Price history chart (recharts), tow match checker, dealer info
-5. **Tow Match** — User enters vehicle; API checks against listing weight
+1. **AI Outfitter chat** — Golden Ticket methodology, structured profile extraction via `<profile>` XML tags, live recommendations sidebar with Best Match/Runner Up/Great Option badges + whyMatch + matchScore
+2. **Full matching engine** — SQL filters on type, budget (COALESCE sale_price/price), sleeps, length, tow capacity (12-vehicle lookup table), camping style (boondockingScore ≥50), condition; AI re-ranking via Claude Sonnet picks best 3 from 15 candidates with personalized whyMatch
+3. **AI Enrichment Pipeline** — Claude Haiku enriches each listing with 21 boolean/enum fields (bed_size, outdoor_kitchen, solar_ready/installed, fireplace, floorplan type, rear_bedroom, etc.) and boondocking_score (0-100 composite)
+4. **Deal scoring** — CarGurus-style: `great_deal`, `good_deal`, `fair_deal`, `high_price`, `overpriced`
+5. **Comprehensive filter system** — 30+ filter params (type, make, price, condition, year, sleeps, length, slides, bed_size, tow weight, hitch type, mileage, camping style, 11 feature toggles, 5 floorplan chips, deals toggles); debounced 300ms, URL sync, localStorage persistence
+6. **Listing detail** — Price history chart (recharts), tow match checker, dealer info
+7. **Tow Match** — User enters vehicle; API checks against listing weight
 
 ## Production Inventory Auto-Import
 
@@ -42,12 +44,16 @@ Every new deployment creates a fresh production database. The server auto-import
 ```text
 artifacts/
 ├── api-server/         # Express 5 API — port from $PORT (8080 in dev)
-│   └── src/routes/
-│       ├── listings.ts  # GET /api/listings, GET /api/listings/:id
-│       ├── outfitter.ts # POST /api/outfitter/chat, /recommendations
-│       ├── match-report.ts # POST /api/match-report/generate (RV Match Report)
-│       ├── search.ts    # GET /api/search/filters, POST /api/tow-match
-│       └── health.ts    # GET /api/healthz
+│   └── src/
+│       ├── routes/
+│       │   ├── listings.ts  # GET /api/listings (30+ filters), GET /api/listings/:id
+│       │   ├── outfitter.ts # POST /api/outfitter/chat, /recommendations — full matching pipeline
+│       │   ├── admin.ts     # POST /api/admin/import-inventory, /enrich; GET /api/admin/enrich-status, /stats
+│       │   ├── match-report.ts # POST /api/match-report/generate (RV Match Report)
+│       │   ├── search.ts    # GET /api/search/filters, POST /api/tow-match
+│       │   └── health.ts    # GET /api/healthz
+│       └── services/
+│           └── listing-enrichment.ts  # Claude Haiku enrichment pipeline + hourly cron
 ├── rv-marketplace/     # React + Vite SPA — proxies /api → port 8080
 │   └── src/
 │       ├── pages/       # home.tsx, browse.tsx, outfitter.tsx, listing-detail.tsx
@@ -134,5 +140,19 @@ The `POST /api/outfitter/chat` endpoint:
 1. Sends conversation to Claude with Golden Ticket system prompt
 2. Claude extracts buyer profile as `<profile>JSON</profile>` and `<stage>value</stage>` XML tags
 3. Route strips these tags from the visible message
-4. If stage is `matching` or `complete`, fetches DB recommendations filtered by profile
+4. If stage is `matching` or `complete`, runs `getMatchedListings(profile)`:
+   - **Layer 1 SQL**: filters on type, `COALESCE(sale_price,price)` ≤ budget, sleeps, length, tow cap, campingStyle → pulls 15 candidates
+   - **Layer 2 AI re-rank**: Claude Sonnet picks best 3, writes personalized `whyMatch` + `matchScore`
 5. Returns clean message + updatedProfile + recommendations + stage
+
+## AI Enrichment Pipeline
+
+`POST /api/admin/enrich?limit=N` (admin key required) triggers `enrichBatch(N)`:
+- Queries listings where `enrichment_version < 1`, sends each to Claude Haiku (claude-haiku-4-5-20251001)
+- Extracts 21 boolean/enum fields: outdoor_kitchen, solar_ready, solar_installed, bed_size, has_fireplace, pet_friendly, rear_bedroom, rear_living, front_kitchen, theater_seating, island_kitchen, walk_around_bed, outdoor_shower, outdoor_speakers, backup_camera, hydraulic_jacks, power_awning, enclosed_underbelly, heated_tanks, four_season, hitch_type
+- Calculates `boondocking_score` (0-100): generator/solar +25, solar_ready +15, fresh_water ≥40 +20, ≥60 +10, enclosed_underbelly +10, heated_tanks +10, four_season +10, grey_water ≥40 +5, black_water ≥30 +5
+- Infers hitch_type from rv_type when Claude can't determine it
+- 200ms delay between listings to avoid rate limits
+- Cost: ~$0.001 per listing (Claude Haiku)
+- `GET /api/admin/enrich-status` — shows total/enriched/pending counts
+- Hourly cron auto-enriches any new unenriched listings on server start

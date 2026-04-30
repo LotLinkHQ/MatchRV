@@ -101,18 +101,20 @@ function estimateTowCapacity(vehicle: string | null | undefined): number | null 
 function buildListingFilters(profile: Record<string, unknown>): string[] {
   const conditions: string[] = [];
 
-  // RV Type — hard filter (column name is "type" in our DB)
+  // Base: all listings are active in our DB (no inventory_status column)
+
+  // RV Type — hard filter
   const allowedTypes = ["travel_trailer","fifth_wheel","class_a","class_b","class_c","toy_hauler","popup_camper","truck_camper"];
   if (profile.rvType && allowedTypes.includes(String(profile.rvType))) {
     conditions.push(`type = '${String(profile.rvType).replace(/'/g, "''")}'`);
   }
 
-  // Budget — hard filter, NEVER exceed maxBudget
+  // Budget — use COALESCE(sale_price, price) so sale-priced RVs are caught correctly
   if (profile.maxBudget && !isNaN(Number(profile.maxBudget))) {
-    conditions.push(`price <= ${Number(profile.maxBudget)}`);
+    conditions.push(`COALESCE(sale_price, price) <= ${Number(profile.maxBudget)}`);
   }
   if (profile.minBudget && !isNaN(Number(profile.minBudget))) {
-    conditions.push(`price >= ${Number(profile.minBudget)}`);
+    conditions.push(`COALESCE(sale_price, price) >= ${Number(profile.minBudget)}`);
   }
 
   // Sleeps — must accommodate the travel party
@@ -136,6 +138,15 @@ function buildListingFilters(profile: Record<string, unknown>): string[] {
       conditions.push(`COALESCE(gvwr, dry_weight) <= ${towCap}`);
     }
   }
+
+  // Camping style — prefer boondocking-capable rigs when requested
+  if (profile.campingStyle === "boondocking") {
+    // If enrichment has run, use boondocking_score; otherwise fallback to generator/solar
+    conditions.push(`(boondocking_score >= 50 OR generator = true OR solar_installed = true)`);
+  }
+
+  // Kids → bunkhouse strongly preferred (soft hint via ordering, hard filter optional)
+  // For now we leave this to the AI re-ranker
 
   // New vs used preference (if expressed)
   if (profile.condition === "new") {

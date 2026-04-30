@@ -1,5 +1,6 @@
 import app from "./app";
 import { autoImportIfEmpty } from "./lib/auto-import";
+import { startEnrichmentCron } from "./services/listing-enrichment";
 
 const rawPort = process.env["PORT"];
 
@@ -20,6 +21,7 @@ async function start() {
 
   app.listen(port, () => {
     console.log(`Server listening on port ${port}`);
+    startEnrichmentCron();
   });
 }
 
