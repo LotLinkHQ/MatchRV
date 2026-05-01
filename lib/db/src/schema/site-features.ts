@@ -40,6 +40,7 @@ export const buyerLeadsTable = pgTable("buyer_leads", {
   leadSource: varchar("lead_source").notNull().default("contact_dealer"),
   status: varchar("status").notNull().default("new"),
   notes: text("notes"),
+  crmSyncStatus: varchar("crm_sync_status"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 }, (table) => [
   index("idx_buyer_leads_status").on(table.status),

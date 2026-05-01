@@ -1,5 +1,7 @@
 import sgMail from "@sendgrid/mail";
 import twilio from "twilio";
+import { db, buyerLeadsTable } from "@workspace/db";
+import { eq } from "drizzle-orm";
 
 // ----- SendGrid client (Replit integration) -----
 async function getSendGridClient() {
@@ -58,6 +60,7 @@ async function getTwilioCredentials() {
 // ----- Lead payload type -----
 export interface LeadPayload {
   leadId?: number;
+  buyerLeadId?: number;
   leadSource: string;
   contactName?: string | null;
   contactEmail?: string | null;
@@ -171,7 +174,14 @@ async function sendEmail(payload: LeadPayload): Promise<void> {
   });
 }
 
-// ----- CRM POST -----
+// ----- CRM POST (with retry + DB status tracking) -----
+const CRM_MAX_ATTEMPTS = 3;
+const CRM_BACKOFF_BASE_MS = 2000;
+
+async function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 async function postToCrm(payload: LeadPayload): Promise<void> {
   const webhookUrl = process.env.LOTLINK_CRM_WEBHOOK_URL;
   if (!webhookUrl) {
@@ -221,14 +231,46 @@ async function postToCrm(payload: LeadPayload): Promise<void> {
     headers["Authorization"] = `Bearer ${process.env.LOTLINK_CRM_API_KEY}`;
   }
 
-  const res = await fetch(webhookUrl, {
-    method: "POST",
-    headers,
-    body: JSON.stringify(crmPayload),
-  });
+  let crmPosted = false;
+  let lastError: Error | null = null;
 
-  if (!res.ok) {
-    throw new Error(`CRM webhook returned ${res.status}: ${await res.text()}`);
+  for (let attempt = 1; attempt <= CRM_MAX_ATTEMPTS; attempt++) {
+    try {
+      const res = await fetch(webhookUrl, {
+        method: "POST",
+        headers,
+        body: JSON.stringify(crmPayload),
+      });
+
+      if (!res.ok) {
+        throw new Error(`CRM webhook returned ${res.status}: ${await res.text()}`);
+      }
+
+      crmPosted = true;
+      console.log(`[notifyLead] CRM sync succeeded (attempt ${attempt})`);
+      break;
+    } catch (err) {
+      lastError = err instanceof Error ? err : new Error(String(err));
+      console.warn(`[notifyLead] CRM sync attempt ${attempt}/${CRM_MAX_ATTEMPTS} failed: ${lastError.message}`);
+
+      if (attempt < CRM_MAX_ATTEMPTS) {
+        const delay = CRM_BACKOFF_BASE_MS * Math.pow(2, attempt - 1);
+        console.log(`[notifyLead] Retrying CRM sync in ${delay}ms…`);
+        await sleep(delay);
+      }
+    }
+  }
+
+  if (!crmPosted) {
+    console.error(`[notifyLead] CRM sync permanently failed after ${CRM_MAX_ATTEMPTS} attempts: ${lastError?.message}`);
+  }
+
+  if (payload.buyerLeadId != null) {
+    await db
+      .update(buyerLeadsTable)
+      .set({ crmSyncStatus: crmPosted ? "synced" : "failed" })
+      .where(eq(buyerLeadsTable.id, payload.buyerLeadId))
+      .catch((dbErr) => console.error("[notifyLead] Failed to update crmSyncStatus in DB:", dbErr));
   }
 }
 

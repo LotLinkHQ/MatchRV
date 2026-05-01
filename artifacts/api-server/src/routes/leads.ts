@@ -101,10 +101,12 @@ router.post("/leads", async (req, res) => {
       message: message ?? null,
       leadSource: leadSource ?? "contact_dealer",
       status: "new",
+      crmSyncStatus: process.env.LOTLINK_CRM_WEBHOOK_URL ? "pending" : null,
     }).returning({ id: buyerLeadsTable.id });
 
     notifyLead({
       leadId: lead.id,
+      buyerLeadId: lead.id,
       leadSource: leadSource ?? "contact_dealer",
       contactName: contactName ?? null,
       contactEmail: contactEmail ?? null,
@@ -175,7 +177,7 @@ router.post("/price-alerts", async (req, res) => {
       return void res.status(400).json({ message: "Valid email required" });
     }
     // Store as a lead with leadSource "price_alert_email"
-    await db.insert(buyerLeadsTable).values({
+    const [alertLead] = await db.insert(buyerLeadsTable).values({
       sessionId: null,
       listingId: listingId ?? null,
       dealerId: null,
@@ -188,9 +190,11 @@ router.post("/price-alerts", async (req, res) => {
       message: null,
       leadSource: "price_alert_email",
       status: "new",
-    });
+      crmSyncStatus: process.env.LOTLINK_CRM_WEBHOOK_URL ? "pending" : null,
+    }).returning({ id: buyerLeadsTable.id });
 
     notifyLead({
+      buyerLeadId: alertLead.id,
       leadSource: "price_alert_email",
       contactEmail: email.trim().toLowerCase(),
       listingSnapshot: listingType ? { type: listingType } : {},
