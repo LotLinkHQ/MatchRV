@@ -2,6 +2,7 @@ import { Router, type IRouter } from "express";
 import { db, buyerLeadsTable, scraperLeadsTable } from "@workspace/db";
 import { sql, desc, eq } from "drizzle-orm";
 import type { Request, Response, NextFunction } from "express";
+import { notifyLead } from "../lib/notify-lead.js";
 
 const ADMIN_KEY_VALUE = process.env.ADMIN_KEY ?? "2538628333Jk!";
 
@@ -47,6 +48,19 @@ router.post("/leads", async (req, res, next) => {
         })
         .returning({ id: scraperLeadsTable.id });
 
+      notifyLead({
+        leadId: lead.id,
+        leadSource: "contact_dealer",
+        contactName: buyerName ? String(buyerName) : null,
+        contactEmail: buyerEmail ? String(buyerEmail) : null,
+        contactPhone: buyerPhone ? String(buyerPhone) : null,
+        message: message ? String(message) : null,
+        dealerName: dealerName ? String(dealerName) : null,
+        dealerEmail: dealerEmail ? String(dealerEmail) : null,
+        listingTitle: listingTitle ? String(listingTitle) : null,
+        listingUrl: listingUrl ? String(listingUrl) : null,
+      }).catch(console.error);
+
       return void res.status(201).json({ id: lead.id, created: true });
     } catch (err) {
       console.error("Scraper lead creation error:", err);
@@ -88,6 +102,17 @@ router.post("/leads", async (req, res) => {
       leadSource: leadSource ?? "contact_dealer",
       status: "new",
     }).returning({ id: buyerLeadsTable.id });
+
+    notifyLead({
+      leadId: lead.id,
+      leadSource: leadSource ?? "contact_dealer",
+      contactName: contactName ?? null,
+      contactEmail: contactEmail ?? null,
+      contactPhone: contactPhone ?? null,
+      message: message ?? null,
+      listingSnapshot: listingSnapshot ?? {},
+      buyerProfile: buyerProfile ?? {},
+    }).catch(console.error);
 
     res.json({ ok: true, leadId: lead.id });
   } catch (err) {
@@ -164,6 +189,13 @@ router.post("/price-alerts", async (req, res) => {
       leadSource: "price_alert_email",
       status: "new",
     });
+
+    notifyLead({
+      leadSource: "price_alert_email",
+      contactEmail: email.trim().toLowerCase(),
+      listingSnapshot: listingType ? { type: listingType } : {},
+    }).catch(console.error);
+
     res.json({ ok: true });
   } catch (err) {
     console.error("Price alert error:", err);
