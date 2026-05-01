@@ -128,26 +128,40 @@ async function postToCrm(payload: LeadPayload): Promise<void> {
   }
 
   const snap = payload.listingSnapshot ?? {};
+  const profile = payload.buyerProfile ?? {} as Record<string, unknown>;
+
+  const listingParts = [
+    payload.listingTitle ?? rvTitle(payload),
+    snap.year ? `Year: ${snap.year}` : null,
+    snap.price ?? snap.listPrice ?? snap.salePrice
+      ? `Price: $${Number(snap.price ?? snap.listPrice ?? snap.salePrice).toLocaleString()}`
+      : null,
+    snap.dealer ?? snap.dealerName ?? payload.dealerName
+      ? `Dealer: ${snap.dealer ?? snap.dealerName ?? payload.dealerName}`
+      : null,
+    payload.listingUrl ?? snap.url ?? snap.listingUrl
+      ? `URL: ${payload.listingUrl ?? snap.url ?? snap.listingUrl}`
+      : null,
+  ].filter(Boolean).join(" | ");
+
+  const profileParts = [
+    profile.budget ? `Budget: ${profile.budget}` : null,
+    profile.experience ? `Experience: ${profile.experience}` : null,
+    profile.campingStyle ? `Style: ${profile.campingStyle}` : null,
+    profile.summary ? `Summary: ${profile.summary}` : null,
+  ].filter(Boolean).join(" | ");
+
+  const notes = [listingParts, profileParts, `Source: ${payload.leadSource}`].filter(Boolean).join(" || ") || null;
+
   const crmPayload = {
-    source: "matchrv",
-    leadId: payload.leadId,
-    leadSource: payload.leadSource,
-    buyer: {
-      name: payload.contactName,
-      email: payload.contactEmail,
-      phone: payload.contactPhone,
-    },
+    name: payload.contactName ?? (payload.contactEmail ? payload.contactEmail.split("@")[0] : "Unknown"),
+    email: payload.contactEmail,
+    phone: payload.contactPhone,
+    make: snap.make ?? snap.manufacturer ?? "Unknown",
+    model: snap.model ?? snap.modelName ?? "Unknown",
+    budget: profile.budget ?? null,
     message: payload.message,
-    listing: {
-      title: rvTitle(payload),
-      price: snap.price ?? snap.listPrice ?? snap.salePrice,
-      year: snap.year ?? snap.modelYear,
-      make: snap.make ?? snap.manufacturer,
-      model: snap.model ?? snap.modelName,
-      dealer: snap.dealer ?? snap.dealerName ?? payload.dealerName,
-      url: payload.listingUrl ?? snap.url ?? snap.listingUrl,
-    },
-    buyerProfile: payload.buyerProfile,
+    notes,
   };
 
   const headers: Record<string, string> = { "Content-Type": "application/json" };
