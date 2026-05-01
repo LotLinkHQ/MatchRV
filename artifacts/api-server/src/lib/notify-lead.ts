@@ -1,4 +1,5 @@
 import sgMail from "@sendgrid/mail";
+import twilio from "twilio";
 
 // ----- SendGrid client (Replit integration) -----
 async function getSendGridClient() {
@@ -23,6 +24,35 @@ async function getSendGridClient() {
   }
   sgMail.setApiKey(data.settings.api_key);
   return { client: sgMail, fromEmail: data.settings.from_email as string };
+}
+
+// ----- Twilio client (Replit integration: conn_twilio_01KGT19AJEDYXM5E5Q8R0RQ4H6) -----
+async function getTwilioCredentials() {
+  const hostname = process.env.REPLIT_CONNECTORS_HOSTNAME;
+  const xReplitToken = process.env.REPL_IDENTITY
+    ? "repl " + process.env.REPL_IDENTITY
+    : process.env.WEB_REPL_RENEWAL
+    ? "depl " + process.env.WEB_REPL_RENEWAL
+    : null;
+
+  if (!xReplitToken) throw new Error("X-Replit-Token not found");
+
+  const data = await fetch(
+    "https://" + hostname + "/api/v2/connection?include_secrets=true&connector_names=twilio",
+    {
+      headers: { Accept: "application/json", "X-Replit-Token": xReplitToken },
+    }
+  ).then((r) => r.json()).then((d) => d.items?.[0]);
+
+  if (!data?.settings?.account_sid || !data?.settings?.api_key || !data?.settings?.api_key_secret) {
+    throw new Error("Twilio not connected");
+  }
+  return {
+    accountSid: data.settings.account_sid as string,
+    apiKey: data.settings.api_key as string,
+    apiKeySecret: data.settings.api_key_secret as string,
+    fromNumber: data.settings.phone_number as string,
+  };
 }
 
 // ----- Lead payload type -----
@@ -58,6 +88,28 @@ function rvPrice(payload: LeadPayload): string {
   const price = snap.price ?? snap.listPrice ?? snap.salePrice;
   if (price) return `$${Number(price).toLocaleString()}`;
   return "Price not listed";
+}
+
+// ----- SMS -----
+const SMS_ALERT_TO = "+12538881117";
+
+async function sendSms(payload: LeadPayload): Promise<void> {
+  const { accountSid, apiKey, apiKeySecret, fromNumber } = await getTwilioCredentials();
+  const client = twilio(apiKey, apiKeySecret, { accountSid });
+  const title = rvTitle(payload);
+  const price = rvPrice(payload);
+  const msgPreview = payload.message
+    ? `\nMsg: ${payload.message.slice(0, 100)}${payload.message.length > 100 ? "…" : ""}`
+    : "";
+  const body =
+    `New MatchRV Lead!\n` +
+    `Buyer: ${payload.contactName ?? "Unknown"}\n` +
+    `RV: ${title} — ${price}\n` +
+    `Phone: ${payload.contactPhone ?? "—"}\n` +
+    `Email: ${payload.contactEmail ?? "—"}` +
+    msgPreview;
+
+  await client.messages.create({ to: SMS_ALERT_TO, from: fromNumber, body });
 }
 
 // ----- Email -----
@@ -185,5 +237,6 @@ export async function notifyLead(payload: LeadPayload): Promise<void> {
   await Promise.allSettled([
     sendEmail(payload).catch((err) => console.error("[notifyLead] Email failed:", err)),
     postToCrm(payload).catch((err) => console.error("[notifyLead] CRM sync failed:", err)),
+    sendSms(payload).catch((err) => console.error("[notifyLead] SMS failed:", err)),
   ]);
 }
