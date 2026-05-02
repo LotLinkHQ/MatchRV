@@ -1,6 +1,6 @@
 import sgMail from "@sendgrid/mail";
 import twilio from "twilio";
-import { db, buyerLeadsTable } from "@workspace/db";
+import { db, buyerLeadsTable, scraperLeadsTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 
 // ----- SendGrid client (Replit integration) -----
@@ -61,6 +61,7 @@ async function getTwilioCredentials() {
 export interface LeadPayload {
   leadId?: number;
   buyerLeadId?: number;
+  scraperLeadId?: number;
   leadSource: string;
   contactName?: string | null;
   contactEmail?: string | null;
@@ -274,6 +275,14 @@ export async function postToCrm(payload: LeadPayload): Promise<void> {
       .set({ crmSyncStatus: crmPosted ? "synced" : "failed" })
       .where(eq(buyerLeadsTable.id, payload.buyerLeadId))
       .catch((dbErr) => console.error("[notifyLead] Failed to update crmSyncStatus in DB:", dbErr));
+  }
+
+  if (payload.scraperLeadId != null) {
+    await db
+      .update(scraperLeadsTable)
+      .set({ crmSyncStatus: crmPosted ? "synced" : "failed" })
+      .where(eq(scraperLeadsTable.id, payload.scraperLeadId))
+      .catch((dbErr) => console.error("[notifyLead] Failed to update scraper_leads.crmSyncStatus in DB:", dbErr));
   }
 }
 

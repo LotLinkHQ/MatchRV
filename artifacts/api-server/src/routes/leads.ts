@@ -45,11 +45,13 @@ router.post("/leads", async (req, res, next) => {
           message: message ? String(message) : null,
           listingTitle: listingTitle ? String(listingTitle) : null,
           listingUrl: listingUrl ? String(listingUrl) : null,
+          crmSyncStatus: process.env.LOTLINK_CRM_WEBHOOK_URL ? "pending" : null,
         })
         .returning({ id: scraperLeadsTable.id });
 
       notifyLead({
         leadId: lead.id,
+        scraperLeadId: lead.id,
         leadSource: "contact_dealer",
         contactName: buyerName ? String(buyerName) : null,
         contactEmail: buyerEmail ? String(buyerEmail) : null,

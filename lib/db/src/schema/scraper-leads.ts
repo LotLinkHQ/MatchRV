@@ -1,4 +1,4 @@
-import { pgTable, serial, integer, text, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, serial, integer, text, timestamp, varchar } from "drizzle-orm/pg-core";
 
 export const scraperLeadsTable = pgTable("scraper_leads", {
   id: serial("id").primaryKey(),
@@ -11,6 +11,7 @@ export const scraperLeadsTable = pgTable("scraper_leads", {
   message: text("message"),
   listingTitle: text("listing_title"),
   listingUrl: text("listing_url"),
+  crmSyncStatus: varchar("crm_sync_status", { length: 50 }),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
