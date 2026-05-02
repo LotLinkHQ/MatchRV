@@ -5,7 +5,6 @@ import { Button } from "./ui-elements";
 import { cn } from "@/lib/utils";
 import { useAppAuth } from "@/contexts/auth-context";
 import { SearchOverlay } from "./search-overlay";
-import logoUrl from "@assets/matchrv-logo-new.png";
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
@@ -51,7 +50,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16 md:h-20">
             <Link href="/" className="flex items-center group" aria-label="MatchRV home">
-              <img src={logoUrl} alt="MatchRV — Match Smart. Buy Smart." className="h-12 md:h-14 w-auto rounded-md" />
+              <span className="font-display font-bold text-2xl md:text-3xl tracking-tight select-none">
+                Match<span className="text-primary">RV</span>
+              </span>
             </Link>
 
             <nav className="hidden md:flex items-center gap-8">
@@ -295,7 +296,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <footer className="bg-[#f0ede8] w-full py-16 px-4 sm:px-8 mt-auto hidden md:block">
         <div className="grid grid-cols-2 md:grid-cols-6 gap-10 max-w-7xl mx-auto">
           <div className="col-span-2 space-y-5">
-            <img src={logoUrl} alt="MatchRV" className="h-14 w-auto rounded-md" />
+            <span className="font-display font-bold text-2xl tracking-tight select-none text-foreground">
+              Match<span className="text-[#004329]">RV</span>
+            </span>
 
             <p className="text-zinc-600 text-sm leading-relaxed">AI-powered RV marketplace. Smarter shopping, selling, matching, and dealer tools — all in one place.</p>
           </div>
@@ -361,7 +364,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
       {/* Mobile footer (compact) */}
       <footer className="md:hidden bg-[#f0ede8] w-full py-8 px-4 mb-16">
-        <img src={logoUrl} alt="MatchRV" className="h-12 w-auto rounded-md mb-3" />
+        <span className="font-display font-bold text-xl tracking-tight select-none text-foreground block mb-3">
+          Match<span className="text-[#004329]">RV</span>
+        </span>
         <p className="text-zinc-600 text-xs mb-4">AI-powered RV marketplace. Smarter shopping and selling.</p>
         <div className="flex gap-4 text-xs text-zinc-500">
           <Link href="/terms" className="hover:text-[#004329]">Terms</Link>
