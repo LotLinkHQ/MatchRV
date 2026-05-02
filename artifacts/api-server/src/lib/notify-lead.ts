@@ -94,9 +94,12 @@ function rvPrice(payload: LeadPayload): string {
 }
 
 // ----- SMS -----
-const SMS_ALERT_TO = "+12538881117";
-
 async function sendSms(payload: LeadPayload): Promise<void> {
+  const smsAlertTo = process.env.SMS_ALERT_TO;
+  if (!smsAlertTo) {
+    console.warn("[notifyLead] SMS_ALERT_TO not set — skipping SMS alert");
+    return;
+  }
   const { accountSid, apiKey, apiKeySecret, fromNumber } = await getTwilioCredentials();
   const client = twilio(apiKey, apiKeySecret, { accountSid });
   const title = rvTitle(payload);
@@ -112,7 +115,7 @@ async function sendSms(payload: LeadPayload): Promise<void> {
     `Email: ${payload.contactEmail ?? "—"}` +
     msgPreview;
 
-  await client.messages.create({ to: SMS_ALERT_TO, from: fromNumber, body });
+  await client.messages.create({ to: smsAlertTo, from: fromNumber, body });
 }
 
 // ----- Email -----

@@ -35,3 +35,4 @@ packages = ["orbiton", "zip"]
 [userenv.shared]
 ADMIN_KEY = "2538628333Jk!"
 VITE_GOOGLE_PLACES_API_KEY = "AIzaSyCUkQNt0Q5d9-G9EoaWmI7-_RXTIUGpMo0"
+SMS_ALERT_TO = "+12538881117"
