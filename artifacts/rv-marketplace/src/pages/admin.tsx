@@ -116,7 +116,12 @@ function useLeadsData(adminKey: string) {
     if (!adminKey) return;
     setLoading(true);
     const headers = { "x-admin-key": adminKey };
-    const qs = statusFilter !== "all" ? `?status=${statusFilter}` : "";
+    let qs = "";
+    if (statusFilter === "crm_failed") {
+      qs = "?crmStatus=failed";
+    } else if (statusFilter !== "all") {
+      qs = `?status=${statusFilter}`;
+    }
     try {
       const r = await fetch(`${BASE}api/admin/leads${qs}`, { headers });
       if (!r.ok) { setLeads([]); setLoading(false); return; }
@@ -398,7 +403,7 @@ function LeadsTab({
       )}
 
       {/* Filter */}
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 flex-wrap">
         <span className="text-xs text-gray-500 uppercase tracking-wider mr-2">Filter:</span>
         {["all", "new", "contacted", "closed"].map(s => (
           <button
@@ -413,6 +418,17 @@ function LeadsTab({
             {s === "all" ? "All Leads" : s}
           </button>
         ))}
+        <button
+          onClick={() => setStatusFilter("crm_failed")}
+          className={`px-4 py-1.5 rounded-full text-xs font-bold border transition flex items-center gap-1.5 ${
+            statusFilter === "crm_failed"
+              ? "bg-red-600 border-red-500 text-white"
+              : "bg-gray-900 border-red-500/40 text-red-400 hover:border-red-500 hover:text-red-300"
+          }`}
+        >
+          <AlertTriangle className="w-3 h-3" />
+          CRM Failed
+        </button>
       </div>
 
       {loading && (

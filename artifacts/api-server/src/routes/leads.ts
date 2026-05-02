@@ -129,19 +129,18 @@ router.post("/leads", async (req, res) => {
 router.get("/admin/leads", adminAuth, async (req, res) => {
   try {
     const status = req.query.status as string | undefined;
+    const crmStatus = req.query.crmStatus as string | undefined;
     const limit = Math.min(parseInt(req.query.limit as string) || 50, 200);
     const offset = parseInt(req.query.offset as string) || 0;
 
-    const baseQuery = db
-      .select()
-      .from(buyerLeadsTable)
-      .orderBy(desc(buyerLeadsTable.createdAt))
-      .limit(limit)
-      .offset(offset);
-
-    const leads = status
-      ? await db.select().from(buyerLeadsTable).where(eq(buyerLeadsTable.status, status)).orderBy(desc(buyerLeadsTable.createdAt)).limit(limit).offset(offset)
-      : await baseQuery;
+    let leads;
+    if (status) {
+      leads = await db.select().from(buyerLeadsTable).where(eq(buyerLeadsTable.status, status)).orderBy(desc(buyerLeadsTable.createdAt)).limit(limit).offset(offset);
+    } else if (crmStatus) {
+      leads = await db.select().from(buyerLeadsTable).where(eq(buyerLeadsTable.crmSyncStatus, crmStatus)).orderBy(desc(buyerLeadsTable.createdAt)).limit(limit).offset(offset);
+    } else {
+      leads = await db.select().from(buyerLeadsTable).orderBy(desc(buyerLeadsTable.createdAt)).limit(limit).offset(offset);
+    }
 
     const [{ count }] = await db.select({ count: sql<number>`count(*)` }).from(buyerLeadsTable);
     const [{ newCount }] = await db.select({ newCount: sql<number>`count(*)` }).from(buyerLeadsTable).where(eq(buyerLeadsTable.status, "new"));
