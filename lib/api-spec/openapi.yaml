@@ -741,6 +741,16 @@ components:
       required:
         - messages
 
+    NoMatchFilters:
+      type: object
+      properties:
+        rvType:
+          type: string
+        minLength:
+          type: number
+        maxLength:
+          type: number
+
     OutfitterChatResponse:
       type: object
       properties:
@@ -768,6 +778,10 @@ components:
             - budget
             - matching
             - complete
+        noMatch:
+          type: boolean
+        noMatchFilters:
+          $ref: "#/components/schemas/NoMatchFilters"
       required:
         - message
         - sessionId
@@ -807,9 +821,21 @@ components:
           type: number
         monthlyPayment:
           type: number
+        downPayment:
+          type: number
         minLength:
           type: number
         maxLength:
+          type: number
+        rawLengthInput:
+          type: string
+        lengthFlexibility:
+          type: boolean
+        intendedUse:
+          type: string
+        towingNeeds:
+          type: string
+        sleepingCapacity:
           type: number
         mustHaves:
           type: array

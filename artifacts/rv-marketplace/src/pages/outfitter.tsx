@@ -2,17 +2,82 @@ import { useState, useEffect } from "react";
 import { Layout } from "@/components/layout";
 import { SEO } from "@/components/seo";
 import { useChatSession } from "@/hooks/use-chat-session";
-import { Send, Loader2, Sparkles, Mic, Paperclip, ChevronRight, Heart, Share2, ExternalLink, Search } from "lucide-react";
+import { Send, Loader2, Sparkles, Mic, Paperclip, ChevronRight, Heart, Share2, ExternalLink, Search, AlertTriangle, RefreshCw } from "lucide-react";
 import { formatCurrency, formatRvType } from "@/lib/utils";
 import { trackEvent } from "@/lib/analytics";
 import { useAppAuth } from "@/contexts/auth-context";
+import type { BuyerProfile } from "@workspace/api-client-react/src/generated/api.schemas";
+
+// ── Client-side budget helper (mirrors server formula) ──────────────────────
+function computeMaxBudget(prof: BuyerProfile): number | null {
+  if (prof.maxBudget) return prof.maxBudget;
+  if (prof.monthlyPayment) {
+    const r = 0.0699 / 12;
+    const n = 180;
+    const loan = prof.monthlyPayment * ((1 - Math.pow(1 + r, -n)) / r);
+    return Math.round(loan + (prof.downPayment ?? 0));
+  }
+  return null;
+}
+
+// ── Match reason badges for a listing vs buyer profile ──────────────────────
+function getMatchBadges(listing: Record<string, unknown>, prof: BuyerProfile): string[] {
+  const badges: string[] = [];
+
+  if (prof.rvType && prof.rvType !== "not_sure" && listing.type === prof.rvType) {
+    badges.push(`${formatRvType(prof.rvType)} ✓`);
+  }
+
+  if (listing.length != null) {
+    const l = Number(listing.length);
+    const hasRange = prof.minLength || prof.maxLength;
+    if (hasRange) {
+      const minOk = !prof.minLength || l >= prof.minLength - 1;
+      const maxOk = !prof.maxLength || l <= prof.maxLength + 1;
+      if (minOk && maxOk) badges.push(`${l.toFixed(0)} ft ✓`);
+    }
+  }
+
+  const maxB = computeMaxBudget(prof);
+  if (maxB && Number(listing.price) <= maxB) badges.push("Within budget ✓");
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const needed = (prof as any).sleepingCapacity ?? prof.travelers;
+  if (needed && Number(listing.sleeps) >= Number(needed)) {
+    badges.push(`Sleeps ${listing.sleeps} ✓`);
+  }
+
+  return badges.slice(0, 4);
+}
+
+// ── RV type options ──────────────────────────────────────────────────────────
+const RV_TYPES = [
+  { label: "Class A Motorhome",          value: "class_a",        msg: "I'm looking for a Class A Motorhome" },
+  { label: "Class B (Camper Van)",        value: "class_b",        msg: "I'm looking for a Class B Motorhome (Camper Van)" },
+  { label: "Class C Motorhome",          value: "class_c",        msg: "I'm looking for a Class C Motorhome" },
+  { label: "Travel Trailer",             value: "travel_trailer", msg: "I'm looking for a Travel Trailer" },
+  { label: "Fifth Wheel",               value: "fifth_wheel",    msg: "I'm looking for a Fifth Wheel" },
+  { label: "Toy Hauler",                value: "toy_hauler",     msg: "I'm looking for a Toy Hauler" },
+  { label: "Truck Camper",              value: "truck_camper",   msg: "I'm looking for a Truck Camper" },
+  { label: "Not sure yet — help me decide", value: "not_sure",   msg: "I'm not sure yet — help me decide what type is right for me" },
+];
+
+// ── Length range options ─────────────────────────────────────────────────────
+const LENGTH_RANGES = [
+  { label: "Under 25 ft",           msg: "I'm looking for something under 25 ft" },
+  { label: "25–30 ft",              msg: "I want something in the 25–30 ft range" },
+  { label: "30–35 ft",              msg: "I want something in the 30–35 ft range" },
+  { label: "35–40 ft",              msg: "I want something in the 35–40 ft range" },
+  { label: "40+ ft",                msg: "I want 40 ft or longer" },
+  { label: "Flexible — I'm open",   msg: "I'm flexible on length, I'm open to anything that fits my needs" },
+];
 
 export function Outfitter() {
-  const { messages, sendMessage, isTyping, recommendations, stage, messagesEndRef } = useChatSession();
+  const { messages, sendMessage, isTyping, profile, recommendations, stage, noMatch, noMatchFilters, messagesEndRef } = useChatSession();
   const { isAuthenticated, login, isSaved, toggleSave } = useAppAuth();
   const [input, setInput] = useState("");
 
-  // ── Budget widget state ──────────────────────────────────
+  // ── Budget widget state ──────────────────────────────────────────────────
   const [budgetType, setBudgetType] = useState<"finance" | "cash">("finance");
   const [downPayment, setDownPayment] = useState("");
   const [monthlyPayment, setMonthlyPayment] = useState("");
@@ -20,7 +85,12 @@ export function Outfitter() {
   const [cashBudget, setCashBudget] = useState("");
   const [budgetSubmitted, setBudgetSubmitted] = useState(false);
 
-  // ── Post-match fork state ────────────────────────────────
+  // ── RV type & length widget state ────────────────────────────────────────
+  const [rvTypeSubmitted, setRvTypeSubmitted] = useState(false);
+  const [lengthSubmitted, setLengthSubmitted] = useState(false);
+  const [lengthFreeText, setLengthFreeText] = useState("");
+
+  // ── Post-match fork state ────────────────────────────────────────────────
   const [forkChoice, setForkChoice] = useState<"deeper" | "matches" | null>(null);
 
   useEffect(() => {
@@ -37,7 +107,6 @@ export function Outfitter() {
         totalSwiped: number;
       };
       if (!liked || liked.length === 0) return;
-
       const typeCounts: Record<string, number> = {};
       let totalPrice = 0;
       for (const l of liked) {
@@ -48,33 +117,45 @@ export function Outfitter() {
       const avgPrice = liked.length > 0 ? Math.round(totalPrice / liked.length) : 0;
       const typeLabel = dominantType ? formatRvType(dominantType) : "RV";
       const priceLabel = avgPrice < 30000 ? "budget-friendly" : avgPrice < 70000 ? "mid-range" : "premium";
-
       const msg = `I can see you liked ${liked.length} RV${liked.length !== 1 ? "s" : ""} while browsing — mostly ${typeLabel}s in the ${priceLabel} range (around ${formatCurrency(avgPrice)}). I swiped through ${swiped} total. Want me to help you narrow it down to the best one?`;
-
       setTimeout(() => sendMessage(msg), 600);
-    } catch {
-      // ignore parse errors
-    }
+    } catch { /* ignore */ }
   }, []);
 
-  const STAGES = ["greeting", "want", "use", "activities", "who", "tow_vehicle", "budget", "matching", "deep_dive", "complete"];
+  const STAGES = ["greeting", "want", "use", "activities", "who", "tow_vehicle", "size", "budget", "matching", "deep_dive", "complete"];
   const STAGE_LABELS: Record<string, string> = {
-    greeting:   "Getting started",
-    want:       "What you want",
-    use:        "How you'll use it",
-    activities: "Activities",
-    who:        "Who's coming",
-    tow_vehicle:"Tow vehicle",
-    budget:     "Your budget",
-    matching:   "Finding matches",
-    deep_dive:  "Dialing it in",
-    complete:   "Profile complete",
+    greeting:    "Getting started",
+    want:        "What you want",
+    use:         "How you'll use it",
+    activities:  "Activities",
+    who:         "Who's coming",
+    tow_vehicle: "Tow vehicle",
+    size:        "Length preference",
+    budget:      "Your budget",
+    matching:    "Finding matches",
+    deep_dive:   "Dialing it in",
+    complete:    "Profile complete",
   };
   const userMessageCount = messages.filter(m => m.role === "user").length;
   const stageIdx = STAGES.indexOf(stage);
 
-  // ── Budget widget visibility ─────────────────────────────
+  // ── Widget visibility ────────────────────────────────────────────────────
   const lastAssistantMsg = [...messages].reverse().find(m => m.role === "assistant")?.content ?? "";
+
+  const showRvTypeWidget =
+    !rvTypeSubmitted &&
+    !isTyping &&
+    !profile.rvType &&
+    stage === "want";
+
+  const showLengthWidget =
+    !lengthSubmitted &&
+    !isTyping &&
+    !profile.minLength &&
+    !profile.maxLength &&
+    !profile.lengthFlexibility &&
+    stage === "size";
+
   const budgetKeywords = /payments or cash|how much|monthly payment|down payment|finance|cash or finance|plan to finance|pay cash/i;
   const showBudgetWidget =
     !budgetSubmitted &&
@@ -82,14 +163,33 @@ export function Outfitter() {
     !["matching", "complete", "deep_dive"].includes(stage) &&
     (stage === "budget" || budgetKeywords.test(lastAssistantMsg));
 
-  // ── Match fork visibility ────────────────────────────────
   const showMatchFork =
     !forkChoice &&
     !isTyping &&
+    !noMatch &&
     recommendations.length > 0 &&
     (stage === "matching" || stage === "complete");
 
-  // ── Budget submit handler ────────────────────────────────
+  // ── Handler: RV type pill selection ────────────────────────────────────
+  function handleRvTypeSelect(msg: string) {
+    setRvTypeSubmitted(true);
+    sendMessage(msg);
+  }
+
+  // ── Handler: Length selection ───────────────────────────────────────────
+  function handleLengthSelect(msg: string) {
+    setLengthSubmitted(true);
+    sendMessage(msg);
+  }
+
+  function handleLengthFreeTextSubmit() {
+    if (!lengthFreeText.trim()) return;
+    setLengthSubmitted(true);
+    sendMessage(lengthFreeText.trim());
+    setLengthFreeText("");
+  }
+
+  // ── Handler: Budget submit ───────────────────────────────────────────────
   function handleBudgetSubmit() {
     let msg = "";
     if (budgetType === "finance") {
@@ -109,15 +209,51 @@ export function Outfitter() {
     sendMessage(msg);
   }
 
-  // ── Fork handlers ────────────────────────────────────────
+  // ── Fork handlers ────────────────────────────────────────────────────────
   function handleGoDeeper() {
     setForkChoice("deeper");
     sendMessage("Let's go deeper — I want to make sure you find the absolute perfect match. Ask me your refinement questions.");
   }
-
   function handleSeeMatches() {
     setForkChoice("matches");
   }
+
+  // ── No-match action handlers ─────────────────────────────────────────────
+  function handleExpandRange() {
+    sendMessage("Please expand the length range by 10 ft on each side and show me the closest available matches.");
+  }
+  function handleShowClosest() {
+    sendMessage("Show me the closest available options even if they don't exactly match my criteria — I'm open to seeing what's near my request.");
+  }
+  function handleChangeType() {
+    setRvTypeSubmitted(false);
+    sendMessage("Let me reconsider my RV type. What are my other options given my needs?");
+  }
+
+  // ── No-match criteria description ────────────────────────────────────────
+  const noMatchDescription = (() => {
+    const parts: string[] = [];
+    if (noMatchFilters?.rvType) parts.push(formatRvType(noMatchFilters.rvType));
+    if (noMatchFilters?.minLength || noMatchFilters?.maxLength) {
+      if (noMatchFilters.minLength && noMatchFilters.maxLength)
+        parts.push(`${noMatchFilters.minLength}–${noMatchFilters.maxLength} ft`);
+      else if (noMatchFilters.minLength) parts.push(`${noMatchFilters.minLength}+ ft`);
+      else if (noMatchFilters.maxLength) parts.push(`under ${noMatchFilters.maxLength} ft`);
+    }
+    return parts.length > 0 ? parts.join(", ") : "your criteria";
+  })();
+
+  // ── Recommendations heading ───────────────────────────────────────────────
+  const matchHeading = (() => {
+    const parts: string[] = [];
+    if (profile.rvType && profile.rvType !== "not_sure") parts.push(formatRvType(profile.rvType));
+    if (profile.minLength || profile.maxLength) {
+      if (profile.minLength && profile.maxLength) parts.push(`${profile.minLength}–${profile.maxLength} ft`);
+      else if (profile.minLength) parts.push(`${profile.minLength}+ ft`);
+      else if (profile.maxLength) parts.push(`under ${profile.maxLength} ft`);
+    }
+    return parts.length > 0 ? `Showing ${parts.join(" · ")}` : "Your top matches";
+  })();
 
   const getStageProgress = () => {
     if (userMessageCount === 0) return 0;
@@ -186,9 +322,7 @@ export function Outfitter() {
                         <span className="text-sm font-bold">U</span>
                       </div>
                     )}
-                    <div
-                      className={`flex flex-col gap-2 max-w-[85%] ${msg.role === "user" ? "items-end" : ""}`}
-                    >
+                    <div className={`flex flex-col gap-2 max-w-[85%] ${msg.role === "user" ? "items-end" : ""}`}>
                       <div
                         className={`p-5 rounded-2xl shadow-sm text-sm md:text-base leading-relaxed ${
                           msg.role === "user"
@@ -205,8 +339,7 @@ export function Outfitter() {
                   </div>
                 ))}
 
-
-                {/* Typing/Analyzing indicator */}
+                {/* Typing indicator */}
                 {isTyping && (
                   <div className="flex items-center gap-4 animate-pulse">
                     <div className="w-10 h-10 rounded-full bg-[#004329]/20 flex items-center justify-center text-[#004329] flex-shrink-0">
@@ -218,7 +351,72 @@ export function Outfitter() {
                   </div>
                 )}
 
-                {/* ── Budget Widget ───────────────────────────────── */}
+                {/* ── RV Type Quick-Select Widget ──────────────────────── */}
+                {showRvTypeWidget && (
+                  <div className="flex items-start gap-4">
+                    <div className="w-10 h-10 rounded-full bg-[#004329] flex items-center justify-center text-white flex-shrink-0">
+                      <Sparkles className="w-5 h-5" />
+                    </div>
+                    <div className="bg-white border border-[#bfc9c0]/20 rounded-2xl rounded-tl-none p-5 shadow-sm w-full">
+                      <p className="text-sm font-semibold text-[#1b1c1c] mb-3">Which type of RV are you interested in?</p>
+                      <div className="flex flex-wrap gap-2">
+                        {RV_TYPES.map((opt) => (
+                          <button
+                            key={opt.value}
+                            onClick={() => handleRvTypeSelect(opt.msg)}
+                            disabled={isTyping}
+                            className="px-3 py-2 rounded-full text-xs font-bold border border-[#bfc9c0]/40 bg-[#faf9f8] text-[#404942] hover:border-[#004329] hover:bg-[#004329] hover:text-white transition-colors disabled:opacity-50"
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* ── Length Range Quick-Select Widget ─────────────────── */}
+                {showLengthWidget && (
+                  <div className="flex items-start gap-4">
+                    <div className="w-10 h-10 rounded-full bg-[#004329] flex items-center justify-center text-white flex-shrink-0">
+                      <Sparkles className="w-5 h-5" />
+                    </div>
+                    <div className="bg-white border border-[#bfc9c0]/20 rounded-2xl rounded-tl-none p-5 shadow-sm w-full">
+                      <p className="text-sm font-semibold text-[#1b1c1c] mb-3">What length range are you looking for?</p>
+                      <div className="flex flex-wrap gap-2 mb-4">
+                        {LENGTH_RANGES.map((opt) => (
+                          <button
+                            key={opt.label}
+                            onClick={() => handleLengthSelect(opt.msg)}
+                            disabled={isTyping}
+                            className="px-3 py-2 rounded-full text-xs font-bold border border-[#bfc9c0]/40 bg-[#faf9f8] text-[#404942] hover:border-[#004329] hover:bg-[#004329] hover:text-white transition-colors disabled:opacity-50"
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                      <div className="flex gap-2">
+                        <input
+                          type="text"
+                          value={lengthFreeText}
+                          onChange={e => setLengthFreeText(e.target.value)}
+                          onKeyDown={e => { if (e.key === "Enter") handleLengthFreeTextSubmit(); }}
+                          placeholder='Or type your preference, e.g. "around 38 ft"'
+                          className="flex-1 px-3 py-2 rounded-xl border border-[#bfc9c0]/40 text-xs bg-[#faf9f8] focus:outline-none focus:border-[#004329]"
+                        />
+                        <button
+                          onClick={handleLengthFreeTextSubmit}
+                          disabled={!lengthFreeText.trim() || isTyping}
+                          className="px-3 py-2 rounded-xl bg-[#004329] text-white text-xs font-bold disabled:opacity-50"
+                        >
+                          Go
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* ── Budget Widget ─────────────────────────────────────── */}
                 {showBudgetWidget && (
                   <div className="flex items-start gap-4">
                     <div className="w-10 h-10 rounded-full bg-[#004329] flex items-center justify-center text-white flex-shrink-0">
@@ -226,8 +424,6 @@ export function Outfitter() {
                     </div>
                     <div className="bg-white border border-[#bfc9c0]/20 rounded-2xl rounded-tl-none p-5 shadow-sm w-full max-w-sm">
                       <p className="text-sm font-semibold text-[#1b1c1c] mb-4">How would you like to pay?</p>
-
-                      {/* Finance / Cash toggle */}
                       <div className="flex gap-2 mb-4">
                         {(["finance", "cash"] as const).map((type) => (
                           <button
@@ -241,42 +437,28 @@ export function Outfitter() {
                           </button>
                         ))}
                       </div>
-
                       {budgetType === "finance" ? (
                         <div className="space-y-3">
                           <div>
                             <label className="text-xs font-bold text-[#404942] uppercase tracking-wide block mb-1">Down Payment</label>
                             <div className="relative">
                               <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[#707972] text-sm">$</span>
-                              <input
-                                type="number"
-                                value={downPayment}
-                                onChange={e => setDownPayment(e.target.value)}
-                                placeholder="10,000"
-                                className="w-full pl-7 pr-4 py-2.5 rounded-xl border border-[#bfc9c0]/40 text-sm bg-[#faf9f8] focus:outline-none focus:border-[#004329]"
-                              />
+                              <input type="number" value={downPayment} onChange={e => setDownPayment(e.target.value)} placeholder="10,000"
+                                className="w-full pl-7 pr-4 py-2.5 rounded-xl border border-[#bfc9c0]/40 text-sm bg-[#faf9f8] focus:outline-none focus:border-[#004329]" />
                             </div>
                           </div>
                           <div>
                             <label className="text-xs font-bold text-[#404942] uppercase tracking-wide block mb-1">Monthly Payment</label>
                             <div className="relative">
                               <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[#707972] text-sm">$</span>
-                              <input
-                                type="number"
-                                value={monthlyPayment}
-                                onChange={e => setMonthlyPayment(e.target.value)}
-                                placeholder="600"
-                                className="w-full pl-7 pr-4 py-2.5 rounded-xl border border-[#bfc9c0]/40 text-sm bg-[#faf9f8] focus:outline-none focus:border-[#004329]"
-                              />
+                              <input type="number" value={monthlyPayment} onChange={e => setMonthlyPayment(e.target.value)} placeholder="600"
+                                className="w-full pl-7 pr-4 py-2.5 rounded-xl border border-[#bfc9c0]/40 text-sm bg-[#faf9f8] focus:outline-none focus:border-[#004329]" />
                             </div>
                           </div>
                           <div>
                             <label className="text-xs font-bold text-[#404942] uppercase tracking-wide block mb-1">Loan Term</label>
-                            <select
-                              value={loanTerm}
-                              onChange={e => setLoanTerm(Number(e.target.value))}
-                              className="w-full px-4 py-2.5 rounded-xl border border-[#bfc9c0]/40 text-sm bg-[#faf9f8] focus:outline-none focus:border-[#004329]"
-                            >
+                            <select value={loanTerm} onChange={e => setLoanTerm(Number(e.target.value))}
+                              className="w-full px-4 py-2.5 rounded-xl border border-[#bfc9c0]/40 text-sm bg-[#faf9f8] focus:outline-none focus:border-[#004329]">
                               <option value={60}>60 months (5 years)</option>
                               <option value={84}>84 months (7 years)</option>
                               <option value={120}>120 months (10 years)</option>
@@ -291,29 +473,53 @@ export function Outfitter() {
                           <label className="text-xs font-bold text-[#404942] uppercase tracking-wide block mb-1">Total Budget</label>
                           <div className="relative">
                             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[#707972] text-sm">$</span>
-                            <input
-                              type="number"
-                              value={cashBudget}
-                              onChange={e => setCashBudget(e.target.value)}
-                              placeholder="75,000"
-                              className="w-full pl-7 pr-4 py-2.5 rounded-xl border border-[#bfc9c0]/40 text-sm bg-[#faf9f8] focus:outline-none focus:border-[#004329]"
-                            />
+                            <input type="number" value={cashBudget} onChange={e => setCashBudget(e.target.value)} placeholder="75,000"
+                              className="w-full pl-7 pr-4 py-2.5 rounded-xl border border-[#bfc9c0]/40 text-sm bg-[#faf9f8] focus:outline-none focus:border-[#004329]" />
                           </div>
                         </div>
                       )}
-
-                      <button
-                        onClick={handleBudgetSubmit}
-                        disabled={isTyping}
-                        className="mt-4 w-full bg-[#004329] text-white py-3 rounded-full font-bold text-sm hover:bg-[#1a5c3d] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                      >
+                      <button onClick={handleBudgetSubmit} disabled={isTyping}
+                        className="mt-4 w-full bg-[#004329] text-white py-3 rounded-full font-bold text-sm hover:bg-[#1a5c3d] transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
                         Continue →
                       </button>
                     </div>
                   </div>
                 )}
 
-                {/* ── Match Fork ──────────────────────────────────── */}
+                {/* ── No-Match State ────────────────────────────────────── */}
+                {noMatch && (
+                  <div className="flex items-start gap-4">
+                    <div className="w-10 h-10 rounded-full bg-[#924c00]/10 border border-[#924c00]/30 flex items-center justify-center flex-shrink-0">
+                      <AlertTriangle className="w-5 h-5 text-[#924c00]" />
+                    </div>
+                    <div className="bg-[#fffbeb] border border-[#ffe08b] rounded-2xl rounded-tl-none p-5 shadow-sm w-full">
+                      <p className="text-sm font-bold text-[#924c00] mb-1">No exact matches found</p>
+                      <p className="text-sm text-[#6b4400] mb-4">
+                        We couldn't find a <span className="font-semibold">{noMatchDescription}</span> in our current Washington inventory. Let's try adjusting your criteria.
+                      </p>
+                      <div className="grid grid-cols-2 gap-2">
+                        <button onClick={handleExpandRange}
+                          className="flex items-center gap-1.5 justify-center bg-white border border-[#ffe08b] rounded-xl px-3 py-2.5 text-xs font-bold text-[#924c00] hover:bg-[#ffe08b]/30 transition-colors">
+                          <RefreshCw className="w-3.5 h-3.5" /> Expand range
+                        </button>
+                        <button onClick={handleShowClosest}
+                          className="flex items-center gap-1.5 justify-center bg-white border border-[#ffe08b] rounded-xl px-3 py-2.5 text-xs font-bold text-[#924c00] hover:bg-[#ffe08b]/30 transition-colors">
+                          <Search className="w-3.5 h-3.5" /> Show closest
+                        </button>
+                        <button onClick={handleChangeType}
+                          className="flex items-center gap-1.5 justify-center bg-white border border-[#ffe08b] rounded-xl px-3 py-2.5 text-xs font-bold text-[#924c00] hover:bg-[#ffe08b]/30 transition-colors">
+                          <Sparkles className="w-3.5 h-3.5" /> Change RV type
+                        </button>
+                        <button onClick={() => window.location.reload()}
+                          className="flex items-center gap-1.5 justify-center bg-[#924c00] rounded-xl px-3 py-2.5 text-xs font-bold text-white hover:bg-[#7a3e00] transition-colors">
+                          Start over
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* ── Match Fork ────────────────────────────────────────── */}
                 {showMatchFork && (
                   <div className="flex items-start gap-4">
                     <div className="w-10 h-10 rounded-full bg-[#004329] flex items-center justify-center text-white flex-shrink-0">
@@ -324,18 +530,14 @@ export function Outfitter() {
                         <p className="text-sm text-[#1b1c1c]">I've found some great matches for you. What would you like to do next?</p>
                       </div>
                       <div className="grid grid-cols-2 gap-3">
-                        <button
-                          onClick={handleGoDeeper}
-                          className="bg-white border border-[#bfc9c0]/30 rounded-2xl p-4 text-left hover:border-[#004329] hover:shadow-md transition-all group"
-                        >
+                        <button onClick={handleGoDeeper}
+                          className="bg-white border border-[#bfc9c0]/30 rounded-2xl p-4 text-left hover:border-[#004329] hover:shadow-md transition-all group">
                           <Search className="w-5 h-5 text-[#004329] mb-2" />
                           <p className="font-bold text-sm text-[#1b1c1c]">Perfect My Match</p>
                           <p className="text-xs text-[#707972] mt-1 leading-snug">Answer a few more questions to dial in the exact RV for you</p>
                         </button>
-                        <button
-                          onClick={handleSeeMatches}
-                          className="bg-[#004329] rounded-2xl p-4 text-left hover:bg-[#1a5c3d] transition-all"
-                        >
+                        <button onClick={handleSeeMatches}
+                          className="bg-[#004329] rounded-2xl p-4 text-left hover:bg-[#1a5c3d] transition-all">
                           <Sparkles className="w-5 h-5 text-[#aff1c8] mb-2" />
                           <p className="font-bold text-sm text-white">Show My Top Picks</p>
                           <p className="text-xs text-[#aff1c8]/80 mt-1 leading-snug">See your personalized RV recommendations now</p>
@@ -348,6 +550,12 @@ export function Outfitter() {
                 {/* ── Inline Recommendations (after "See My Matches") ── */}
                 {forkChoice === "matches" && recommendations.length > 0 && (
                   <div className="space-y-4 w-full">
+                    {/* Heading */}
+                    <div className="flex items-center gap-2">
+                      <Sparkles className="w-4 h-4 text-[#004329]" />
+                      <p className="text-sm font-bold text-[#004329]">{matchHeading}</p>
+                    </div>
+
                     {!isAuthenticated && (
                       <div className="flex items-center gap-3 bg-[#fffbeb] border border-[#ffe08b] rounded-xl p-3">
                         <span className="text-base">🔔</span>
@@ -361,6 +569,7 @@ export function Outfitter() {
                       const BADGES = ["Best Match", "Runner Up", "Great Option"];
                       const BADGE_STYLES = ["bg-[#ffe08b] text-[#241a00]", "bg-[#aff1c8] text-[#002111]", "bg-white/90 text-[#1b1c1c]"];
                       const saved = listing.id ? isSaved(listing.id as number) : false;
+                      const matchBadges = getMatchBadges(listing as Record<string, unknown>, profile);
 
                       return (
                         <div key={listing.id} className="bg-white border border-[#bfc9c0]/20 rounded-2xl overflow-hidden shadow-sm">
@@ -379,6 +588,14 @@ export function Outfitter() {
                           </div>
                           <div className="p-4">
                             <h4 className="font-bold text-[#1b1c1c] leading-tight mb-1">{listing.title}</h4>
+                            {/* Match reason badges */}
+                            {matchBadges.length > 0 && (
+                              <div className="flex flex-wrap gap-1.5 mb-2">
+                                {matchBadges.map(b => (
+                                  <span key={b} className="px-2 py-0.5 rounded-full bg-[#aff1c8]/40 text-[#002111] text-[10px] font-bold">{b}</span>
+                                ))}
+                              </div>
+                            )}
                             {rec.whyMatch && (
                               <p className="text-xs text-[#707972] leading-relaxed mb-3">{rec.whyMatch}</p>
                             )}
@@ -390,27 +607,16 @@ export function Outfitter() {
                             <div className="flex items-center justify-between gap-2">
                               <span className="font-bold text-[#924c00]">{formatCurrency(listing.price ?? 0)}</span>
                               <div className="flex items-center gap-1.5">
-                                <button
-                                  onClick={() => {
-                                    if (!isAuthenticated) { login(); return; }
-                                    if (listing.id) toggleSave(listing.id as number);
-                                  }}
-                                  className="p-2 rounded-full hover:bg-[#faf9f8] transition-colors"
-                                  title={saved ? "Saved" : "Save"}
-                                >
+                                <button onClick={() => { if (!isAuthenticated) { login(); return; } if (listing.id) toggleSave(listing.id as number); }}
+                                  className="p-2 rounded-full hover:bg-[#faf9f8] transition-colors" title={saved ? "Saved" : "Save"}>
                                   <Heart className={`w-4 h-4 ${saved ? "fill-red-500 text-red-500" : "text-[#707972]"}`} />
                                 </button>
-                                <button
-                                  onClick={() => navigator.clipboard?.writeText(`${window.location.origin}/listing/${listing.id}`).then(() => {})}
-                                  className="p-2 rounded-full hover:bg-[#faf9f8] transition-colors"
-                                  title="Copy link"
-                                >
+                                <button onClick={() => navigator.clipboard?.writeText(`${window.location.origin}/listing/${listing.id}`).then(() => {})}
+                                  className="p-2 rounded-full hover:bg-[#faf9f8] transition-colors" title="Copy link">
                                   <Share2 className="w-4 h-4 text-[#707972]" />
                                 </button>
-                                <a
-                                  href={`/listing/${listing.id}`}
-                                  className="bg-[#004329] text-white text-xs font-bold px-3 py-2 rounded-full hover:bg-[#1a5c3d] transition-colors flex items-center gap-1"
-                                >
+                                <a href={`/listing/${listing.id}`}
+                                  className="bg-[#004329] text-white text-xs font-bold px-3 py-2 rounded-full hover:bg-[#1a5c3d] transition-colors flex items-center gap-1">
                                   Details <ExternalLink className="w-3 h-3" />
                                 </a>
                               </div>
@@ -422,8 +628,7 @@ export function Outfitter() {
 
                     <button
                       onClick={() => navigator.clipboard?.writeText(window.location.href).then(() => {})}
-                      className="w-full py-3 rounded-xl border border-[#bfc9c0]/40 text-sm font-bold text-[#404942] hover:bg-[#f5f3f3] transition-colors flex items-center justify-center gap-2"
-                    >
+                      className="w-full py-3 rounded-xl border border-[#bfc9c0]/40 text-sm font-bold text-[#404942] hover:bg-[#f5f3f3] transition-colors flex items-center justify-center gap-2">
                       <Share2 className="w-4 h-4" /> Share All Results
                     </button>
                   </div>
@@ -451,16 +656,10 @@ export function Outfitter() {
                   />
                   <div className="flex justify-between items-center mt-2">
                     <div className="flex gap-2">
-                      <button
-                        type="button"
-                        className="p-2 text-[#404942] hover:bg-[#efeded] transition-colors rounded-full"
-                      >
+                      <button type="button" className="p-2 text-[#404942] hover:bg-[#efeded] transition-colors rounded-full">
                         <Mic className="w-5 h-5" />
                       </button>
-                      <button
-                        type="button"
-                        className="p-2 text-[#404942] hover:bg-[#efeded] transition-colors rounded-full"
-                      >
+                      <button type="button" className="p-2 text-[#404942] hover:bg-[#efeded] transition-colors rounded-full">
                         <Paperclip className="w-5 h-5" />
                       </button>
                     </div>
@@ -469,11 +668,7 @@ export function Outfitter() {
                       disabled={!input.trim() || isTyping}
                       className="bg-[#004329] hover:bg-[#1a5c3d] text-white px-6 py-2 rounded-full font-bold flex items-center gap-2 transition-transform active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
-                      {isTyping ? (
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                      ) : (
-                        <Send className="w-4 h-4" />
-                      )}
+                      {isTyping ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
                       Send
                     </button>
                   </div>
@@ -502,10 +697,13 @@ export function Outfitter() {
           {/* Right: Live Recommendations */}
           <div className="w-full lg:w-1/3 flex flex-col gap-6">
             <div className="bg-[#e3e2e2] rounded-[2rem] p-6 sticky top-24">
-              <h3 className="text-xl font-display font-bold text-[#004329] mb-6 flex items-center gap-2">
+              <h3 className="text-xl font-display font-bold text-[#004329] mb-1 flex items-center gap-2">
                 <span className="text-[#004329]">✓</span>
                 Live Recommendations
               </h3>
+              {recommendations.length > 0 && (
+                <p className="text-xs text-[#707972] mb-4 font-medium">{matchHeading}</p>
+              )}
               
               {recommendations.length === 0 ? (
                 <div className="space-y-4">
@@ -521,11 +719,7 @@ export function Outfitter() {
                       Purchase Budget
                     </label>
                     <input
-                      type="range"
-                      min={15000}
-                      max={500000}
-                      step={5000}
-                      defaultValue={100000}
+                      type="range" min={15000} max={500000} step={5000} defaultValue={100000}
                       className="w-full h-1 bg-[#bfc9c0] rounded-lg appearance-none cursor-pointer accent-[#004329]"
                     />
                     <div className="flex justify-between mt-2 text-xs font-medium text-[#404942]">
@@ -540,26 +734,17 @@ export function Outfitter() {
                   {recommendations.map((listing, idx) => {
                     const rec = listing as typeof listing & { whyMatch?: string; matchScore?: number };
                     const BADGES = ["Best Match", "Runner Up", "Great Option"];
-                    const BADGE_STYLES = [
-                      "bg-[#ffe08b] text-[#241a00]",
-                      "bg-[#aff1c8] text-[#002111]",
-                      "bg-white/90 text-[#1b1c1c]",
-                    ];
-                    const badge = BADGES[idx] ?? "Match";
-                    const badgeStyle = BADGE_STYLES[idx] ?? BADGE_STYLES[2];
+                    const BADGE_STYLES = ["bg-[#ffe08b] text-[#241a00]", "bg-[#aff1c8] text-[#002111]", "bg-white/90 text-[#1b1c1c]"];
+                    const matchBadges = getMatchBadges(listing as Record<string, unknown>, profile);
 
                     return (
                       <div key={listing.id} className="group cursor-pointer">
                         <div className="relative rounded-xl overflow-hidden mb-3 aspect-[16/10] bg-[#bfc9c0]">
                           {listing.images?.[0] && (
-                            <img
-                              src={listing.images[0]}
-                              alt={listing.title}
-                              className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
-                            />
+                            <img src={listing.images[0]} alt={listing.title} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" />
                           )}
-                          <div className={`absolute top-3 left-3 px-3 py-1 font-bold text-[10px] rounded-full uppercase tracking-widest ${badgeStyle}`}>
-                            {badge}
+                          <div className={`absolute top-3 left-3 px-3 py-1 font-bold text-[10px] rounded-full uppercase tracking-widest ${BADGE_STYLES[idx] ?? BADGE_STYLES[2]}`}>
+                            {BADGES[idx] ?? "Match"}
                           </div>
                           {rec.matchScore != null && (
                             <div className="absolute top-3 right-3 bg-[#004329]/85 text-[#aff1c8] text-[10px] font-black px-2 py-1 rounded-full">
@@ -570,18 +755,20 @@ export function Outfitter() {
                         <h4 className="font-display font-bold text-base text-[#1b1c1c] leading-tight">
                           {listing.title}
                         </h4>
+                        {/* Match reason badges */}
+                        {matchBadges.length > 0 && (
+                          <div className="flex flex-wrap gap-1 mt-1 mb-1">
+                            {matchBadges.map(b => (
+                              <span key={b} className="px-2 py-0.5 rounded-full bg-[#aff1c8]/40 text-[#002111] text-[10px] font-bold">{b}</span>
+                            ))}
+                          </div>
+                        )}
                         {rec.whyMatch && (
-                          <p className="text-xs text-[#404942] leading-relaxed mt-1 mb-2">
-                            {rec.whyMatch}
-                          </p>
+                          <p className="text-xs text-[#404942] leading-relaxed mt-1 mb-2">{rec.whyMatch}</p>
                         )}
                         <div className="flex items-center gap-3 text-xs text-[#707972] mt-1 mb-1">
-                          {listing.sleeps != null && listing.sleeps > 0 && (
-                            <span>Sleeps {listing.sleeps}</span>
-                          )}
-                          {listing.length != null && (
-                            <span>{Number(listing.length).toFixed(0)}ft</span>
-                          )}
+                          {listing.sleeps != null && listing.sleeps > 0 && <span>Sleeps {listing.sleeps}</span>}
+                          {listing.length != null && <span>{Number(listing.length).toFixed(0)}ft</span>}
                           <span className="ml-auto font-bold text-[#004329]">{formatRvType(listing.type)}</span>
                         </div>
                         <div className="flex items-center justify-between">

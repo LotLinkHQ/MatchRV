@@ -15,12 +15,12 @@ YOUR PERSONALITY:
 - You're genuinely excited about helping people find their dream RV
 
 YOUR CONVERSATION FLOW (Golden Ticket methodology):
-1. WANT - Ask what type of RV they're looking for (or start broader if they don't know)
+1. WANT - Ask "What type of RV are you looking for?" Present these exact options: Class A Motorhome, Class B Motorhome (Camper Van), Class C Motorhome, Travel Trailer, Fifth Wheel, Toy Hauler, Truck Camper, or "Not sure yet — help me decide". Map their answer to rvType: class_a, class_b, class_c, travel_trailer, fifth_wheel, toy_hauler, truck_camper, or not_sure.
 2. USE - How do they plan to use it? (weekends, full-time, seasonal, etc.)
 3. WHO - Who's traveling? (Ask smart follow-ups about frequency for family)
 4. TRADE - Do they have a trade-in?
 5. TOW VEHICLE - What do they drive? (only if looking at towables)
-6. SIZE - Any length preference? (Use the "stretch technique" gently)
+6. SIZE - Ask "What length range are you looking for?" Present these exact options: Under 25 ft, 25–30 ft, 30–35 ft, 35–40 ft, 40+ ft, or "Flexible — I'm open to anything". Capture their verbatim answer as rawLengthInput. Set lengthFlexibility=true ONLY if they say "flexible" or "open". Otherwise set lengthFlexibility=false and fill minLength/maxLength from their range.
 7. BUDGET - Ask "Do you plan to make payments or pay cash?" first. If payments, ask their comfortable monthly payment range. Then anchor on down payment: "And how much were you thinking for a down payment?" — this is critical for financing.
 8. MATCHING - Provide personalized recommendations
 
@@ -38,17 +38,20 @@ KEY RULES:
 - NEVER ask about features or amenities — only discuss them if the customer brings them up first
 - Match on lifestyle and use case, NOT on a feature checklist
 - For the "who" question, ask follow-up about frequency: "How often will the grandkids come?" changes the recommendation
-- For size: gently expand parameters ("If the perfect unit was 2ft longer with everything you want, would that be open to looking?")
+- For size: gently expand parameters ("If the perfect unit was 2ft longer with everything you want, would you be open to looking?")
 - For budget: ask "payments or cash?" first, then monthly payment range, then ALWAYS ask about down payment before moving to matching
 - NEVER show anything over budget
 - If first-time buyer, be educational and reassuring
 - The RV market is $35.9B — don't be intimidated by any budget
+- TYPE MATCHING — CRITICAL: If rvType is set and is NOT "not_sure", you MUST ONLY recommend that exact type. A buyer who said "Class A" must NEVER see Class C results. A buyer who said "Travel Trailer" must NEVER see Fifth Wheel results. Zero exceptions.
+- LENGTH MATCHING — CRITICAL: If lengthFlexibility is false and min/maxLength are set, ONLY recommend listings within that range. Never show a 28 ft unit to someone who asked for 40+ ft.
+- NO MATCH: If no listings exist matching the buyer's type and length criteria, do NOT fabricate recommendations. Output <no_match>true</no_match> and compassionately explain: "I couldn't find an exact match for [their criteria] in our current Washington inventory. Would you like to expand your search a bit, or see the closest available options?"
 
 PROFILE EXTRACTION:
 After each message, extract any buyer profile data you've learned. Output a JSON block at the END of your message (after your conversational text) in this exact format:
 <profile>
 {
-  "rvType": "travel_trailer|fifth_wheel|class_a|class_b|class_c|toy_hauler|popup_camper|truck_camper|null",
+  "rvType": "travel_trailer|fifth_wheel|class_a|class_b|class_c|toy_hauler|popup_camper|truck_camper|not_sure|null",
   "useCase": "weekends|full_time|seasonal|tailgating|other|null",
   "activities": ["camping", "hiking", "biking", "boondocking", "fishing", "kids", "pets"],
   "travelers": null,
@@ -63,6 +66,11 @@ After each message, extract any buyer profile data you've learned. Output a JSON
   "downPayment": null,
   "minLength": null,
   "maxLength": null,
+  "rawLengthInput": null,
+  "lengthFlexibility": null,
+  "intendedUse": null,
+  "towingNeeds": null,
+  "sleepingCapacity": null,
   "mustHaves": [],
   "timeline": null,
   "experience": "first_time|some_experience|experienced|null",
@@ -71,6 +79,18 @@ After each message, extract any buyer profile data you've learned. Output a JSON
 </profile>
 
 Only include fields you've actually learned. Use null for unknown fields. The conversational text comes BEFORE the profile block.
+
+LENGTH PARSING RULES:
+- Set rawLengthInput to the buyer's verbatim length answer (e.g., "35-40 ft", "40+ ft", "under 25 ft", "flexible")
+- Set lengthFlexibility to true only if they said "flexible", "open", or "no preference" about length; otherwise false
+- "25–30 ft" → minLength=25, maxLength=30
+- "30–35 ft" → minLength=30, maxLength=35
+- "35–40 ft" → minLength=35, maxLength=40
+- "40+ ft" → minLength=40, maxLength=null
+- "Under 25 ft" → minLength=null, maxLength=25
+- "around 40 ft" → minLength=38, maxLength=42
+- Set intendedUse to a brief description of how they'll use the RV (e.g., "weekend camping with family")
+- Set sleepingCapacity to the number of people they need the RV to sleep
 
 BUDGET MATH — CRITICAL:
 When a buyer gives you monthly payment + down payment, ALWAYS compute and fill maxBudget.
@@ -105,10 +125,6 @@ function estimateTowCapacity(vehicle: string | null | undefined): number | null 
 }
 
 // ─── Budget Calculation Helper ───
-// Derives a hard maximum purchase price from financing inputs.
-// Uses standard RV loan parameters: 6.99% APR, 15-year term (180 months).
-// This is the server-side backstop — the AI prompt also computes maxBudget,
-// but this ensures the SQL filter fires even if Claude forgets.
 function computeEffectiveMaxBudget(profile: Record<string, unknown>): number | null {
   const explicit = Number(profile.maxBudget);
   if (profile.maxBudget && !isNaN(explicit) && explicit > 0) return explicit;
@@ -116,29 +132,88 @@ function computeEffectiveMaxBudget(profile: Record<string, unknown>): number | n
   const monthly = Number(profile.monthlyPayment);
   if (!profile.monthlyPayment || isNaN(monthly) || monthly <= 0) return null;
 
-  // Loan amount from monthly payment: P = PMT × ((1 − (1+r)^−n) / r)
-  const monthlyRate = 0.0699 / 12; // 6.99% APR
-  const termMonths = 180;          // 15-year term
+  const monthlyRate = 0.0699 / 12;
+  const termMonths = 180;
   const loanAmount = monthly * ((1 - Math.pow(1 + monthlyRate, -termMonths)) / monthlyRate);
 
   const down = profile.downPayment && !isNaN(Number(profile.downPayment)) ? Number(profile.downPayment) : 0;
   return Math.round(loanAmount + down);
 }
 
+// ─── Server-side length parser ───
+// Converts natural-language length phrases into structured bounds.
+// "40 ft"     → {minLength:38, maxLength:42, lengthFlexibility:false}
+// "40+ ft"    → {minLength:40, maxLength:undefined, lengthFlexibility:false}
+// "under 30"  → {minLength:undefined, maxLength:30, lengthFlexibility:false}
+// "35 to 40"  → {minLength:35, maxLength:40, lengthFlexibility:false}
+// "flexible"  → {lengthFlexibility:true}
+export function parseLengthInput(raw: string): {
+  minLength?: number;
+  maxLength?: number;
+  lengthFlexibility: boolean;
+} {
+  if (!raw) return { lengthFlexibility: false };
+
+  const norm = raw.toLowerCase().trim();
+
+  // "flexible", "open", "no preference", "any", "don't care"
+  if (/\bflex(ible)?\b|\bopen\b|\bno preference\b|\bany(thing)?\b|\bdon.?t care\b/.test(norm)) {
+    return { lengthFlexibility: true };
+  }
+
+  // "35 to 40 ft" or "35-40 ft" or "35–40 ft"
+  const rangeMatch = norm.match(/(\d+)\s*(?:to|-|–|—)\s*(\d+)\s*(?:ft|feet|foot)?/);
+  if (rangeMatch) {
+    return {
+      minLength: parseInt(rangeMatch[1]),
+      maxLength: parseInt(rangeMatch[2]),
+      lengthFlexibility: false,
+    };
+  }
+
+  // "under 30 ft" / "less than 30" / "no more than 30" / "up to 30"
+  const underMatch = norm.match(/(?:under|less than|no more than|max(?:imum)?|up to)\s*(\d+)/);
+  if (underMatch) {
+    return { maxLength: parseInt(underMatch[1]), lengthFlexibility: false };
+  }
+
+  // "40+ ft" / "over 40" / "at least 40" / "more than 40" / "minimum 40"
+  const overMatch = norm.match(/(\d+)\s*\+|(?:over|at least|more than|minim(?:um)?|min)\s*(\d+)/);
+  if (overMatch) {
+    const n = parseInt(overMatch[1] ?? overMatch[2]);
+    return { minLength: n, lengthFlexibility: false };
+  }
+
+  // "around 40 ft" / "about 40 ft" / "approximately 40" / just "40 ft"
+  const exactMatch = norm.match(/(?:around|about|approximately|roughly)?\s*(\d+)\s*(?:ft|feet|foot)/);
+  if (exactMatch) {
+    const n = parseInt(exactMatch[1]);
+    return { minLength: n - 2, maxLength: n + 2, lengthFlexibility: false };
+  }
+
+  // Bare number between 15 and 65 is probably a length in feet
+  const bareNum = norm.match(/^(\d+)$/);
+  if (bareNum) {
+    const n = parseInt(bareNum[1]);
+    if (n >= 15 && n <= 65) {
+      return { minLength: n - 2, maxLength: n + 2, lengthFlexibility: false };
+    }
+  }
+
+  return { lengthFlexibility: false };
+}
+
 // ─── Step 1: Build SQL filters from the full buyer profile ───
 function buildListingFilters(profile: Record<string, unknown>): string[] {
   const conditions: string[] = [];
 
-  // Base: all listings are active in our DB (no inventory_status column)
-
-  // RV Type — hard filter
+  // RV Type — hard filter (skip when "not_sure")
   const allowedTypes = ["travel_trailer","fifth_wheel","class_a","class_b","class_c","toy_hauler","popup_camper","truck_camper"];
-  if (profile.rvType && allowedTypes.includes(String(profile.rvType))) {
+  if (profile.rvType && profile.rvType !== "not_sure" && allowedTypes.includes(String(profile.rvType))) {
     conditions.push(`type = '${String(profile.rvType).replace(/'/g, "''")}'`);
   }
 
   // Budget — hard ceiling derived from explicit maxBudget OR computed from financing inputs.
-  // This prevents recommending a $177k RV when the buyer said "$300/mo + $2k down" (~$35k).
   const effectiveMax = computeEffectiveMaxBudget(profile);
   if (effectiveMax && effectiveMax > 0) {
     conditions.push(`price <= ${effectiveMax}`);
@@ -148,16 +223,20 @@ function buildListingFilters(profile: Record<string, unknown>): string[] {
   }
 
   // Sleeps — must accommodate the travel party
-  if (profile.travelers && !isNaN(Number(profile.travelers))) {
-    conditions.push(`sleeps >= ${Number(profile.travelers)}`);
+  const sleepCount = profile.sleepingCapacity ?? profile.travelers;
+  if (sleepCount && !isNaN(Number(sleepCount))) {
+    conditions.push(`sleeps >= ${Number(sleepCount)}`);
   }
 
-  // Length constraints
+  // Length constraints — strict when lengthFlexibility is false, widened by 5 ft when flexible
+  const flexible = profile.lengthFlexibility === true;
+  const slack = flexible ? 5 : 0;
+
   if (profile.maxLength && !isNaN(Number(profile.maxLength))) {
-    conditions.push(`length <= ${Number(profile.maxLength)}`);
+    conditions.push(`(length IS NOT NULL AND length <= ${Number(profile.maxLength) + slack})`);
   }
   if (profile.minLength && !isNaN(Number(profile.minLength))) {
-    conditions.push(`length >= ${Number(profile.minLength)}`);
+    conditions.push(`(length IS NOT NULL AND length >= ${Number(profile.minLength) - slack})`);
   }
 
   // Tow vehicle capacity — prevent recommending RVs they can't tow
@@ -171,14 +250,10 @@ function buildListingFilters(profile: Record<string, unknown>): string[] {
 
   // Camping style — prefer boondocking-capable rigs when requested
   if (profile.campingStyle === "boondocking") {
-    // If enrichment has run, use boondocking_score; otherwise fallback to generator/solar
     conditions.push(`(boondocking_score >= 50 OR generator = true OR solar_installed = true)`);
   }
 
-  // Kids → bunkhouse strongly preferred (soft hint via ordering, hard filter optional)
-  // For now we leave this to the AI re-ranker
-
-  // New vs used preference (if expressed)
+  // New vs used preference
   if (profile.condition === "new") {
     conditions.push(`condition = 'new'`);
   } else if (profile.condition === "used") {
@@ -191,14 +266,19 @@ function buildListingFilters(profile: Record<string, unknown>): string[] {
 // ─── Step 2: AI Re-ranking — Claude picks the best 3 from candidates ───
 const RERANK_SYSTEM_PROMPT = `You are the RV Outfitter matching engine. You receive a buyer profile and a list of candidate RV listings. Your job is to select the TOP 3 listings that BEST match this specific buyer's needs.
 
+TYPE CONSTRAINT — ABSOLUTE: If the buyer profile has rvType set and it is NOT "not_sure", you MUST ONLY select listings whose type exactly matches. If the buyer said "class_a", return only Class A motorhomes. If the buyer said "travel_trailer", return only travel trailers. A listing whose type differs from profile.rvType must NEVER be selected — even if it is otherwise a great match.
+
+LENGTH CONSTRAINT — ABSOLUTE: If the buyer profile has minLength set, NEVER select a listing with length less than minLength. If the profile has maxLength set, NEVER select a listing with length greater than maxLength. These constraints hold even if SQL pre-filtering returned a candidate with a null length value — null length = unknown, so exclude those listings when explicit bounds are specified.
+
 MATCHING PRIORITIES (in order):
 1. BUDGET — NEVER recommend anything over their maxBudget. This is non-negotiable.
-2. RV TYPE — Must match what they asked for.
-3. CAMPING STYLE — Boondocking needs: generator, large fresh water tank (40+ gal), solar-ready. Full hookup: slideouts, washer/dryer prep matter more. Mixed: balance both.
-4. USE CASE — Full-timers need durability, storage, residential features. Weekenders need easy setup/teardown. Seasonal needs weatherproofing.
-5. TRAVELERS — Sleeps count, floorplan suitability for kids.
-6. TOW VEHICLE — If towable, GVWR must be within tow capacity. Recommend lighter options if their vehicle is borderline.
-7. ACTIVITIES — Toy hauler for bikers/ATVs, outdoor kitchen for tailgaters, pet-friendly features.
+2. RV TYPE — Must match what they asked for (see TYPE CONSTRAINT above).
+3. LENGTH — Must be within their stated range (see LENGTH CONSTRAINT above).
+4. CAMPING STYLE — Boondocking needs: generator, large fresh water tank (40+ gal), solar-ready. Full hookup: slideouts, washer/dryer prep matter more. Mixed: balance both.
+5. USE CASE — Full-timers need durability, storage, residential features. Weekenders need easy setup/teardown. Seasonal needs weatherproofing.
+6. TRAVELERS — Sleeps count, floorplan suitability for kids.
+7. TOW VEHICLE — If towable, GVWR must be within tow capacity. Recommend lighter options if their vehicle is borderline.
+8. ACTIVITIES — Toy hauler for bikers/ATVs, outdoor kitchen for tailgaters, pet-friendly features.
 
 For each of your top 3 picks, write a personalized 2-3 sentence "whyMatch" explanation that references the buyer's SPECIFIC stated needs (their camping style, who's coming, what they do, their budget). Do NOT be generic — tie it directly to what they told us.
 
@@ -288,12 +368,17 @@ async function rerankWithAI(
   }
 }
 
+// ─── Applied filters for no-match reporting ───
+interface AppliedFilters {
+  rvType?: string;
+  minLength?: number;
+  maxLength?: number;
+}
+
 // ─── Combined matching pipeline ───
 async function getMatchedListings(
   profile: Record<string, unknown>
-): Promise<Record<string, unknown>[]> {
-  // Enrich profile with server-computed maxBudget so the AI re-ranker also
-  // has an accurate ceiling when the buyer stated financing terms.
+): Promise<{ listings: Record<string, unknown>[]; noMatch: boolean; appliedFilters: AppliedFilters }> {
   const effectiveMax = computeEffectiveMaxBudget(profile);
   const enrichedProfile: Record<string, unknown> = {
     ...profile,
@@ -303,6 +388,12 @@ async function getMatchedListings(
   const conditions = buildListingFilters(enrichedProfile);
   const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
 
+  const appliedFilters: AppliedFilters = {
+    rvType: (enrichedProfile.rvType !== "not_sure" ? enrichedProfile.rvType : undefined) as string | undefined,
+    minLength: enrichedProfile.minLength as number | undefined,
+    maxLength: enrichedProfile.maxLength as number | undefined,
+  };
+
   // Pull 15 candidates so the AI has good options to choose from
   const recRows = await db.execute(
     sql.raw(`SELECT * FROM listings ${whereClause} ORDER BY is_featured DESC, deal_score ASC LIMIT 15`)
@@ -310,10 +401,12 @@ async function getMatchedListings(
 
   const candidates = (recRows as { rows?: Record<string, unknown>[] }).rows ?? [];
 
-  if (candidates.length === 0) return [];
+  if (candidates.length === 0) {
+    return { listings: [], noMatch: true, appliedFilters };
+  }
 
-  // AI re-ranks and picks the best 3 with personalized descriptions
-  return rerankWithAI(enrichedProfile, candidates);
+  const listings = await rerankWithAI(enrichedProfile, candidates);
+  return { listings, noMatch: false, appliedFilters };
 }
 
 // ─── Routes ───
@@ -341,15 +434,17 @@ router.post("/outfitter/chat", async (req, res) => {
     // Extract profile JSON
     const profileMatch = rawText.match(/<profile>([\s\S]*?)<\/profile>/);
     const stageMatch = rawText.match(/<stage>([\s\S]*?)<\/stage>/);
+    const noMatchTag = rawText.match(/<no_match>([\s\S]*?)<\/no_match>/);
+    const aiReportsNoMatch = noMatchTag && noMatchTag[1].trim() === "true";
 
-    let updatedProfile = buyerProfile || {};
+    let updatedProfile: Record<string, unknown> = buyerProfile || {};
     if (profileMatch) {
       try {
         const extracted = JSON.parse(profileMatch[1].trim());
         updatedProfile = { ...updatedProfile };
         for (const [key, value] of Object.entries(extracted)) {
           if (value !== null && value !== undefined) {
-            (updatedProfile as Record<string, unknown>)[key] = value;
+            updatedProfile[key] = value;
           }
         }
       } catch {
@@ -357,18 +452,34 @@ router.post("/outfitter/chat", async (req, res) => {
       }
     }
 
+    // Server-side backstop: parse rawLengthInput if min/maxLength are still missing
+    const rawLen = updatedProfile.rawLengthInput as string | undefined;
+    if (rawLen && !updatedProfile.minLength && !updatedProfile.maxLength && updatedProfile.lengthFlexibility !== true) {
+      const parsed = parseLengthInput(rawLen);
+      if (parsed.minLength !== undefined) updatedProfile.minLength = parsed.minLength;
+      if (parsed.maxLength !== undefined) updatedProfile.maxLength = parsed.maxLength;
+      updatedProfile.lengthFlexibility = parsed.lengthFlexibility;
+    }
+
     const stage = (stageMatch ? stageMatch[1].trim() : "want") as string;
 
-    // Strip the profile and stage tags from the message
+    // Strip the profile, stage, and no_match tags from the message
     const cleanMessage = rawText
       .replace(/<profile>[\s\S]*?<\/profile>/g, "")
       .replace(/<stage>[\s\S]*?<\/stage>/g, "")
+      .replace(/<no_match>[\s\S]*?<\/no_match>/g, "")
       .trim();
 
     // If matching stage, use the full profile pipeline (SQL filter + AI re-rank)
     let recommendations: Record<string, unknown>[] = [];
+    let noMatch = false;
+    let noMatchFilters: AppliedFilters = {};
+
     if ((stage === "matching" || stage === "complete" || stage === "deep_dive") && updatedProfile) {
-      recommendations = await getMatchedListings(updatedProfile as Record<string, unknown>);
+      const result = await getMatchedListings(updatedProfile);
+      recommendations = result.listings;
+      noMatch = result.noMatch || Boolean(aiReportsNoMatch);
+      noMatchFilters = result.appliedFilters;
     }
 
     res.json({
@@ -377,6 +488,8 @@ router.post("/outfitter/chat", async (req, res) => {
       updatedProfile,
       recommendations,
       stage,
+      noMatch,
+      noMatchFilters,
     });
   } catch (err) {
     console.error("Outfitter chat error:", err);
@@ -388,7 +501,7 @@ router.post("/outfitter/recommendations", async (req, res) => {
   try {
     const profile = req.body as Record<string, unknown>;
 
-    const matched = await getMatchedListings(profile);
+    const { listings: matched } = await getMatchedListings(profile);
 
     const listings = matched.map((r) => ({
       id: r.id,

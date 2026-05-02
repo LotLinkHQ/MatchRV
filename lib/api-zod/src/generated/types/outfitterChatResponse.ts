@@ -9,10 +9,18 @@ import type { BuyerProfile } from "./buyerProfile";
 import type { Listing } from "./listing";
 import type { OutfitterChatResponseStage } from "./outfitterChatResponseStage";
 
+export interface NoMatchFilters {
+  rvType?: string;
+  minLength?: number;
+  maxLength?: number;
+}
+
 export interface OutfitterChatResponse {
   message: string;
   sessionId: string;
   updatedProfile?: BuyerProfile;
   recommendations?: Listing[];
   stage: OutfitterChatResponseStage;
+  noMatch?: boolean;
+  noMatchFilters?: NoMatchFilters;
 }

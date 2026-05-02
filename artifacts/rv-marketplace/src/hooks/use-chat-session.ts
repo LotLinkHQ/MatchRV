@@ -19,6 +19,12 @@ function expandShorthands(text: string): string {
   return result;
 }
 
+export interface NoMatchFilters {
+  rvType?: string;
+  minLength?: number;
+  maxLength?: number;
+}
+
 export function useChatSession() {
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
@@ -30,6 +36,8 @@ export function useChatSession() {
   const [profile, setProfile] = useState<BuyerProfile>({});
   const [recommendations, setRecommendations] = useState<Listing[]>([]);
   const [stage, setStage] = useState<string>("greeting");
+  const [noMatch, setNoMatch] = useState(false);
+  const [noMatchFilters, setNoMatchFilters] = useState<NoMatchFilters>({});
   
   const chatMutation = useOutfitterChat();
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -47,6 +55,8 @@ export function useChatSession() {
     if (!rawContent.trim() || chatMutation.isPending) return;
 
     const content = expandShorthands(rawContent);
+    // Reset noMatch when user sends a new message
+    setNoMatch(false);
     const userMsg: ChatMessage = { role: "user", content };
     const newMessages = [...messages, userMsg];
     setMessages(newMessages);
@@ -66,7 +76,6 @@ export function useChatSession() {
         if (response.sessionId) setSessionId(response.sessionId);
         if (response.updatedProfile) {
           setProfile(response.updatedProfile);
-          // Persist profile + conversation to localStorage so listing pages can attach it to leads
           try {
             localStorage.setItem("rv_outfitter_session", JSON.stringify({
               sessionId: response.sessionId ?? sessionId,
@@ -77,6 +86,10 @@ export function useChatSession() {
           } catch { /* ignore */ }
         }
         if (response.recommendations) setRecommendations(response.recommendations);
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const res = response as any;
+        if (res.noMatch !== undefined) setNoMatch(Boolean(res.noMatch));
+        if (res.noMatchFilters) setNoMatchFilters(res.noMatchFilters);
         if (response.stage) {
           setStage(response.stage);
           const shouldTrack = (response.stage === "matching" || response.stage === "complete")
@@ -98,7 +111,6 @@ export function useChatSession() {
         }
       } catch (error) {
         if (attemptsLeft > 1) {
-          // Wait briefly then retry automatically
           await new Promise(resolve => setTimeout(resolve, 1500));
           return attemptRequest(attemptsLeft - 1);
         }
@@ -120,6 +132,8 @@ export function useChatSession() {
     profile,
     recommendations,
     stage,
+    noMatch,
+    noMatchFilters,
     messagesEndRef
   };
 }

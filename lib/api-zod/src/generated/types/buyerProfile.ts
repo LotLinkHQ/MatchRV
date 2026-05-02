@@ -22,8 +22,14 @@ export interface BuyerProfile {
   minBudget?: number;
   maxBudget?: number;
   monthlyPayment?: number;
+  downPayment?: number;
   minLength?: number;
   maxLength?: number;
+  rawLengthInput?: string;
+  lengthFlexibility?: boolean;
+  intendedUse?: string;
+  towingNeeds?: string;
+  sleepingCapacity?: number;
   mustHaves?: string[];
   timeline?: string;
   experience?: BuyerProfileExperience;
