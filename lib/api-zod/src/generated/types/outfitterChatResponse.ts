@@ -15,6 +15,22 @@ export interface NoMatchFilters {
   maxLength?: number;
 }
 
+export type ExpansionSuggestionAction =
+  (typeof ExpansionSuggestionAction)[keyof typeof ExpansionSuggestionAction];
+
+export const ExpansionSuggestionAction = {
+  expand_range: "expand_range",
+  show_closest: "show_closest",
+  change_type: "change_type",
+  start_over: "start_over",
+} as const;
+
+export interface ExpansionSuggestion {
+  action: ExpansionSuggestionAction;
+  label: string;
+  message: string | null;
+}
+
 export interface OutfitterChatResponse {
   message: string;
   sessionId: string;
@@ -23,4 +39,5 @@ export interface OutfitterChatResponse {
   stage: OutfitterChatResponseStage;
   noMatch?: boolean;
   noMatchFilters?: NoMatchFilters;
+  expansionSuggestions?: ExpansionSuggestion[];
 }

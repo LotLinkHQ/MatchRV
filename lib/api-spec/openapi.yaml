@@ -751,6 +751,26 @@ components:
         maxLength:
           type: number
 
+    ExpansionSuggestion:
+      type: object
+      properties:
+        action:
+          type: string
+          enum:
+            - expand_range
+            - show_closest
+            - change_type
+            - start_over
+        label:
+          type: string
+        message:
+          type: string
+          nullable: true
+      required:
+        - action
+        - label
+        - message
+
     OutfitterChatResponse:
       type: object
       properties:
@@ -782,6 +802,10 @@ components:
           type: boolean
         noMatchFilters:
           $ref: "#/components/schemas/NoMatchFilters"
+        expansionSuggestions:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExpansionSuggestion"
       required:
         - message
         - sessionId

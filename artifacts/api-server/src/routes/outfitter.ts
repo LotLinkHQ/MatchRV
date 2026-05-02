@@ -391,14 +391,14 @@ function buildExpansionSuggestions(filters: AppliedFilters): ExpansionSuggestion
     const rangeDesc = lo != null && hi != null ? `${lo}–${hi} ft` : lo != null ? `${lo}+ ft` : `under ${hi} ft`;
     suggestions.push({
       action: "expand_range",
-      label: "Expand range",
+      label: "Expand to wider range",
       message: `Please expand my length criteria to ${rangeDesc} and show me the closest available matches.`,
     });
   }
 
   suggestions.push({
     action: "show_closest",
-    label: "Show closest",
+    label: "Show closest matches",
     message: "Show me the closest available options even if they don't exactly match my criteria — I'm open to seeing what's near my request.",
   });
 
