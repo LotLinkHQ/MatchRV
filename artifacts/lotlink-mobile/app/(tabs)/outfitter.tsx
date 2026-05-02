@@ -65,6 +65,18 @@ function genId() {
   return Date.now().toString() + Math.random().toString(36).substr(2, 6);
 }
 
+function expandShorthands(text: string): string {
+  let result = text.replace(/\b(\d+(?:\.\d+)?)\s*[kK]\b/g, (_m: string, n: string) => {
+    const val = Math.round(parseFloat(n) * 1_000);
+    return `$${val.toLocaleString("en-US")}`;
+  });
+  result = result.replace(/\b(\d+(?:\.\d+)?)\s*[mM]\b/g, (_m: string, n: string) => {
+    const val = Math.round(parseFloat(n) * 1_000_000);
+    return `$${val.toLocaleString("en-US")}`;
+  });
+  return result;
+}
+
 const INITIAL_MESSAGE: Message = {
   id: "intro",
   role: "assistant",
@@ -192,9 +204,10 @@ export default function OutfitterScreen() {
   const bottomInset = Platform.OS === "web" ? 34 : insets.bottom;
 
   const sendMessage = useCallback(async () => {
-    const text = input.trim();
-    if (!text || isSending) return;
+    const raw = input.trim();
+    if (!raw || isSending) return;
 
+    const text = expandShorthands(raw);
     const userMsg: Message = { id: genId(), role: "user", content: text };
     setInput("");
     setIsSending(true);

@@ -3,6 +3,22 @@ import { useOutfitterChat } from "@workspace/api-client-react";
 import type { ChatMessage, BuyerProfile, Listing } from "@workspace/api-client-react/src/generated/api.schemas";
 import { trackEvent } from "@/lib/analytics";
 
+/**
+ * Expand shorthand number notation before sending to the AI.
+ * "30k" → "$30,000", "1.5m" → "$1,500,000", "50K budget" → "$50,000 budget"
+ */
+function expandShorthands(text: string): string {
+  let result = text.replace(/\b(\d+(?:\.\d+)?)\s*[kK]\b/g, (_m, n) => {
+    const val = Math.round(parseFloat(n) * 1_000);
+    return `$${val.toLocaleString("en-US")}`;
+  });
+  result = result.replace(/\b(\d+(?:\.\d+)?)\s*[mM]\b/g, (_m, n) => {
+    const val = Math.round(parseFloat(n) * 1_000_000);
+    return `$${val.toLocaleString("en-US")}`;
+  });
+  return result;
+}
+
 export function useChatSession() {
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
@@ -27,9 +43,10 @@ export function useChatSession() {
     scrollToBottom();
   }, [messages, chatMutation.isPending]);
 
-  const sendMessage = useCallback(async (content: string) => {
-    if (!content.trim() || chatMutation.isPending) return;
+  const sendMessage = useCallback(async (rawContent: string) => {
+    if (!rawContent.trim() || chatMutation.isPending) return;
 
+    const content = expandShorthands(rawContent);
     const userMsg: ChatMessage = { role: "user", content };
     const newMessages = [...messages, userMsg];
     setMessages(newMessages);
