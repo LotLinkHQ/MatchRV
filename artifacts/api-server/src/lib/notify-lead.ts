@@ -178,6 +178,71 @@ async function sendEmail(payload: LeadPayload): Promise<void> {
   });
 }
 
+// ----- CRM Failure Alert -----
+async function sendCrmFailureAlert(payload: LeadPayload, errorMessage: string): Promise<void> {
+  const adminPanelUrl = process.env.ADMIN_PANEL_URL ?? `https://${process.env.REPLIT_DEV_DOMAIN ?? "your-app.replit.app"}/admin/leads`;
+  const leadIdLabel = payload.buyerLeadId ?? payload.scraperLeadId ?? payload.leadId ?? "unknown";
+  const leadName = payload.contactName ?? "Unknown";
+  const leadEmail = payload.contactEmail ?? "—";
+
+  await Promise.allSettled([
+    // Email alert
+    getSendGridClient()
+      .then(({ client, fromEmail }) =>
+        client.send({
+          to: "jonathan@matchrv.com",
+          from: fromEmail,
+          subject: `⚠️ CRM Sync Failed — Lead #${leadIdLabel} (${leadName})`,
+          html: `
+            <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#111">
+              <div style="background:#dc2626;padding:20px 24px;border-radius:8px 8px 0 0">
+                <h1 style="color:#fff;margin:0;font-size:20px">CRM Sync Permanently Failed</h1>
+                <p style="color:#fecaca;margin:4px 0 0">All retry attempts exhausted — manual action required</p>
+              </div>
+              <div style="border:1px solid #e2e8f0;border-top:none;padding:24px;border-radius:0 0 8px 8px">
+                <h3 style="color:#dc2626;margin-top:0">Lead Details</h3>
+                <table style="border-collapse:collapse;width:100%">
+                  <tr><td style="padding:4px 8px;font-weight:600;width:140px">Lead ID</td><td style="padding:4px 8px">#${leadIdLabel}</td></tr>
+                  <tr><td style="padding:4px 8px;font-weight:600">Name</td><td style="padding:4px 8px">${leadName}</td></tr>
+                  <tr><td style="padding:4px 8px;font-weight:600">Email</td><td style="padding:4px 8px">${leadEmail}</td></tr>
+                  <tr><td style="padding:4px 8px;font-weight:600">Source</td><td style="padding:4px 8px">${payload.leadSource}</td></tr>
+                </table>
+                <h3 style="color:#dc2626;margin-top:24px">Error</h3>
+                <p style="background:#fef2f2;padding:12px;border-radius:6px;font-family:monospace;font-size:13px;white-space:pre-wrap">${errorMessage}</p>
+                <p style="margin-top:24px">
+                  <a href="${adminPanelUrl}" style="background:#1a56db;color:#fff;padding:10px 20px;border-radius:6px;text-decoration:none;font-weight:600">
+                    View Lead in Admin Panel
+                  </a>
+                </p>
+              </div>
+            </div>`,
+        })
+      )
+      .catch((err) => console.error("[notifyLead] CRM failure email alert failed:", err)),
+
+    // SMS alert
+    (async () => {
+      const smsAlertTo = process.env.SMS_ALERT_TO;
+      if (!smsAlertTo) {
+        console.warn("[notifyLead] SMS_ALERT_TO not set — skipping CRM failure SMS alert");
+        return;
+      }
+      const { accountSid, apiKey, apiKeySecret, fromNumber } = await getTwilioCredentials();
+      const client = twilio(apiKey, apiKeySecret, { accountSid });
+      await client.messages.create({
+        to: smsAlertTo,
+        from: fromNumber,
+        body:
+          `⚠️ CRM Sync Failed!\n` +
+          `Lead #${leadIdLabel} — ${leadName}\n` +
+          `Email: ${leadEmail}\n` +
+          `Error: ${errorMessage.slice(0, 100)}${errorMessage.length > 100 ? "…" : ""}\n` +
+          `Admin: ${adminPanelUrl}`,
+      });
+    })().catch((err) => console.error("[notifyLead] CRM failure SMS alert failed:", err)),
+  ]);
+}
+
 // ----- CRM POST (with retry + DB status tracking) -----
 const CRM_MAX_ATTEMPTS = 3;
 const CRM_BACKOFF_BASE_MS = 2000;
@@ -267,6 +332,9 @@ export async function postToCrm(payload: LeadPayload): Promise<void> {
 
   if (!crmPosted) {
     console.error(`[notifyLead] CRM sync permanently failed after ${CRM_MAX_ATTEMPTS} attempts: ${lastError?.message}`);
+    await sendCrmFailureAlert(payload, lastError?.message ?? "Unknown error").catch((alertErr) =>
+      console.error("[notifyLead] Failed to send CRM failure alert:", alertErr)
+    );
   }
 
   if (payload.buyerLeadId != null) {
