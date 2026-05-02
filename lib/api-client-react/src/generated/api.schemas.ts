@@ -155,8 +155,14 @@ export interface BuyerProfile {
   minBudget?: number;
   maxBudget?: number;
   monthlyPayment?: number;
+  downPayment?: number;
   minLength?: number;
   maxLength?: number;
+  rawLengthInput?: string;
+  lengthFlexibility?: boolean;
+  intendedUse?: string;
+  towingNeeds?: string;
+  sleepingCapacity?: number;
   mustHaves?: string[];
   timeline?: string;
   experience?: BuyerProfileExperience;
@@ -186,12 +192,27 @@ export const OutfitterChatResponseStage = {
   complete: "complete",
 } as const;
 
+export interface NoMatchFilters {
+  rvType?: string;
+  minLength?: number;
+  maxLength?: number;
+}
+
+export interface ExpansionSuggestion {
+  action: "expand_range" | "show_closest" | "change_type" | "start_over";
+  label: string;
+  message: string | null;
+}
+
 export interface OutfitterChatResponse {
   message: string;
   sessionId: string;
   updatedProfile?: BuyerProfile;
   recommendations?: Listing[];
   stage: OutfitterChatResponseStage;
+  noMatch?: boolean;
+  noMatchFilters?: NoMatchFilters;
+  expansionSuggestions?: ExpansionSuggestion[];
 }
 
 export interface RecommendationsResponse {

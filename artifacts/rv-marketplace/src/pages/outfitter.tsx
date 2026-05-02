@@ -7,6 +7,7 @@ import { formatCurrency, formatRvType } from "@/lib/utils";
 import { trackEvent } from "@/lib/analytics";
 import { useAppAuth } from "@/contexts/auth-context";
 import type { BuyerProfile } from "@workspace/api-client-react/src/generated/api.schemas";
+import type { ExpansionSuggestion } from "@/hooks/use-chat-session";
 
 // ── Client-side budget helper (mirrors server formula) ──────────────────────
 function computeMaxBudget(prof: BuyerProfile): number | null {
@@ -41,10 +42,20 @@ function getMatchBadges(listing: Record<string, unknown>, prof: BuyerProfile): s
   const maxB = computeMaxBudget(prof);
   if (maxB && Number(listing.price) <= maxB) badges.push("Within budget ✓");
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const needed = (prof as any).sleepingCapacity ?? prof.travelers;
+  const needed = prof.sleepingCapacity ?? prof.travelers;
   if (needed && Number(listing.sleeps) >= Number(needed)) {
     badges.push(`Sleeps ${listing.sleeps} ✓`);
+  }
+
+  if (prof.useCase && prof.useCase !== "other") {
+    const useCaseLabel: Record<string, string> = {
+      weekends: "Weekend-ready ✓",
+      full_time: "Full-time ✓",
+      seasonal: "Seasonal ✓",
+      tailgating: "Tailgating ✓",
+    };
+    const label = useCaseLabel[prof.useCase];
+    if (label) badges.push(label);
   }
 
   return badges.slice(0, 4);
@@ -73,7 +84,7 @@ const LENGTH_RANGES = [
 ];
 
 export function Outfitter() {
-  const { messages, sendMessage, isTyping, profile, recommendations, stage, noMatch, noMatchFilters, messagesEndRef } = useChatSession();
+  const { messages, sendMessage, isTyping, profile, recommendations, stage, noMatch, noMatchFilters, expansionSuggestions, messagesEndRef } = useChatSession();
   const { isAuthenticated, login, isSaved, toggleSave } = useAppAuth();
   const [input, setInput] = useState("");
 
@@ -218,7 +229,21 @@ export function Outfitter() {
     setForkChoice("matches");
   }
 
-  // ── No-match action handlers ─────────────────────────────────────────────
+  // ── No-match action handlers — driven by server expansionSuggestions ───────
+  function handleExpansionAction(suggestion: ExpansionSuggestion) {
+    if (suggestion.action === "start_over") {
+      window.location.reload();
+      return;
+    }
+    if (suggestion.action === "change_type") {
+      setRvTypeSubmitted(false);
+    }
+    if (suggestion.message) {
+      sendMessage(suggestion.message);
+    }
+  }
+
+  // Fallback handlers used when expansionSuggestions is empty (no server response yet)
   function handleExpandRange() {
     sendMessage("Please expand the length range by 10 ft on each side and show me the closest available matches.");
   }
@@ -497,24 +522,46 @@ export function Outfitter() {
                       <p className="text-sm text-[#6b4400] mb-4">
                         We couldn't find a <span className="font-semibold">{noMatchDescription}</span> in our current Washington inventory. Let's try adjusting your criteria.
                       </p>
-                      <div className="grid grid-cols-2 gap-2">
-                        <button onClick={handleExpandRange}
-                          className="flex items-center gap-1.5 justify-center bg-white border border-[#ffe08b] rounded-xl px-3 py-2.5 text-xs font-bold text-[#924c00] hover:bg-[#ffe08b]/30 transition-colors">
-                          <RefreshCw className="w-3.5 h-3.5" /> Expand range
-                        </button>
-                        <button onClick={handleShowClosest}
-                          className="flex items-center gap-1.5 justify-center bg-white border border-[#ffe08b] rounded-xl px-3 py-2.5 text-xs font-bold text-[#924c00] hover:bg-[#ffe08b]/30 transition-colors">
-                          <Search className="w-3.5 h-3.5" /> Show closest
-                        </button>
-                        <button onClick={handleChangeType}
-                          className="flex items-center gap-1.5 justify-center bg-white border border-[#ffe08b] rounded-xl px-3 py-2.5 text-xs font-bold text-[#924c00] hover:bg-[#ffe08b]/30 transition-colors">
-                          <Sparkles className="w-3.5 h-3.5" /> Change RV type
-                        </button>
-                        <button onClick={() => window.location.reload()}
-                          className="flex items-center gap-1.5 justify-center bg-[#924c00] rounded-xl px-3 py-2.5 text-xs font-bold text-white hover:bg-[#7a3e00] transition-colors">
-                          Start over
-                        </button>
-                      </div>
+                      {/* Server-driven action buttons — fall back to hardcoded handlers if suggestions not yet loaded */}
+                      {expansionSuggestions.length > 0 ? (
+                        <div className="grid grid-cols-2 gap-2">
+                          {expansionSuggestions.map((s) => (
+                            <button
+                              key={s.action}
+                              onClick={() => handleExpansionAction(s)}
+                              className={
+                                s.action === "start_over"
+                                  ? "flex items-center gap-1.5 justify-center bg-[#924c00] rounded-xl px-3 py-2.5 text-xs font-bold text-white hover:bg-[#7a3e00] transition-colors"
+                                  : "flex items-center gap-1.5 justify-center bg-white border border-[#ffe08b] rounded-xl px-3 py-2.5 text-xs font-bold text-[#924c00] hover:bg-[#ffe08b]/30 transition-colors"
+                              }
+                            >
+                              {s.action === "expand_range" && <RefreshCw className="w-3.5 h-3.5" />}
+                              {s.action === "show_closest" && <Search className="w-3.5 h-3.5" />}
+                              {s.action === "change_type" && <Sparkles className="w-3.5 h-3.5" />}
+                              {s.label}
+                            </button>
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="grid grid-cols-2 gap-2">
+                          <button onClick={handleExpandRange}
+                            className="flex items-center gap-1.5 justify-center bg-white border border-[#ffe08b] rounded-xl px-3 py-2.5 text-xs font-bold text-[#924c00] hover:bg-[#ffe08b]/30 transition-colors">
+                            <RefreshCw className="w-3.5 h-3.5" /> Expand range
+                          </button>
+                          <button onClick={handleShowClosest}
+                            className="flex items-center gap-1.5 justify-center bg-white border border-[#ffe08b] rounded-xl px-3 py-2.5 text-xs font-bold text-[#924c00] hover:bg-[#ffe08b]/30 transition-colors">
+                            <Search className="w-3.5 h-3.5" /> Show closest
+                          </button>
+                          <button onClick={handleChangeType}
+                            className="flex items-center gap-1.5 justify-center bg-white border border-[#ffe08b] rounded-xl px-3 py-2.5 text-xs font-bold text-[#924c00] hover:bg-[#ffe08b]/30 transition-colors">
+                            <Sparkles className="w-3.5 h-3.5" /> Change RV type
+                          </button>
+                          <button onClick={() => window.location.reload()}
+                            className="flex items-center gap-1.5 justify-center bg-[#924c00] rounded-xl px-3 py-2.5 text-xs font-bold text-white hover:bg-[#7a3e00] transition-colors">
+                            Start over
+                          </button>
+                        </div>
+                      )}
                     </div>
                   </div>
                 )}

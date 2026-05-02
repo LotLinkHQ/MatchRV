@@ -368,17 +368,64 @@ async function rerankWithAI(
   }
 }
 
-// ─── Applied filters for no-match reporting ───
+// ─── Applied filters and expansion suggestions for no-match reporting ───
 interface AppliedFilters {
   rvType?: string;
   minLength?: number;
   maxLength?: number;
 }
 
+interface ExpansionSuggestion {
+  action: "expand_range" | "show_closest" | "change_type" | "start_over";
+  label: string;
+  message: string | null;
+}
+
+function buildExpansionSuggestions(filters: AppliedFilters): ExpansionSuggestion[] {
+  const suggestions: ExpansionSuggestion[] = [];
+
+  // Expand range only makes sense if a length bound exists
+  if (filters.minLength || filters.maxLength) {
+    const lo = filters.minLength != null ? filters.minLength - 10 : undefined;
+    const hi = filters.maxLength != null ? filters.maxLength + 10 : undefined;
+    const rangeDesc = lo != null && hi != null ? `${lo}–${hi} ft` : lo != null ? `${lo}+ ft` : `under ${hi} ft`;
+    suggestions.push({
+      action: "expand_range",
+      label: "Expand range",
+      message: `Please expand my length criteria to ${rangeDesc} and show me the closest available matches.`,
+    });
+  }
+
+  suggestions.push({
+    action: "show_closest",
+    label: "Show closest",
+    message: "Show me the closest available options even if they don't exactly match my criteria — I'm open to seeing what's near my request.",
+  });
+
+  suggestions.push({
+    action: "change_type",
+    label: "Change RV type",
+    message: "Let me reconsider my RV type. What other types would work well for my needs?",
+  });
+
+  suggestions.push({
+    action: "start_over",
+    label: "Start over",
+    message: null, // null signals the client to reload
+  });
+
+  return suggestions;
+}
+
 // ─── Combined matching pipeline ───
 async function getMatchedListings(
   profile: Record<string, unknown>
-): Promise<{ listings: Record<string, unknown>[]; noMatch: boolean; appliedFilters: AppliedFilters }> {
+): Promise<{
+  listings: Record<string, unknown>[];
+  noMatch: boolean;
+  appliedFilters: AppliedFilters;
+  expansionSuggestions: ExpansionSuggestion[];
+}> {
   const effectiveMax = computeEffectiveMaxBudget(profile);
   const enrichedProfile: Record<string, unknown> = {
     ...profile,
@@ -402,11 +449,16 @@ async function getMatchedListings(
   const candidates = (recRows as { rows?: Record<string, unknown>[] }).rows ?? [];
 
   if (candidates.length === 0) {
-    return { listings: [], noMatch: true, appliedFilters };
+    return {
+      listings: [],
+      noMatch: true,
+      appliedFilters,
+      expansionSuggestions: buildExpansionSuggestions(appliedFilters),
+    };
   }
 
   const listings = await rerankWithAI(enrichedProfile, candidates);
-  return { listings, noMatch: false, appliedFilters };
+  return { listings, noMatch: false, appliedFilters, expansionSuggestions: [] };
 }
 
 // ─── Routes ───
@@ -452,13 +504,21 @@ router.post("/outfitter/chat", async (req, res) => {
       }
     }
 
-    // Server-side backstop: parse rawLengthInput if min/maxLength are still missing
+    // Server-side backstop: parse rawLengthInput to fill any missing min/maxLength bounds.
+    // Runs whenever rawLengthInput is set and lengthFlexibility is not already true —
+    // populates whichever of minLength / maxLength the AI left empty.
     const rawLen = updatedProfile.rawLengthInput as string | undefined;
-    if (rawLen && !updatedProfile.minLength && !updatedProfile.maxLength && updatedProfile.lengthFlexibility !== true) {
+    if (rawLen && updatedProfile.lengthFlexibility !== true) {
       const parsed = parseLengthInput(rawLen);
-      if (parsed.minLength !== undefined) updatedProfile.minLength = parsed.minLength;
-      if (parsed.maxLength !== undefined) updatedProfile.maxLength = parsed.maxLength;
-      updatedProfile.lengthFlexibility = parsed.lengthFlexibility;
+      if (!updatedProfile.minLength && parsed.minLength !== undefined) {
+        updatedProfile.minLength = parsed.minLength;
+      }
+      if (!updatedProfile.maxLength && parsed.maxLength !== undefined) {
+        updatedProfile.maxLength = parsed.maxLength;
+      }
+      if (updatedProfile.lengthFlexibility === null || updatedProfile.lengthFlexibility === undefined) {
+        updatedProfile.lengthFlexibility = parsed.lengthFlexibility;
+      }
     }
 
     const stage = (stageMatch ? stageMatch[1].trim() : "want") as string;
@@ -474,12 +534,14 @@ router.post("/outfitter/chat", async (req, res) => {
     let recommendations: Record<string, unknown>[] = [];
     let noMatch = false;
     let noMatchFilters: AppliedFilters = {};
+    let expansionSuggestions: ExpansionSuggestion[] = [];
 
     if ((stage === "matching" || stage === "complete" || stage === "deep_dive") && updatedProfile) {
       const result = await getMatchedListings(updatedProfile);
       recommendations = result.listings;
       noMatch = result.noMatch || Boolean(aiReportsNoMatch);
       noMatchFilters = result.appliedFilters;
+      expansionSuggestions = result.expansionSuggestions;
     }
 
     res.json({
@@ -490,6 +552,7 @@ router.post("/outfitter/chat", async (req, res) => {
       stage,
       noMatch,
       noMatchFilters,
+      expansionSuggestions,
     });
   } catch (err) {
     console.error("Outfitter chat error:", err);

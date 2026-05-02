@@ -1,7 +1,15 @@
 import { useState, useCallback, useRef, useEffect } from "react";
 import { useOutfitterChat } from "@workspace/api-client-react";
-import type { ChatMessage, BuyerProfile, Listing } from "@workspace/api-client-react/src/generated/api.schemas";
+import type {
+  ChatMessage,
+  BuyerProfile,
+  Listing,
+  NoMatchFilters,
+  ExpansionSuggestion,
+} from "@workspace/api-client-react/src/generated/api.schemas";
 import { trackEvent } from "@/lib/analytics";
+
+export type { NoMatchFilters, ExpansionSuggestion };
 
 /**
  * Expand shorthand number notation before sending to the AI.
@@ -19,12 +27,6 @@ function expandShorthands(text: string): string {
   return result;
 }
 
-export interface NoMatchFilters {
-  rvType?: string;
-  minLength?: number;
-  maxLength?: number;
-}
-
 export function useChatSession() {
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
@@ -38,6 +40,7 @@ export function useChatSession() {
   const [stage, setStage] = useState<string>("greeting");
   const [noMatch, setNoMatch] = useState(false);
   const [noMatchFilters, setNoMatchFilters] = useState<NoMatchFilters>({});
+  const [expansionSuggestions, setExpansionSuggestions] = useState<ExpansionSuggestion[]>([]);
   
   const chatMutation = useOutfitterChat();
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -55,8 +58,9 @@ export function useChatSession() {
     if (!rawContent.trim() || chatMutation.isPending) return;
 
     const content = expandShorthands(rawContent);
-    // Reset noMatch when user sends a new message
+    // Reset noMatch state when user sends a new message
     setNoMatch(false);
+    setExpansionSuggestions([]);
     const userMsg: ChatMessage = { role: "user", content };
     const newMessages = [...messages, userMsg];
     setMessages(newMessages);
@@ -86,10 +90,9 @@ export function useChatSession() {
           } catch { /* ignore */ }
         }
         if (response.recommendations) setRecommendations(response.recommendations);
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const res = response as any;
-        if (res.noMatch !== undefined) setNoMatch(Boolean(res.noMatch));
-        if (res.noMatchFilters) setNoMatchFilters(res.noMatchFilters);
+        if (response.noMatch !== undefined) setNoMatch(Boolean(response.noMatch));
+        if (response.noMatchFilters) setNoMatchFilters(response.noMatchFilters);
+        if (response.expansionSuggestions) setExpansionSuggestions(response.expansionSuggestions);
         if (response.stage) {
           setStage(response.stage);
           const shouldTrack = (response.stage === "matching" || response.stage === "complete")
@@ -134,6 +137,7 @@ export function useChatSession() {
     stage,
     noMatch,
     noMatchFilters,
+    expansionSuggestions,
     messagesEndRef
   };
 }
