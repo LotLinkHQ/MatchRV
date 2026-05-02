@@ -67,6 +67,7 @@ interface Lead {
   leadSource: string;
   status: string;
   notes?: string;
+  crmSyncStatus?: string | null;
   createdAt: string;
 }
 
@@ -139,7 +140,17 @@ function useLeadsData(adminKey: string) {
     fetchLeads();
   };
 
-  return { leads, total, newCount, loading, statusFilter, setStatusFilter, refresh: fetchLeads, updateLeadStatus };
+  const retryCrmSync = async (id: number): Promise<{ ok: boolean; crmSyncStatus: string }> => {
+    const headers = { "x-admin-key": adminKey, "Content-Type": "application/json" };
+    const r = await fetch(`${BASE}api/admin/leads/${id}/retry-crm`, { method: "POST", headers });
+    const data = await r.json();
+    fetchLeads();
+    if (!r.ok && data.crmSyncStatus) return { ok: false, crmSyncStatus: data.crmSyncStatus };
+    if (!r.ok) throw new Error(data.message ?? "Retry failed");
+    return data;
+  };
+
+  return { leads, total, newCount, loading, statusFilter, setStatusFilter, refresh: fetchLeads, updateLeadStatus, retryCrmSync };
 }
 
 // ─── Constants ─────────────────────────────────────────────────────────────
@@ -174,7 +185,7 @@ export function Admin() {
   const [hasScraperData, setHasScraperData] = useState<boolean | null>(null);
 
   const { data, loading: analyticsLoading, refresh: refreshAnalytics } = useAdminData(authenticated ? adminKey : "", days);
-  const { leads, total, newCount, loading: leadsLoading, statusFilter, setStatusFilter, refresh: refreshLeads, updateLeadStatus } =
+  const { leads, total, newCount, loading: leadsLoading, statusFilter, setStatusFilter, refresh: refreshLeads, updateLeadStatus, retryCrmSync } =
     useLeadsData(authenticated ? adminKey : "");
 
   const handleLogin = (e: React.FormEvent) => {
@@ -326,6 +337,7 @@ export function Admin() {
             statusFilter={statusFilter}
             setStatusFilter={setStatusFilter}
             updateLeadStatus={updateLeadStatus}
+            retryCrmSync={retryCrmSync}
           />
         )}
         {activeTab === "analytics" && data && (
@@ -342,16 +354,19 @@ export function Admin() {
 // ─── Leads Tab ─────────────────────────────────────────────────────────────
 
 function LeadsTab({
-  leads, total, newCount, loading, statusFilter, setStatusFilter, updateLeadStatus
+  leads, total, newCount, loading, statusFilter, setStatusFilter, updateLeadStatus, retryCrmSync
 }: {
   leads: Lead[]; total: number; newCount: number; loading: boolean;
   statusFilter: string; setStatusFilter: (s: string) => void;
   updateLeadStatus: (id: number, status: string, notes?: string) => Promise<void>;
+  retryCrmSync: (id: number) => Promise<{ ok: boolean; crmSyncStatus: string }>;
 }) {
+  const crmFailedCount = leads.filter(l => l.crmSyncStatus === "failed").length;
+
   return (
     <div className="space-y-6">
       {/* Stats row */}
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-4 gap-4">
         <div className="bg-gray-900 border border-gray-800 rounded-xl p-4">
           <div className="text-2xl font-bold text-white">{total}</div>
           <div className="text-xs text-gray-500 uppercase tracking-wider mt-1">Total Leads</div>
@@ -366,7 +381,21 @@ function LeadsTab({
           </div>
           <div className="text-xs text-gray-500 uppercase tracking-wider mt-1">With AI Profile</div>
         </div>
+        <div className={`bg-gray-900 rounded-xl p-4 border ${crmFailedCount > 0 ? "border-red-500/40" : "border-gray-800"}`}>
+          <div className={`text-2xl font-bold ${crmFailedCount > 0 ? "text-red-400" : "text-gray-500"}`}>{crmFailedCount}</div>
+          <div className="text-xs text-gray-500 uppercase tracking-wider mt-1">CRM Sync Failed</div>
+        </div>
       </div>
+
+      {/* CRM failure banner */}
+      {crmFailedCount > 0 && (
+        <div className="flex items-center gap-3 px-4 py-3 rounded-xl border border-red-500/30 bg-red-500/5">
+          <AlertTriangle className="w-4 h-4 text-red-400 flex-shrink-0" />
+          <p className="text-sm text-red-300">
+            <span className="font-bold">{crmFailedCount} lead{crmFailedCount !== 1 ? "s" : ""}</span> failed to sync to the CRM. Expand the card and click <span className="font-bold">Retry CRM Sync</span> to re-submit.
+          </p>
+        </div>
+      )}
 
       {/* Filter */}
       <div className="flex items-center gap-2">
@@ -401,19 +430,38 @@ function LeadsTab({
 
       <div className="space-y-4">
         {leads.map(lead => (
-          <LeadCard key={lead.id} lead={lead} onUpdateStatus={updateLeadStatus} />
+          <LeadCard key={lead.id} lead={lead} onUpdateStatus={updateLeadStatus} onRetryCrm={retryCrmSync} />
         ))}
       </div>
     </div>
   );
 }
 
-function LeadCard({ lead, onUpdateStatus }: { lead: Lead; onUpdateStatus: (id: number, status: string, notes?: string) => Promise<void> }) {
+function LeadCard({ lead, onUpdateStatus, onRetryCrm }: {
+  lead: Lead;
+  onUpdateStatus: (id: number, status: string, notes?: string) => Promise<void>;
+  onRetryCrm: (id: number) => Promise<{ ok: boolean; crmSyncStatus: string }>;
+}) {
   const [expanded, setExpanded] = useState(false);
   const [notes, setNotes] = useState(lead.notes ?? "");
   const [saving, setSaving] = useState(false);
+  const [crmRetrying, setCrmRetrying] = useState(false);
+  const [crmRetryResult, setCrmRetryResult] = useState<{ ok: boolean; crmSyncStatus: string } | null>(null);
   const snap = lead.listingSnapshot ?? {};
   const profile = lead.buyerProfile ?? {};
+
+  const handleRetryCrm = async () => {
+    setCrmRetrying(true);
+    setCrmRetryResult(null);
+    try {
+      const result = await onRetryCrm(lead.id);
+      setCrmRetryResult(result);
+    } catch {
+      setCrmRetryResult({ ok: false, crmSyncStatus: "failed" });
+    } finally {
+      setCrmRetrying(false);
+    }
+  };
 
   const handleStatus = async (status: string) => {
     setSaving(true);
@@ -430,9 +478,11 @@ function LeadCard({ lead, onUpdateStatus }: { lead: Lead; onUpdateStatus: (id: n
   const formatCurrency = (v?: number) => v ? `$${v.toLocaleString()}` : null;
   const profileHasData = profile && Object.values(profile).some(v => v !== null && v !== undefined);
 
+  const effectiveCrmStatus = crmRetryResult?.crmSyncStatus ?? lead.crmSyncStatus;
+
   return (
     <div className={`bg-gray-900 border rounded-2xl overflow-hidden transition ${
-      lead.status === "new" ? "border-amber-500/40" : "border-gray-800"
+      lead.crmSyncStatus === "failed" && !crmRetryResult ? "border-red-500/30" : lead.status === "new" ? "border-amber-500/40" : "border-gray-800"
     }`}>
       {/* Header row */}
       <div className="p-5 flex items-start justify-between gap-4">
@@ -441,6 +491,21 @@ function LeadCard({ lead, onUpdateStatus }: { lead: Lead; onUpdateStatus: (id: n
             <span className={`text-xs font-bold px-2.5 py-1 rounded-full border ${STATUS_COLORS[lead.status] ?? STATUS_COLORS.new}`}>
               {lead.status.toUpperCase()}
             </span>
+            {effectiveCrmStatus === "failed" && (
+              <span className="text-xs font-bold px-2.5 py-1 rounded-full border border-red-500/40 bg-red-500/10 text-red-400 flex items-center gap-1">
+                <AlertTriangle className="w-3 h-3" /> CRM Failed
+              </span>
+            )}
+            {effectiveCrmStatus === "synced" && (
+              <span className="text-xs font-bold px-2.5 py-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-400 flex items-center gap-1">
+                <CheckCircle className="w-3 h-3" /> CRM Synced
+              </span>
+            )}
+            {effectiveCrmStatus === "pending" && (
+              <span className="text-xs font-bold px-2.5 py-1 rounded-full border border-gray-600 bg-gray-800 text-gray-400 flex items-center gap-1">
+                <Clock className="w-3 h-3" /> CRM Pending
+              </span>
+            )}
             <span className="text-xs text-gray-500 bg-gray-800 px-2.5 py-1 rounded-full">
               {SOURCE_LABELS[lead.leadSource] ?? lead.leadSource}
             </span>
@@ -544,6 +609,30 @@ function LeadCard({ lead, onUpdateStatus }: { lead: Lead; onUpdateStatus: (id: n
               {saving ? "Saving..." : "Save Notes"}
             </button>
           </div>
+
+          {/* CRM retry */}
+          {effectiveCrmStatus === "failed" && (
+            <div>
+              <h4 className="text-xs font-black uppercase tracking-wider text-red-400/80 mb-2 flex items-center gap-1.5">
+                <AlertTriangle className="w-3 h-3" /> CRM Sync Failed
+              </h4>
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={handleRetryCrm}
+                  disabled={crmRetrying}
+                  className="flex items-center gap-1.5 px-4 py-2 rounded-lg border border-red-500/40 bg-red-500/10 text-red-300 hover:bg-red-500/20 text-xs font-bold transition disabled:opacity-50"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${crmRetrying ? "animate-spin" : ""}`} />
+                  {crmRetrying ? "Retrying..." : "Retry CRM Sync"}
+                </button>
+                {crmRetryResult && (
+                  <span className={`text-xs font-semibold ${crmRetryResult.ok ? "text-emerald-400" : "text-red-400"}`}>
+                    {crmRetryResult.ok ? "Synced successfully" : "Retry failed — CRM still unreachable"}
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
 
           {/* Status actions */}
           <div className="flex flex-wrap gap-2 pt-1">

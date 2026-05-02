@@ -2,7 +2,7 @@ import { Router, type IRouter } from "express";
 import { db, buyerLeadsTable, scraperLeadsTable } from "@workspace/db";
 import { sql, desc, eq } from "drizzle-orm";
 import type { Request, Response, NextFunction } from "express";
-import { notifyLead } from "../lib/notify-lead.js";
+import { notifyLead, postToCrm } from "../lib/notify-lead.js";
 
 const ADMIN_KEY_VALUE = process.env.ADMIN_KEY ?? "2538628333Jk!";
 
@@ -166,6 +166,46 @@ router.patch("/admin/leads/:id", adminAuth, async (req, res) => {
   } catch (err) {
     console.error("Lead update error:", err);
     res.status(500).json({ message: "Internal server error" });
+  }
+});
+
+// Admin: Retry CRM sync for a failed lead
+router.post("/admin/leads/:id/retry-crm", adminAuth, async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) {
+      return void res.status(400).json({ message: "Invalid lead ID" });
+    }
+
+    const [lead] = await db.select().from(buyerLeadsTable).where(eq(buyerLeadsTable.id, id)).limit(1);
+    if (!lead) {
+      return void res.status(404).json({ message: "Lead not found" });
+    }
+
+    if (!process.env.LOTLINK_CRM_WEBHOOK_URL) {
+      return void res.status(422).json({ ok: false, message: "LOTLINK_CRM_WEBHOOK_URL is not configured — cannot retry CRM sync", crmSyncStatus: "failed" });
+    }
+
+    await db.update(buyerLeadsTable).set({ crmSyncStatus: "pending" }).where(eq(buyerLeadsTable.id, id));
+
+    await postToCrm({
+      buyerLeadId: lead.id,
+      leadSource: lead.leadSource ?? "contact_dealer",
+      contactName: lead.contactName ?? null,
+      contactEmail: lead.contactEmail ?? null,
+      contactPhone: lead.contactPhone ?? null,
+      message: lead.message ?? null,
+      listingSnapshot: (lead.listingSnapshot as Record<string, unknown>) ?? {},
+      buyerProfile: (lead.buyerProfile as Record<string, unknown>) ?? {},
+    });
+
+    const [updated] = await db.select({ crmSyncStatus: buyerLeadsTable.crmSyncStatus }).from(buyerLeadsTable).where(eq(buyerLeadsTable.id, id)).limit(1);
+    const finalStatus = updated?.crmSyncStatus ?? "failed";
+    const success = finalStatus === "synced";
+    return void res.json({ ok: success, crmSyncStatus: finalStatus });
+  } catch (err) {
+    console.error("CRM retry error:", err);
+    return void res.status(500).json({ message: "Internal server error" });
   }
 });
 

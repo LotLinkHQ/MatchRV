@@ -185,7 +185,7 @@ async function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-async function postToCrm(payload: LeadPayload): Promise<void> {
+export async function postToCrm(payload: LeadPayload): Promise<void> {
   const webhookUrl = process.env.LOTLINK_CRM_WEBHOOK_URL;
   if (!webhookUrl) {
     console.log("[notifyLead] LOTLINK_CRM_WEBHOOK_URL not set — skipping CRM sync");
